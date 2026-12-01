@@ -37,13 +37,16 @@ export default defineConfig(({ command }) => {
       },
     },
     resolve: {
-      alias: {
-        "@": path.resolve(__dirname, "./src"),
-        "@shared": path.resolve(__dirname, "../shared"),
-        react: path.resolve(__dirname, "./node_modules/react"),
-        "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
-      },
-      dedupe: ["react", "react-dom"],
+      alias: [
+        { find: "@", replacement: path.resolve(__dirname, "./src") },
+        { find: "@shared", replacement: path.resolve(__dirname, "../shared") },
+        { find: "react", replacement: path.resolve(__dirname, "./node_modules/react") },
+        { find: "react-dom", replacement: path.resolve(__dirname, "./node_modules/react-dom") },
+        { find: "lucide-react", replacement: path.resolve(__dirname, "./node_modules/lucide-react") },
+        { find: /^goey-toast$/, replacement: path.resolve(__dirname, "./node_modules/goey-toast") },
+        { find: /^goey-toast\/styles\.css$/, replacement: path.resolve(__dirname, "./node_modules/goey-toast/dist/index.css") },
+      ],
+      dedupe: ["react", "react-dom", "lucide-react"],
     },
     optimizeDeps: {
       holdUntilCrawlEnd: true,
