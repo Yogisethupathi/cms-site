@@ -3,20 +3,28 @@
 // and peeled circular badge stickers with realistic paper curl/peel effects.
 
 import { SAMPLE_BRAND_LOGOS } from "./festivalThemes.js";
+import { EXPANDED_DESIGN_ASSETS, renderExpandedDesignAsset } from "./posterEngine/designLibraryAssets.jsx";
 
 export const STICKER_ICON_CATEGORIES = [
   { id: "all", label: "All Items", name: "All Items" },
   { id: "festivals", label: "Festive Stickers 🎉", name: "Festive Stickers" },
+  { id: "badges", label: "Badges & Seals 🏷️", name: "Badges & Seals" },
+  { id: "ribbons", label: "Ribbons & Banners 🎗️", name: "Ribbons & Banners" },
+  { id: "price_tags", label: "Price & Discount 💰", name: "Price & Discount" },
+  { id: "frames", label: "Frames & Borders 🖼️", name: "Frames & Borders" },
+  { id: "cta_buttons", label: "CTA Elements 🚀", name: "CTA Elements" },
+  { id: "stickers", label: "Industry Stickers 🎨", name: "Industry Stickers" },
   { id: "logos", label: "Brand Logos 🏷️", name: "Brand Logos" },
-  { id: "stickers", label: "Peeled Stickers", name: "Peeled Stickers" },
   { id: "vectors", label: "Modern Vectors", name: "Modern Vectors" },
   { id: "commerce", label: "Commerce & Shop", name: "Commerce & Shop" },
   { id: "interface", label: "Interface & Web", name: "Interface & Web" },
   { id: "business", label: "Business & Stats", name: "Business & Stats" },
   { id: "files", label: "Files & Media", name: "Files & Media" },
+  { id: "contact", label: "Contact & Location 📍", name: "Contact & Location" },
 ];
 
 export const STICKERS_AND_ICONS_DATA = [
+  ...EXPANDED_DESIGN_ASSETS,
   // ── 0. FESTIVAL STICKER PACKS & INDIVIDUAL FESTIVAL STICKERS (Freely Movable) ──
   {
     id: "sticker-pack-diwali",
@@ -861,6 +869,11 @@ export function renderStickerOrIcon(item, options = {}) {
   const estYear = options.estYear || item.estYear || "EST. 2026";
   const subText = options.subText || item.subText || "WWW.YOURWEBSITE.COM";
   const opacity = options.opacity ?? 1;
+
+  // Check if item belongs to the expanded design library
+  if (item?.assetKey || EXPANDED_DESIGN_ASSETS.some((a) => a.id === item.id || a.subType === item.subType || a.id === item.subType)) {
+    return renderExpandedDesignAsset(item, options);
+  }
 
   switch (item.subType) {
     // ══════════════════════════════════════════════════════════

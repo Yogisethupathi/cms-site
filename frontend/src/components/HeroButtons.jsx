@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useContext } from "react";
 import { ArrowRight, Eye } from "lucide-react";
+import { PromptContext } from "../Editor.jsx";
 
 /**
  * HeroButtons
@@ -16,6 +17,7 @@ export default function HeroButtons({
   isDragging = false,
 }) {
   const customTextColor = data.buttonsTextColor || undefined;
+  const requestPrompt = useContext(PromptContext);
 
   return (
     <div
@@ -44,9 +46,9 @@ export default function HeroButtons({
           ) : (
             <button
               type="button"
-              onClick={(e) => {
+              onClick={async (e) => {
                 e.stopPropagation();
-                const next = window.prompt("Edit Primary Button Label", data.primaryBtnText);
+                const next = await requestPrompt("Edit Primary Button Label", data.primaryBtnText);
                 if (next !== null && next.trim()) update({ primaryBtnText: next.trim() });
               }}
               style={{ color: customTextColor }}
@@ -82,9 +84,9 @@ export default function HeroButtons({
           ) : (
             <button
               type="button"
-              onClick={(e) => {
+              onClick={async (e) => {
                 e.stopPropagation();
-                const next = window.prompt("Edit Secondary Button Label", data.secondaryBtnText);
+                const next = await requestPrompt("Edit Secondary Button Label", data.secondaryBtnText);
                 if (next !== null && next.trim()) update({ secondaryBtnText: next.trim() });
               }}
               style={{ color: customTextColor }}

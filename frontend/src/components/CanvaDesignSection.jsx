@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import {
-  Crown, Sparkles, ChevronDown, ChevronLeft, ChevronRight,
+  Sparkles, ChevronDown, ChevronLeft, ChevronRight,
   Info, Copy, Download,
   Check, Maximize2, Palette, Layers, Eye, FileText, CheckCircle2,
   ExternalLink, ArrowRight, Wand2
 } from "lucide-react";
 import { renderSpecificCanvaSvg, renderTemplateMiniThumbnail } from "./CanvaFlyerSvgTemplates.jsx";
 
-export const CANVA_TEMPLATES = [
+import { generateIndustryPoster, INDUSTRY_CATEGORIES, ALL_SUPPORTED_INDUSTRIES, getIndustryConfig } from "../posterEngine/index.js";
+
+export const ORIGINAL_CANVA_TEMPLATES = [
   {
     id: "azalea-fitness",
     title: "Azalea Fitness Gym & Yoga Studio Grand Opening 20% Off Flyer",
@@ -37,7 +39,7 @@ export const CANVA_TEMPLATES = [
       { step: "02", title: "Personal Coaching", desc: "Customized nutrition and biomechanics training." },
       { step: "03", title: "Daily Wellness", desc: "Hot yoga, breathwork, and recovery lounge." }
     ],
-    contact: "Grove Court, Hawaii · www.azaleafitness.com",
+    contact: "4 am to 11 pm\nGrove Court, Hawaii\nwww.azaleafitness.com",
     companyText: "Azalea Fitness & Wellness Studio — Grove Court, Hawaii. Open 4 am to 11 pm daily."
   },
   {
@@ -328,6 +330,21 @@ export const CANVA_TEMPLATES = [
     contact: "123-456-7890",
     companyText: "Calais University Pride Art Showcase — Exhibition open all month of June at the Art Center."
   }
+];
+
+export const INDUSTRY_POSTER_TEMPLATES = ALL_SUPPORTED_INDUSTRIES.map((ind, idx) => {
+  const cfg = getIndustryConfig(ind.id);
+  const layout = (cfg.layouts && cfg.layouts[idx % cfg.layouts.length]) || "split-diagonal-hero";
+  return generateIndustryPoster({
+    industryKey: ind.id,
+    layoutStyle: layout,
+    seed: 200 + idx,
+  }).template;
+});
+
+export const CANVA_TEMPLATES = [
+  ...ORIGINAL_CANVA_TEMPLATES,
+  ...INDUSTRY_POSTER_TEMPLATES,
 ];
 
 export const TEMPLATE_AI_CONFIGS = {
@@ -693,8 +710,81 @@ export const TEMPLATE_AI_CONFIGS = {
   }
 };
 
+// Resolves rich AI generation configurations for all 47 industry templates and legacy templates
+export function getTemplateAiConfig(template) {
+  if (!template) return TEMPLATE_AI_CONFIGS["azalea-fitness"];
+
+  if (TEMPLATE_AI_CONFIGS[template.id]) {
+    return TEMPLATE_AI_CONFIGS[template.id];
+  }
+
+  const indKey = template.industryKey || (template.id ? template.id.replace(/^ind_/, "").replace(/^engine-/, "").split("-")[0] : "gym");
+  const indConfig = getIndustryConfig(indKey);
+
+  const brand = template.shortTitle || indConfig?.content?.brand || indConfig?.name?.toUpperCase() || "PREMIER BRAND";
+  const defHeadline = template.headline || indConfig?.content?.headline || "PREMIER SERVICES";
+  const defSub = template.subheadline || indConfig?.content?.subhead || indConfig?.tagline || "Highest standards of quality and dedicated support.";
+  const defQuote = template.quote || indConfig?.content?.quote || indConfig?.badgeText || "SPECIAL PROMOTION";
+  const defSteps = template.steps || indConfig?.content?.steps || [
+    { step: "01", title: "Top Quality", desc: "Crafted with highest standards & precision." },
+    { step: "02", title: "Expert Care", desc: "Tailored to your exact requirements & style." },
+    { step: "03", title: "Guaranteed Satisfaction", desc: "Top-tier results backed by our reputation." }
+  ];
+
+  const indName = indConfig?.name?.toUpperCase() || "SERVICE";
+  const headlines = [
+    defHeadline,
+    `DISCOVER ${brand}`,
+    `EXPERIENCE PREMIER ${indName}`,
+    `EXCLUSIVE ${indName} OFFER`,
+    `ELEVATE YOUR ${indConfig?.category?.toUpperCase() || "EXPERIENCE"}`,
+    `TOP-RATED ${indName} 2026`,
+  ];
+
+  const palettes = (indConfig?.palettes && indConfig.palettes.length > 0)
+    ? indConfig.palettes
+    : [
+        { name: "Modern Azure", primary: "#0284c7", secondary: "#0f172a" },
+        { name: "Vibrant Coral", primary: "#ea580c", secondary: "#18181b" },
+        { name: "Royal Emerald", primary: "#059669", secondary: "#064e3b" },
+        { name: "Executive Violet", primary: "#7c3aed", secondary: "#1e1b4b" },
+        { name: "Luxury Gold", primary: "#d97706", secondary: "#18181b" }
+      ];
+
+  const copyVariations = [
+    {
+      subheadline: defSub,
+      quote: defQuote,
+      steps: defSteps
+    },
+    {
+      subheadline: `Join thousands of satisfied clients who choose ${brand} for excellence, performance, and unmatched results.`,
+      quote: "LIMITED SPOTS AVAILABLE · BOOK TODAY",
+      steps: [
+        { step: "01", title: "Free Consultation", desc: "Personalized 1-on-1 assessment tailored to your exact needs." },
+        { step: "02", title: "Custom Action Plan", desc: "Precision roadmap engineered for maximum convenience & speed." },
+        { step: "03", title: "Dedicated Support", desc: "Direct specialist communication and lifetime satisfaction guarantee." }
+      ]
+    },
+    {
+      subheadline: `Unlock exclusive seasonal packages and premium member perks crafted for leaders and enthusiasts.`,
+      quote: "VIP PRIVILEGES · CLAIM OFFER NOW",
+      steps: [
+        { step: "01", title: "Fast-Track Priority", desc: "Skip the waiting list with immediate scheduled appointments." },
+        { step: "02", title: "Master Craftsmanship", desc: "Decades of proven industry mastery delivering refined excellence." },
+        { step: "03", title: "Premium Guarantee", desc: "Comprehensive protection and worry-free experience guaranteed." }
+      ]
+    }
+  ];
+
+  return { headlines, palettes, copyVariations };
+}
+
 export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, showToast, searchQuery = "" }) {
   const [selectedTemplate, setSelectedTemplate] = useState(CANVA_TEMPLATES[0]);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedIndustry, setSelectedIndustry] = useState("all");
+  const [previewOrientation, setPreviewOrientation] = useState("portrait");
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -732,7 +822,7 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
   }, []);
 
   // Template-specific tailored palettes that can be applied live
-  const activeAiConfig = TEMPLATE_AI_CONFIGS[selectedTemplate.id] || TEMPLATE_AI_CONFIGS["azalea-fitness"];
+  const activeAiConfig = getTemplateAiConfig(selectedTemplate);
   const PALETTES = [
     { name: "Original", primary: selectedTemplate.colorScheme.primary, secondary: selectedTemplate.colorScheme.secondary },
     ...(activeAiConfig?.palettes || [])
@@ -750,7 +840,7 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
 
   const handleBookmark = () => {
     setBookmarked(!bookmarked);
-    showToast?.(bookmarked ? "Removed from saved templates" : "Saved to your Canva templates collection!");
+    showToast?.(bookmarked ? "Removed from saved templates" : "Saved to your Poster templates collection!");
   };
 
   const handleAiAction = (actionType) => {
@@ -759,18 +849,19 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
     
     setTimeout(() => {
       setIsAiGenerating(false);
-      const config = TEMPLATE_AI_CONFIGS[selectedTemplate.id] || TEMPLATE_AI_CONFIGS["azalea-fitness"];
+      const config = getTemplateAiConfig(selectedTemplate);
 
       if (actionType === "headline") {
         const current = customHeadline || selectedTemplate.headline;
-        const available = config.headlines.filter((h) => h.toLowerCase() !== current.toLowerCase());
-        const nextHeadline = available.length > 0 ? available[Math.floor(Math.random() * available.length)] : config.headlines[0];
+        const list = config.headlines || [];
+        const available = list.filter((h) => h && h.toLowerCase() !== current.toLowerCase());
+        const nextHeadline = available.length > 0 ? available[Math.floor(Math.random() * available.length)] : (list[0] || selectedTemplate.headline);
         setCustomHeadline(nextHeadline);
         showToast?.(`AI generated headline: "${nextHeadline}"`);
       } else if (actionType === "palette") {
-        const nextIndex = ((activePaletteIndex + 1) % PALETTES.length) || 1;
+        const nextIndex = (activePaletteIndex + 1) % (PALETTES.length || 1);
         setActivePaletteIndex(nextIndex);
-        const chosen = PALETTES[nextIndex];
+        const chosen = PALETTES[nextIndex] || PALETTES[0];
         showToast?.(`AI color harmony: ${chosen.name} (${chosen.primary})`);
       } else if (actionType === "copy") {
         const variations = config?.copyVariations || [];
@@ -790,22 +881,54 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
   };
 
   const handleUseInEditor = () => {
+    const activeHeadline = customHeadline || selectedTemplate.headline;
+    const activeSubheadline = customSubheadline || selectedTemplate.subheadline;
+    const activeQuote = customQuote || selectedTemplate.quote;
+    const activeSteps = customSteps || selectedTemplate.steps;
+    const activeColorScheme = {
+      ...selectedTemplate.colorScheme,
+      primary: currentPrimary,
+      secondary: currentSecondary,
+    };
+
+    let regeneratedElements = null;
+    if (selectedTemplate.isEnginePoster || selectedTemplate.industryKey) {
+      const indKey = selectedTemplate.industryKey || (selectedTemplate.id ? selectedTemplate.id.replace(/^ind_/, "").replace(/^engine-/, "").split("-")[0] : "gym");
+      const targetW = previewOrientation === "landscape" ? 640 : 500;
+      const targetH = previewOrientation === "landscape" ? 360 : 667;
+      const gen = generateIndustryPoster({
+        industryKey: indKey,
+        layoutStyle: selectedTemplate.layoutStyle,
+        customInputs: {
+          headline: activeHeadline,
+          subhead: activeSubheadline,
+          quote: activeQuote,
+          steps: activeSteps,
+          primary: currentPrimary,
+          secondary: currentSecondary,
+          colorScheme: activeColorScheme,
+        },
+        seed: selectedTemplate.seed || 200,
+        canvasWidth: targetW,
+        canvasHeight: targetH,
+      });
+      regeneratedElements = gen?.template?.elements;
+    }
+
     const templateData = {
       ...selectedTemplate,
-      headline: customHeadline || selectedTemplate.headline,
-      subheadline: customSubheadline || selectedTemplate.subheadline,
-      quote: customQuote || selectedTemplate.quote,
-      steps: customSteps || selectedTemplate.steps,
-      colorScheme: {
-        ...selectedTemplate.colorScheme,
-        primary: currentPrimary,
-        secondary: currentSecondary,
-      }
+      headline: activeHeadline,
+      subheadline: activeSubheadline,
+      quote: activeQuote,
+      steps: activeSteps,
+      colorScheme: activeColorScheme,
+      elements: regeneratedElements || selectedTemplate.elements,
+      aspectRatio: previewOrientation === "landscape" ? "16:9" : "3:4",
     };
 
     if (onOpenCanvaEditor) {
       onOpenCanvaEditor(templateData);
-      showToast?.(`Opening "${selectedTemplate.shortTitle}" in Canva Editor...`);
+      showToast?.(`Opening "${selectedTemplate.shortTitle}" in Poster Editor...`);
       return;
     }
 
@@ -887,6 +1010,20 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
 
   const q = (searchQuery || "").trim().toLowerCase();
   const filteredTemplates = CANVA_TEMPLATES.filter((t) => {
+    // 1. Industry Category filter
+    if (selectedCategory !== "all") {
+      const cat = (t.category || "").toLowerCase();
+      if (!cat.includes(selectedCategory.toLowerCase())) {
+        return false;
+      }
+    }
+    // 2. Specific industry filter
+    if (selectedIndustry !== "all") {
+      if (t.industryKey !== selectedIndustry && !t.id.includes(selectedIndustry)) {
+        return false;
+      }
+    }
+    // 3. Search text query
     if (!q) return true;
     return (
       (t.title && t.title.toLowerCase().includes(q)) ||
@@ -903,25 +1040,93 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
   const displaySteps = customSteps || selectedTemplate.steps || [];
 
   return (
-    <section id="canva-design-section" className="my-8 relative">
+    <section className="my-8 relative">
       {/* Section Header */}
       <div className="mb-5">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-yellow-500/15 text-amber-900 border border-amber-300/60 shadow-xs">
-              <Crown className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
-              Canva Creative Studio
+              <Palette className="w-3.5 h-3.5 text-amber-600" />
+              Poster Editor Studio
             </span>
             <span className="text-xs font-medium text-gray-500 bg-gray-100/90 px-2 py-0.5 rounded-full border border-gray-200/60">
               Vector & Print Ready
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mt-1 tracking-tight">
-            Canva Flyer & Marketing Templates
+            Poster Flyer & Marketing Templates
           </h2>
           <p className="text-sm text-gray-500 mt-0.5 max-w-2xl">
             Choose high-impact flyer layouts, brochures, and vector designs. Customize in canvas or launch straight into the visual builder.
           </p>
+        </div>
+      </div>
+
+      {/* INDUSTRY CATEGORY FILTER BAR */}
+      <div className="mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-2.5 sm:p-3 rounded-2xl border border-gray-200/90 shadow-2xs">
+        {/* Horizontal Category Scroll */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none flex-1">
+          {INDUSTRY_CATEGORIES.map((cat) => {
+            const isActive = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  setSelectedIndustry("all");
+                  const match = CANVA_TEMPLATES.find((t) => cat.id === "all" || (t.category || "").toLowerCase().includes(cat.id.toLowerCase()));
+                  if (match) {
+                    setSelectedTemplate(match);
+                    setCustomHeadline("");
+                    setCustomSubheadline("");
+                    setCustomQuote("");
+                    setCustomSteps(null);
+                    setActivePaletteIndex(0);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "bg-gray-100 hover:bg-gray-200/70 text-slate-700"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 47 Industries Quick Jump Dropdown */}
+        <div className="flex items-center gap-2 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-gray-100">
+          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider hidden lg:inline">
+            Industry:
+          </label>
+          <select
+            value={selectedIndustry}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedIndustry(val);
+              if (val !== "all") {
+                const match = CANVA_TEMPLATES.find((t) => t.industryKey === val || t.id.includes(val));
+                if (match) {
+                  setSelectedTemplate(match);
+                  setCustomHeadline("");
+                  setCustomSubheadline("");
+                  setCustomQuote("");
+                  setCustomSteps(null);
+                  setActivePaletteIndex(0);
+                }
+              }
+            }}
+            className="text-xs font-semibold text-slate-800 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-blue-500 cursor-pointer w-full md:w-auto"
+          >
+            <option value="all">All 47 Industries (Quick Select)</option>
+            {ALL_SUPPORTED_INDUSTRIES.map((ind) => (
+              <option key={ind.id} value={ind.id}>
+                {ind.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -937,10 +1142,36 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
             
             {/* Top Toolbar over Canvas */}
             <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 z-10 mb-4 w-full">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] sm:text-xs text-gray-600 bg-white/90 backdrop-blur-xs px-2 py-0.5 sm:py-1 rounded-lg border border-gray-200 font-mono shadow-2xs">
                   {selectedTemplate.size}
                 </span>
+
+                {/* Portrait / Landscape Orientation Switcher */}
+                <div className="flex items-center bg-white/90 backdrop-blur-xs p-0.5 rounded-lg border border-gray-200 text-[10px] sm:text-xs font-semibold shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewOrientation("portrait")}
+                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                      previewOrientation === "portrait"
+                        ? "bg-slate-900 text-white font-bold"
+                        : "text-gray-600 hover:text-slate-900"
+                    }`}
+                  >
+                    📱 Portrait (3:4)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewOrientation("landscape")}
+                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                      previewOrientation === "landscape"
+                        ? "bg-slate-900 text-white font-bold"
+                        : "text-gray-600 hover:text-slate-900"
+                    }`}
+                  >
+                    🖥️ Landscape (16:9)
+                  </button>
+                </div>
               </div>
 
               {/* Live Color Palette Switcher */}
@@ -1052,12 +1283,16 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
                 {/* Flyer Shadow and Container */}
                 <div
                   onClick={handleUseInEditor}
-                  className="w-[245px] xs:w-[280px] sm:w-[320px] max-w-full aspect-[1/1.414] bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-300/70 transition-transform duration-300 hover:scale-[1.01] flex flex-col justify-between text-gray-900 select-none relative cursor-pointer mx-auto"
+                  className={`max-w-full bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-300/70 transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between text-gray-900 select-none relative cursor-pointer mx-auto ${
+                    previewOrientation === "landscape"
+                      ? "w-[340px] xs:w-[390px] sm:w-[460px] aspect-[16/10]"
+                      : "w-[245px] xs:w-[280px] sm:w-[320px] aspect-[1/1.414]"
+                  }`}
                 >
                   {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-gray-950/45 opacity-0 group-hover/canvas:opacity-100 transition-opacity z-20 flex flex-col items-center justify-center p-4 backdrop-blur-[1.5px]">
                     <span className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs shadow-xl flex items-center gap-2 transform translate-y-2 group-hover/canvas:translate-y-0 transition-transform">
-                      Open in Canva Editor
+                      Open in Poster Editor
                     </span>
                     <span className="text-[11px] text-white/95 font-medium mt-1.5 drop-shadow-sm text-center">
                       Click to edit every element: text, shapes, colors &amp; drag
@@ -1113,7 +1348,7 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
                   onClick={handleUseInEditor}
                   className="w-full py-3.5 px-5 rounded-xl bg-gray-950 hover:bg-gray-800 text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-md hover:shadow-lg group active:scale-[0.99]"
                 >
-                  <span>Open in Canva Editor</span>
+                  <span>Open in Poster Editor</span>
                   <ArrowRight className="w-4 h-4 text-gray-400 group-hover:translate-x-1 transition-transform ml-auto" />
                 </button>
                 <p className="text-[11px] text-center text-gray-400">
@@ -1327,7 +1562,7 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-amber-100 text-amber-800">
-                  <Crown className="w-4 h-4 fill-amber-500" />
+                  <Palette className="w-4 h-4 text-amber-600" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-gray-900">Vector Specifications</h3>
@@ -1381,7 +1616,7 @@ export default function CanvaDesignSection({ onOpenEditor, onOpenCanvaEditor, sh
                 }}
                 className="flex-1 py-2 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Crown className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> Use in Builder
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Use in Builder
               </button>
             </div>
           </div>

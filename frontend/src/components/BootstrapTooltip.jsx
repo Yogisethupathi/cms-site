@@ -226,20 +226,21 @@ function hideTooltip(immediate = false) {
   }, 150); // Matches Bootstrap .fade transition (150ms)
 }
 
-/**
- * Finds the closest tooltip-triggering element from an event target
- */
 function findTooltipTarget(target) {
   if (!target || !(target instanceof Element)) return null;
 
   // Ignore native iframes or tooltip elements themselves
   if (target.tagName.toLowerCase() === "iframe" || target.closest(".tooltip")) return null;
 
+  // Opt-in only: an element must explicitly request the custom tooltip via
+  // data-bs-toggle="tooltip" (or data-tooltip / data-bs-title). A bare
+  // title="..." attribute on its own no longer triggers this tooltip — it's
+  // left alone as a native browser tooltip (or no tooltip, if the browser
+  // suppresses it) so the rest of the app isn't affected.
   return target.closest(
-    '[data-bs-toggle="tooltip"], [data-tooltip], [data-bs-title], [title], [data-bs-original-title]'
+    '[data-bs-toggle="tooltip"], [data-tooltip], [data-bs-title]'
   );
 }
-
 /**
  * Global Event Delegation Engine
  * Intercepts title attributes and renders authentic Bootstrap 5.3 tooltips for everything

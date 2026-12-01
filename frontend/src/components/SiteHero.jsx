@@ -1,5 +1,7 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useContext } from "react";
+import { createPortal } from "react-dom";
 import DraggableBox from "./DraggableBox.jsx";
+import { PromptContext } from "../Editor.jsx";
 import CustomColorButton from "./CustomColorButton.jsx";
 import HeroElementToolbar from "./HeroElementToolbar.jsx";
 import HeroButtons from "./HeroButtons.jsx";
@@ -18,6 +20,29 @@ function hexToRgba(hex, alpha = 1) {
   if (isNaN(bigint)) return hex;
   const r = (bigint >> 16) & 255, g = (bigint >> 8) & 255, b = bigint & 255;
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// WCAG relative luminance of a hex color, 0 (black) - 1 (white).
+function getLuminance(hex) {
+  if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return 0;
+  const h = hex.replace("#", "");
+  const bigint = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  if (isNaN(bigint)) return 0;
+  const r = (bigint >> 16) & 255, g = (bigint >> 8) & 255, b = bigint & 255;
+  const [rs, gs, bs] = [r, g, b].map((c) => {
+    const cs = c / 255;
+    return cs <= 0.03928 ? cs / 12.92 : Math.pow((cs + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+}
+
+// Returns "#000000" or "#ffffff" — whichever reads more clearly against the
+// given hex background color. Falls back to white for anything that isn't a
+// plain hex color (gradients, undefined, etc.), since most theme
+// backgrounds here skew dark.
+function getAutoTextColor(hex) {
+  if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return "#ffffff";
+  return getLuminance(hex) > 0.55 ? "#000000" : "#ffffff";
 }
 
 // Escapes plain text into safe HTML the same way the browser itself would when
@@ -314,6 +339,7 @@ export default function SiteHero({
   showToast,
   onDuplicateTitle,
   onDeleteHero,
+  cornerPhotos = [],
 }) {
   const data = {
     theme: "midnight",
@@ -343,6 +369,9 @@ export default function SiteHero({
   };
 
   const containerRef = useRef(null);
+  const cornerLayerRef = useRef(null);
+  const [cornerDrag, setCornerDrag] = useState(null); // { i, x, y } in % while dragging
+  const requestPrompt = useContext(PromptContext);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themePopoverOpen, setThemePopoverOpen] = useState(false);
 
@@ -541,7 +570,41 @@ export default function SiteHero({
 
   // Dynamic text color — prioritized from themeTextColor if selected, or hero custom data
   const heroTextColor = themeTextColor || data.textColor || activeTheme?.textColor || "#000000";
-  const heroSubtitleColor = themeTextColor ? hexToRgba(themeTextColor, 0.85) : (data.textColor || activeTheme?.subtitleColor || "#1e293b");
+  const heroSubtitleColor = data.subtitleColor || (
+    themeTextColor
+      ? hexToRgba(themeTextColor, 0.9)
+      : (data.textColor ? hexToRgba(data.textColor, 0.9) : (activeTheme?.subtitleColor || "#1e293b"))
+  );
+
+  // Auto-contrast fallback for the title specifically. heroTextColor above is
+  // fine for a flat theme gradient (each theme's textColor was hand-picked
+  // for it), but a background PHOTO or VIDEO can be any brightness, and a
+  // low scrim opacity can leave a light photo showing straight through —
+  // so for those cases we compute an actual best-contrast color instead of
+  // trusting the theme's static default.
+  const getAutoHeroTextColor = () => {
+    if (heroVideo) {
+      // Videos always sit under a dark scrim (see getHeroBackgroundStyle),
+      // so white reliably wins once the scrim is at a reasonable opacity.
+      const opacity = (data.overlayOpacity ?? 60) / 100;
+      return opacity >= 0.35 ? "#ffffff" : "#000000";
+    }
+    if (heroImage) {
+      // Scrim is a flat black overlay at `opacity` over the photo. At high
+      // opacity the scrim dominates (safe for white text); at low opacity
+      // the photo's own brightness matters more than we can know for sure,
+      // so fall back to the theme's picked color rather than guessing.
+      const opacity = (data.overlayOpacity ?? 60) / 100;
+      if (opacity >= 0.45) return "#ffffff";
+      return heroTextColor;
+    }
+    if (data.theme === "custom") {
+      return getAutoTextColor(data.customBgGradient ? null : (data.customBgColor || heroColor));
+    }
+    // Flat theme gradient — trust the theme's own curated text color.
+    return heroTextColor;
+  };
+  const autoHeroTextColor = getAutoHeroTextColor();
 
   // Registry of the stacked hero text elements, used so that dragging one of them near
   // another pushes the other out of the way instead of just overlapping it. Each entry's
@@ -627,9 +690,9 @@ export default function SiteHero({
     onSelectElement?.(null);
   };
 
-  const handleEditCurrentElement = () => {
+  const handleEditCurrentElement = async () => {
     if (selectedElementId === "hero-title") {
-      const next = window.prompt("Edit page title", pageTitle);
+      const next = await requestPrompt("Edit page title", pageTitle);
       if (next !== null) {
         onUpdatePageTitle?.(next.trim());
         // A manual full-text replace via prompt() can't express per-letter
@@ -637,19 +700,19 @@ export default function SiteHero({
         update({ titleHtml: undefined });
       }
     } else if (selectedElementId === "hero-subtitle") {
-      const next = window.prompt("Edit hero subtitle", data.subtitle);
+      const next = await requestPrompt("Edit hero subtitle", data.subtitle);
       if (next !== null) update({ subtitle: next.trim() });
     } else if (selectedElementId === "hero-badge") {
-      const next = window.prompt("Edit announcement badge", data.badgeText);
+      const next = await requestPrompt("Edit announcement badge", data.badgeText);
       if (next !== null) update({ badgeText: next.trim() });
     } else if (selectedElementId === "hero-buttons") {
-      const next = window.prompt("Edit primary button text", data.primaryBtnText);
+      const next = await requestPrompt("Edit primary button text", data.primaryBtnText);
       if (next !== null) update({ primaryBtnText: next.trim() });
     } else if (selectedElementId === "hero-site-name") {
-      const next = window.prompt("Edit site name", siteName);
+      const next = await requestPrompt("Edit site name", siteName);
       if (next !== null) onUpdateSiteName?.(next.trim());
     } else if (selectedElementId === "hero-spotlight") {
-      const next = window.prompt("Edit spotlight card title", data.spotlightTitle || (siteName || "The Grand Azure"));
+      const next = await requestPrompt("Edit spotlight card title", data.spotlightTitle || (siteName || "The Grand Azure"));
       if (next !== null) update({ spotlightTitle: next.trim() });
     }
   };
@@ -726,6 +789,128 @@ export default function SiteHero({
           </>
         )}
 
+        {/* Small corner photos (top-left, top-right, bottom-left, bottom-right).
+             Each slot can be replaced or removed here; removed slots can be added back from the hero settings panel.
+             cornerPhotoOverrides is keyed by slot: missing = default photo,
+             null = removed, string = custom photo. */}
+        {data.showCornerPhotos !== false && !isMobile && (
+          <div ref={cornerLayerRef} className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
+            {[0, 1, 2, 3].map((i) => {
+              const overrides = data.cornerPhotoOverrides || {};
+              const src = i in overrides ? overrides[i] : cornerPhotos[i];
+              const size = isTablet ? "w-16 h-16" : "w-24 h-24 lg:w-28 lg:h-28";
+              const spots = [
+                "top-14 left-5 -rotate-6",
+                "top-14 right-5 rotate-6",
+                "bottom-6 left-5 rotate-3",
+                "bottom-6 right-5 -rotate-3",
+              ];
+              const rots = ["-rotate-6", "rotate-6", "rotate-3", "-rotate-3"];
+              // Saved position (in % of the hero) once the photo has been dragged.
+              const savedPos = (data.cornerPhotoPos || {})[i];
+              const pos = cornerDrag && cornerDrag.i === i ? cornerDrag : savedPos;
+              const posStyle = pos ? { left: `${pos.x}%`, top: `${pos.y}%` } : undefined;
+
+              // Drag the photo anywhere inside the hero (edit mode only).
+              const startDrag = (e) => {
+                if (previewMode) return;
+                if (e.target.closest && e.target.closest("button")) return;
+                const layer = cornerLayerRef.current;
+                const el = e.currentTarget;
+                if (!layer) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const W = layer.clientWidth, H = layer.clientHeight;
+                const startLeft = el.offsetLeft, startTop = el.offsetTop;
+                const startX = e.clientX, startY = e.clientY;
+                const maxL = Math.max(0, W - el.offsetWidth), maxT = Math.max(0, H - el.offsetHeight);
+                let last = { i, x: (startLeft / W) * 100, y: (startTop / H) * 100 };
+                try { el.setPointerCapture(e.pointerId); } catch {}
+                const move = (ev) => {
+                  const l = Math.min(maxL, Math.max(0, startLeft + (ev.clientX - startX)));
+                  const t = Math.min(maxT, Math.max(0, startTop + (ev.clientY - startY)));
+                  last = { i, x: (l / W) * 100, y: (t / H) * 100 };
+                  setCornerDrag(last);
+                };
+                const up = () => {
+                  el.removeEventListener("pointermove", move);
+                  el.removeEventListener("pointerup", up);
+                  el.removeEventListener("pointercancel", up);
+                  onUpdateHero({
+                    cornerPhotoPos: { ...(data.cornerPhotoPos || {}), [i]: { x: +last.x.toFixed(2), y: +last.y.toFixed(2) } },
+                  });
+                  setCornerDrag(null);
+                };
+                el.addEventListener("pointermove", move);
+                el.addEventListener("pointerup", up);
+                el.addEventListener("pointercancel", up);
+              };
+              const setSlot = (value) =>
+                onUpdateHero({ cornerPhotoOverrides: { ...(data.cornerPhotoOverrides || {}), [i]: value } });
+              const pick = () => openFileBrowser && openFileBrowser((dataUrl) => setSlot(dataUrl));
+
+              // Removed slot: nothing is drawn. It can be added back from the hero settings panel.
+              if (!src) return null;
+
+              return (
+                <div
+                  key={i}
+                  onPointerDown={startDrag}
+                  onMouseDown={(e) => { if (!previewMode) e.stopPropagation(); }}
+                  style={{ ...(posStyle || {}), touchAction: "none" }}
+                  title={previewMode ? undefined : "Drag to move"}
+                  className={`absolute ${pos ? rots[i] : spots[i]} ${size} ${
+                    previewMode ? "" : `pointer-events-auto ${cornerDrag && cornerDrag.i === i ? "cursor-grabbing z-10" : "cursor-grab"}`
+                  }`}
+                >
+                  <div className="w-full h-full rounded-2xl overflow-hidden border-[3px] border-white/90 shadow-xl bg-slate-200/40">
+                    <img
+                      src={src}
+                      alt=""
+                      width="180"
+                      height="180"
+                      loading="lazy"
+                      draggable={false}
+                      onError={(e) => { e.currentTarget.parentElement.parentElement.style.display = "none"; }}
+                      className="w-full h-full object-cover"
+                      style={{ aspectRatio: "1 / 1", ...(i === 3 && !(i in overrides) ? { transform: "scale(1.6)", objectPosition: "70% 70%" } : {}) }}
+                    />
+                  </div>
+                  {!previewMode && (
+                    <div className="absolute -top-3 -right-3 flex items-center gap-1 z-10">
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => { e.stopPropagation(); pick(); }}
+                        title="Replace photo"
+                        className="w-7 h-7 rounded-full bg-white text-slate-800 flex items-center justify-center shadow-lg border border-slate-200 hover:bg-slate-100 hover:scale-110 transition-transform cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const prev = overrides;
+                          setSlot(null);
+                          showToast && showToast("Photo removed", () => onUpdateHero({ cornerPhotoOverrides: prev }));
+                        }}
+                        title="Remove photo"
+                        className="w-7 h-7 rounded-full bg-white text-rose-600 flex items-center justify-center shadow-lg border border-slate-200 hover:bg-rose-50 hover:scale-110 transition-transform cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Subtle decorative background texture circles */}
         {!heroImage && !heroVideo && (
           <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
@@ -739,7 +924,10 @@ export default function SiteHero({
              invisible overlay never silently blocks clicks on hero content underneath. */}
         {!previewMode && (
           <div data-hero-chrome="true" className="absolute top-4 right-6 flex items-center gap-1.5 opacity-0 pointer-events-none group-hover/hero:opacity-100 group-hover/hero:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity z-30 bg-white/98 backdrop-blur-md p-1 rounded-xl shadow-lg border border-gray-200/90">
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-lg bg-blue-600 text-white shadow-2xs flex items-center gap-1">
+            <span
+              className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-lg shadow-2xs flex items-center gap-1"
+              style={{ backgroundColor: "#2563eb", color: "#ffffff" }}
+            >
               <Sparkles className="w-3 h-3" /> Hero
             </span>
 
@@ -748,15 +936,22 @@ export default function SiteHero({
               {HERO_LAYOUTS.map((lay) => (
                 <button
                   key={lay.id}
+                  type="button"
                   onClick={() => {
                     update({ layout: lay.id });
                     showToast?.(`Hero layout: ${lay.label}`);
                   }}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-lg transition-colors ${
+                  className={`px-2 py-1 text-[11px] font-medium rounded-lg transition-colors border focus:outline-none ${
                     data.layout === lay.id
-                      ? "bg-slate-900 text-white font-bold shadow-2xs"
-                      : "text-slate-700 hover:text-slate-950 hover:bg-slate-100 font-semibold"
+                      ? "!bg-black !text-white !border-black font-bold shadow-2xs"
+                      : "border-transparent text-slate-700 hover:text-slate-950 hover:bg-slate-100 font-semibold"
                   }`}
+                  style={
+                    data.layout === lay.id
+                      ? { backgroundColor: "#000000", color: "#ffffff", borderColor: "#000000" }
+                      : undefined
+                  }
+                  data-toolbar-selected={data.layout === lay.id ? "true" : undefined}
                   title={lay.desc}
                 >
                   {lay.label}
@@ -912,11 +1107,10 @@ export default function SiteHero({
                     contentEditable={!previewMode}
                     suppressContentEditableWarning
                     data-hero-title="true"
-                    // Only mark this element for the whole-title colour
-                    // cascade when there ISN'T per-letter rich HTML — a
-                    // partial recolor (titleHtml set) must never be
-                    // overridden back to a single flat colour.
-                    data-custom-color={data.titleColor && !data.titleHtml ? "true" : undefined}
+                    // Always "true": without this, the page's global
+                    // theme-color CSS rule (`!important`) overrides
+                    // whatever color is set below, no matter what it is.
+                    data-custom-color="true"
                     onFocus={() => onSelectElement?.("hero-title")}
                     onBlur={(e) => {
                       const nextText = e.currentTarget.textContent;
@@ -932,8 +1126,8 @@ export default function SiteHero({
                       isDragging ? "select-none pointer-events-none" : ""
                     }`}
                     style={{
-                      color: data.titleColor || heroTextColor,
-                      "--custom-text-color": data.titleColor || heroTextColor,
+                      color: data.titleColor || autoHeroTextColor,
+                      "--custom-text-color": data.titleColor || autoHeroTextColor,
                       fontFamily: activeFontObj?.family,
                       fontSize: isMobile
                         ? `${Math.min(Math.round(themeTitleSize * 0.46), 24)}px`
@@ -1159,9 +1353,9 @@ export default function SiteHero({
                           </span>
                           <button
                             type="button"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              const nextUrl = window.prompt("Edit Action Link URL (e.g. #reservations or https://...)", data.spotlightActionUrl || "#");
+                              const nextUrl = await requestPrompt("Edit Action Link URL (e.g. #reservations or https://...)", data.spotlightActionUrl || "#");
                               if (nextUrl !== null) update({ spotlightActionUrl: nextUrl.trim() });
                             }}
                             className="opacity-0 group-hover/act:opacity-100 text-[10px] text-white/80 hover:text-white bg-black/40 hover:bg-black/60 px-1.5 py-0.5 rounded transition-all"
@@ -1181,19 +1375,19 @@ export default function SiteHero({
       </div>
 
       {/* ── HERO SETTINGS MODAL / SLIDEOVER ── */}
-      {!previewMode && settingsOpen && (
+      {!previewMode && settingsOpen && typeof document !== "undefined" && createPortal(
         <div
           data-hero-modal="true"
           data-modal="true"
           onClick={() => setSettingsOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150 overflow-y-auto"
         >
           <div
             data-hero-modal="true"
             data-modal="true"
             onClick={(e) => e.stopPropagation()}
             style={{ color: "#0f172a" }}
-            className="bg-white text-slate-900 rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white/95 backdrop-blur-2xl text-slate-900 rounded-2xl sm:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.8)] border border-white/70 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150 my-auto max-h-[86vh] flex flex-col"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-slate-50/50">
@@ -1235,6 +1429,7 @@ export default function SiteHero({
                     <input
                       type="color"
                       value={heroTextColor || "#000000"}
+                      onInput={(e) => update({ textColor: e.target.value })}
                       onChange={(e) => update({ textColor: e.target.value })}
                       className="w-5 h-5 rounded cursor-pointer border-0 p-0"
                     />
@@ -1289,15 +1484,27 @@ export default function SiteHero({
                     return (
                       <button
                         key={lay.id}
+                        type="button"
                         onClick={() => update({ layout: lay.id })}
-                        className={`p-3 rounded-xl border text-left transition-all ${
+                        className={`p-3 rounded-xl border text-left transition-all focus:outline-none ${
                           isSelected
-                            ? "border-blue-500 bg-blue-50/50 ring-2 ring-blue-500/20"
+                            ? "!border-black !bg-black"
                             : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                         }`}
+                        style={isSelected ? { backgroundColor: "#000000", borderColor: "#000000" } : undefined}
                       >
-                        <div className="text-xs font-semibold text-gray-900">{lay.label}</div>
-                        <div className="text-[10px] text-gray-500">{lay.desc}</div>
+                        <div
+                          className={`text-xs font-semibold ${isSelected ? "!text-white" : "text-gray-900"}`}
+                          style={isSelected ? { color: "#ffffff" } : undefined}
+                        >
+                          {lay.label}
+                        </div>
+                        <div
+                          className={`text-[10px] ${isSelected ? "!text-gray-300" : "text-gray-500"}`}
+                          style={isSelected ? { color: "#d1d5db" } : undefined}
+                        >
+                          {lay.desc}
+                        </div>
                       </button>
                     );
                   })}
@@ -1601,7 +1808,8 @@ export default function SiteHero({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

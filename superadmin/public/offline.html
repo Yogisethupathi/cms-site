@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline · Super Admin Command Console</title>
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --k: 1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      width: 100%; height: 100%;
+      background: #000; color: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      user-select: none;
+    }
+    .n4-offline {
+      position: fixed; inset: 0; z-index: 9999;
+      display: grid; place-items: center;
+      text-align: center; line-height: 1.4;
+      background: #000;
+    }
+    .n4-stars, .n4-stars2 {
+      position: absolute; inset: -4%; pointer-events: none;
+    }
+    .n4-stars {
+      background-image: radial-gradient(1px 1px at 8% 12%,#fff 60%,transparent),radial-gradient(1px 1px at 22% 68%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 35% 24%,#fff 60%,transparent),radial-gradient(1px 1px at 48% 82%,#fff 60%,transparent),radial-gradient(1px 1px at 57% 9%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 66% 44%,#fff 60%,transparent),radial-gradient(1px 1px at 74% 72%,#fff 60%,transparent),radial-gradient(1px 1px at 86% 18%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 93% 58%,#fff 60%,transparent),radial-gradient(1px 1px at 14% 42%,#fff 60%,transparent),radial-gradient(1px 1px at 40% 55%,#fff 60%,transparent),radial-gradient(1px 1px at 81% 90%,#fff 60%,transparent),radial-gradient(1px 1px at 4% 88%,#fff 60%,transparent),radial-gradient(1px 1px at 62% 30%,#fff 60%,transparent);
+      opacity: .75;
+      animation: n4-tw 5s ease-in-out infinite alternate;
+    }
+    .n4-stars2 {
+      background-image: radial-gradient(2px 2px at 18% 30%,rgba(255,255,255,.9) 50%,transparent),radial-gradient(1.5px 1.5px at 72% 20%,rgba(255,255,255,.8) 50%,transparent),radial-gradient(2px 2px at 30% 85%,rgba(255,255,255,.7) 50%,transparent),radial-gradient(1.5px 1.5px at 88% 70%,rgba(255,255,255,.8) 50%,transparent),radial-gradient(2px 2px at 52% 60%,rgba(255,255,255,.6) 50%,transparent);
+      opacity: .55;
+      animation: n4-tw 7s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes n4-tw { from { opacity: .3; } to { opacity: .9; } }
+    .n4-ghost {
+      position: absolute; top: 8%; left: 0; right: 0;
+      font-size: clamp(48px, 16vw, 150px); font-weight: 800;
+      letter-spacing: .08em; line-height: 1; color: transparent;
+      -webkit-text-stroke: 1px rgba(255,255,255,.14);
+      pointer-events: none;
+    }
+    .n4-earth {
+      position: absolute; left: 50%; top: 22%; z-index: 1;
+      width: clamp(160px, 26vw, 240px); aspect-ratio: 1;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%,#a8dbff 0,#2f7fe0 30%,#123f8c 62%,#061a3f 100%);
+      box-shadow: 0 0 50px rgba(56, 189, 248, 0.45), 0 0 120px rgba(56, 189, 248, 0.16);
+      overflow: hidden;
+      animation: n4-rise 3.2s cubic-bezier(.16,.84,.3,1) both;
+    }
+    .n4-earth::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      box-shadow: inset -40px -25px 45px rgba(0,0,0,.92), inset 8px 8px 18px rgba(255,255,255,.25);
+    }
+    @keyframes n4-rise { from { transform: translate(-50%, 140px); } }
+    .n4-ground {
+      position: absolute; left: -50%; top: 54%; z-index: 2;
+      width: 200%; height: 100%;
+      border-radius: 50% 50% 0 0/12% 12% 0 0;
+      background: radial-gradient(circle at 30% 10%,rgba(0,0,0,.35) 0 12px,transparent 15px),radial-gradient(circle at 62% 7%,rgba(0,0,0,.3) 0 20px,transparent 24px),linear-gradient(#a1a1a6,#48484a 16%,#1c1c1e 42%,#050505);
+      box-shadow: 0 -1px 0 rgba(255,255,255,.4),0 -20px 50px rgba(0,0,0,.6);
+    }
+    .n4-copy {
+      position: absolute; left: 0; right: 0; bottom: 8vh;
+      margin: 0 auto; z-index: 5;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 12px; width: 100%; max-width: 640px; padding: 0 20px;
+      animation: n4-fade 1s 1.2s cubic-bezier(.2,.7,.2,1) both;
+    }
+    @keyframes n4-fade { from { opacity: 0; transform: translateY(12px); } }
+    .n4-tag {
+      font: 600 clamp(10px, 1.8vw, 12px)/1 ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: .18em; text-transform: uppercase; color: var(--accent);
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .n4-title {
+      font-size: clamp(24px, 4.5vw, 42px); font-weight: 700;
+      letter-spacing: -.02em; line-height: 1.15; color: #fff;
+    }
+    .n4-sub {
+      font-size: clamp(13px, 2vw, 16px); color: #a1a1a6; max-width: 480px;
+    }
+    .n4-status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px; color: #d1d5db;
+    }
+    .n4-status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #f59e0b; box-shadow: 0 0 10px #f59e0b;
+      animation: n4-pulse 1.8s infinite ease-in-out;
+    }
+    @keyframes n4-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    .n4-actions {
+      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    }
+    .n4-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: 999px;
+      font-size: 14px; font-weight: 600; text-decoration: none;
+      cursor: pointer; transition: all .2s; border: none;
+    }
+    .n4-btn-primary {
+      background: #f5f5f7; color: #000;
+    }
+    .n4-btn-primary:hover {
+      background: #fff; transform: translateY(-2px);
+      box-shadow: 0 12px 32px -10px var(--accent);
+    }
+    .n4-btn-secondary {
+      background: rgba(255, 255, 255, 0.08); color: #f5f5f7;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .n4-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15); transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <div class="n4-offline">
+    <div class="n4-stars"></div>
+    <div class="n4-stars2"></div>
+    <p class="n4-ghost">OFFLINE</p>
+    <div class="n4-earth"></div>
+    <div class="n4-ground"></div>
+    <div class="n4-copy">
+      <span class="n4-tag">Telemetry · Network Signal Lost · Super Admin</span>
+      <h1 class="n4-title">You’re offline.</h1>
+      <p class="n4-sub">
+        No internet connection detected. Platform governance switches and configuration matrices are preserved locally. Auto-reconnecting on signal.
+      </p>
+      <div class="n4-status-pill">
+        <span class="n4-status-dot"></span>
+        <span id="status-text">Auto-reconnect standby</span>
+      </div>
+      <div class="n4-actions">
+        <button class="n4-btn n4-btn-primary" id="retry-btn" onclick="handleRetry()">
+          <span>↻</span> Try again
+        </button>
+        <a class="n4-btn n4-btn-secondary" href="/">
+          <span>⌂</span> Go home
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function handleRetry() {
+      const btn = document.getElementById("retry-btn");
+      const status = document.getElementById("status-text");
+      if (btn) btn.innerText = "Checking...";
+      if (status) status.innerText = "Pinging network...";
+
+      if (navigator.onLine) {
+        window.location.reload();
+      } else {
+        setTimeout(() => {
+          if (btn) btn.innerHTML = "<span>↻</span> Try again";
+          if (status) status.innerText = "Still offline · Retrying on signal";
+        }, 1200);
+      }
+    }
+
+    window.addEventListener("online", () => {
+      const status = document.getElementById("status-text");
+      if (status) status.innerText = "Signal restored! Reconnecting...";
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
+    });
+  </script>
+</body>
+</html>

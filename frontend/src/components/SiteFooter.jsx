@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import ToolkitText from "./ToolkitText.jsx";
+import ScrollReveal from "./ScrollReveal.jsx";
 import {
   Facebook, Instagram, Youtube, Twitter, Linkedin, Globe,
   Plus, Pencil, Trash2, ExternalLink, Settings, X, Check,
@@ -308,7 +311,8 @@ export default function SiteFooter({
       )}
 
       {/* Main Footer Content Container */}
-      <div className={`max-w-5xl mx-auto ${deviceMode === "mobile" ? "px-4 py-6" : "px-6 py-10"}`}>
+      <ScrollReveal>
+        <div className={`max-w-5xl mx-auto ${deviceMode === "mobile" ? "px-4 py-6" : "px-6 py-10"}`}>
         
         {/* Optional Embedded YouTube Player */}
         {ytVideoId && (
@@ -352,28 +356,26 @@ export default function SiteFooter({
             </div>
 
             {/* Editable Tagline */}
-            <div
-              contentEditable={!previewMode}
-              suppressContentEditableWarning
-              onBlur={(e) => updateFooter({ tagline: e.currentTarget.textContent })}
-              className={`text-xs opacity-70 outline-none max-w-md ${
-                !previewMode ? "hover:bg-blue-50/50 hover:text-gray-900 rounded px-1 transition-colors cursor-text" : ""
-              }`}
-            >
-              {footerData.tagline}
-            </div>
+            <ToolkitText
+              id="footer-tagline"
+              label="Footer Tagline"
+              value={footerData.tagline}
+              onChange={(v) => updateFooter({ tagline: v })}
+              previewMode={previewMode}
+              tag="div"
+              className="text-xs opacity-70 outline-none max-w-md"
+            />
 
             {/* Editable Copyright */}
-            <div
-              contentEditable={!previewMode}
-              suppressContentEditableWarning
-              onBlur={(e) => updateFooter({ copyright: e.currentTarget.textContent })}
-              className={`text-[11px] opacity-60 font-mono pt-1 outline-none ${
-                !previewMode ? "hover:bg-blue-50/50 hover:text-gray-900 rounded px-1 transition-colors cursor-text" : ""
-              }`}
-            >
-              {footerData.copyright}
-            </div>
+            <ToolkitText
+              id="footer-copyright"
+              label="Footer Copyright"
+              value={footerData.copyright}
+              onChange={(v) => updateFooter({ copyright: v })}
+              previewMode={previewMode}
+              tag="div"
+              className="text-[11px] opacity-60 font-mono pt-1 outline-none"
+            />
           </div>
 
           {/* Social Links & Embeds Area */}
@@ -465,11 +467,12 @@ export default function SiteFooter({
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Embed Link Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 text-gray-900 animate-in zoom-in-95">
+      {modalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-[999999] animate-in fade-in overflow-y-auto">
+          <div className="bg-white/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl max-w-md w-full p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.8)] border border-white/70 text-gray-900 animate-in zoom-in-95 my-auto">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
@@ -578,13 +581,14 @@ export default function SiteFooter({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Embed YouTube Video Modal */}
-      {videoEmbedModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 text-gray-900 animate-in zoom-in-95">
+      {videoEmbedModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-[999999] animate-in fade-in overflow-y-auto">
+          <div className="bg-white/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl max-w-md w-full p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.8)] border border-white/70 text-gray-900 animate-in zoom-in-95 my-auto">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-red-50 text-red-600">
@@ -637,7 +641,8 @@ export default function SiteFooter({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </footer>

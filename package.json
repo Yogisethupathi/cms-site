@@ -1,0 +1,21 @@
+{
+  "name": "cms-remaster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-all.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "dev:superadmin": "npm --prefix superadmin run dev",
+    "dev:developer": "npm --prefix developer run dev",
+    "build": "npm --prefix frontend run build && npm --prefix admin run build && npm --prefix superadmin run build && npm --prefix developer run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:admin": "npm --prefix admin run build",
+    "build:superadmin": "npm --prefix superadmin run build",
+    "build:developer": "npm --prefix developer run build"
+  },
+  "dependencies": {
+    "goey-toast": "^0.5.0"
+  }
+}
+       

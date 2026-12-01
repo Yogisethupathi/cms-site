@@ -1,0 +1,68 @@
+[
+  {
+    "id": "DEV-1042",
+    "fromName": "Marcus Vance (Store Operations)",
+    "issue": "Catalog stock decrement race condition during concurrent checkout",
+    "description": "When multiple customers place simultaneous orders for single inventory units, MongoDB inventory count momentarily falls below zero before reconciliation rolls back the second transaction. Need transactional locking on stock deductions.",
+    "severity": "critical",
+    "status": "resolved",
+    "category": "Inventory & Orders",
+    "createdAt": "2026-10-27T18:50:00.000Z",
+    "updatedAt": "2026-11-02T06:25:19.429Z",
+    "resolutionNotes": "Investigating atomic findOneAndUpdate with condition filter { stock: { $gte: quantity } }.",
+    "history": [
+      {
+        "timestamp": "2026-10-27T18:50:00.000Z",
+        "event": "Ticket submitted by Marcus Vance"
+      },
+      {
+        "timestamp": "2026-10-27T19:15:00.000Z",
+        "event": "Status updated to in_progress by Lead Engineer"
+      }
+    ]
+  },
+  {
+    "id": "DEV-1039",
+    "fromName": "Elena Rostova (Quality Assurance)",
+    "issue": "Static asset cache header missing on CDN edge for custom uploaded fonts",
+    "description": "Custom typography uploaded via site branding settings returns cache-control: no-cache instead of immutable max-age=31536000. Causes unnecessary 304 revalidations on storefront reloads.",
+    "severity": "medium",
+    "status": "resolved",
+    "category": "CDN & Assets",
+    "createdAt": "2026-10-27T16:30:00.000Z",
+    "updatedAt": "2026-10-27T15:16:40.042Z",
+    "resolutionNotes": "",
+    "history": [
+      {
+        "timestamp": "2026-10-27T16:30:00.000Z",
+        "event": "Ticket submitted by Elena Rostova"
+      }
+    ]
+  },
+  {
+    "id": "DEV-1031",
+    "fromName": "Devon Chen (DevOps / Infrastructure)",
+    "issue": "Webhook retry exponential backoff for third-party payment settlement notifications",
+    "description": "Added jitter and max retry cap of 5 attempts for incoming payment gateway callbacks. Successfully deployed to production cluster.",
+    "severity": "high",
+    "status": "resolved",
+    "category": "Backend & Webhooks",
+    "createdAt": "2026-10-26T20:00:00.000Z",
+    "updatedAt": "2026-10-27T14:00:00.000Z",
+    "resolutionNotes": "Implemented exponential retry delay schedule (2s, 8s, 32s, 128s, 512s) with HMAC signature re-verification.",
+    "history": [
+      {
+        "timestamp": "2026-10-26T20:00:00.000Z",
+        "event": "Ticket submitted by Devon Chen"
+      },
+      {
+        "timestamp": "2026-10-27T08:00:00.000Z",
+        "event": "Status updated to in_progress"
+      },
+      {
+        "timestamp": "2026-10-27T14:00:00.000Z",
+        "event": "Status marked resolved by Devon Chen"
+      }
+    ]
+  }
+]

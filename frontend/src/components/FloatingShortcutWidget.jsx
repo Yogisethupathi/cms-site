@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import {
   Plus,
-  Crown,
+  Palette,
   Globe,
   LayoutTemplate,
   Search,
   X,
-  Zap,
+  Command,
   Sparkles,
 } from "lucide-react";
 
@@ -62,9 +62,9 @@ export default function FloatingShortcutWidget({
     },
     {
       id: "canva",
-      title: "Canva Flyer Studio",
-      subtitle: "Design & export festival flyers",
-      icon: Crown,
+      title: "Poster Editor Studio",
+      subtitle: "Design & export festival posters",
+      icon: Palette,
       color: "from-purple-600 to-pink-600 text-white shadow-purple-500/30",
       action: () => {
         setIsOpen(false);
@@ -129,7 +129,7 @@ export default function FloatingShortcutWidget({
       >
         {/* Header pill when expanded */}
         <div className="clay-card py-1 px-3 rounded-full border border-white/80 shadow-xs mb-1 flex items-center gap-1.5 bg-white/90 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider">
-          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+          <Command className="w-3.5 h-3.5 text-blue-600" />
           <span>Quick Shortcuts</span>
         </div>
 
@@ -193,17 +193,17 @@ export default function FloatingShortcutWidget({
               ? "bg-slate-900 text-white rotate-90 shadow-slate-900/40"
               : "bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-500 text-white shadow-blue-600/40 hover:scale-105"
           }`}
-          title={isOpen ? "Close shortcuts" : "Quick Shortcuts ⚡"}
+          title={isOpen ? "Close shortcuts" : "Quick Shortcuts (⌘)"}
           aria-label="Toggle shortcut widget"
         >
           {isOpen ? (
             <X className="w-6 h-6 stroke-[2.5] text-white transition-transform duration-200" />
           ) : (
             <div className="relative flex items-center justify-center">
-              <Zap className="w-7 h-7 fill-amber-300 text-white stroke-[1.8] group-hover:scale-110 transition-transform" />
+              <Command className="w-6 h-6 sm:w-7 sm:h-7 text-white stroke-[2.3] group-hover:scale-110 transition-transform drop-shadow-xs" />
               {/* Notification dot */}
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75" />
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-400 border border-white" />
               </span>
             </div>
@@ -214,7 +214,7 @@ export default function FloatingShortcutWidget({
         {!isOpen && (
           <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 translate-x-2 group-hover:translate-x-0 hidden sm:block">
             <div className="clay-pill px-3 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-bold whitespace-nowrap shadow-lg backdrop-blur-xs flex items-center gap-1.5 border border-white/20">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <Command className="w-3.5 h-3.5 text-blue-400" />
               <span>Shortcuts</span>
             </div>
           </div>

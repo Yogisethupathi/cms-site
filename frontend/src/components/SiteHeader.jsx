@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
 import {
   UtensilsCrossed, Plus, X, Pencil, Settings, Sparkles,
   Layout, Check, ExternalLink, ArrowRight, Eye, Palette,
   SlidersHorizontal, Upload, Trash2
 } from "lucide-react";
+import { PromptContext } from "../Editor.jsx";
 
 export const HEADER_THEMES = [
   {
@@ -149,6 +150,7 @@ export default function SiteHeader({
     ...headerData,
   };
 
+  const requestPrompt = useContext(PromptContext);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themePopoverOpen, setThemePopoverOpen] = useState(false);
 
@@ -318,7 +320,7 @@ export default function SiteHeader({
         {data.layout === "standard" && (
           <div className="flex items-center justify-between gap-4">
             {/* Brand / Logo */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 max-w-[45%] sm:max-w-none">
               <button
                 onClick={() => !previewMode && openFileBrowser?.((url) => onUpdateLogo?.(url))}
                 disabled={previewMode}
@@ -340,7 +342,7 @@ export default function SiteHeader({
                   onChange={(e) => onUpdateSiteName?.(e.target.value)}
                   placeholder="Enter site name"
                   disabled={previewMode}
-                  className="bg-transparent font-bold text-base outline-none tracking-tight truncate w-48 sm:w-64 placeholder:opacity-50"
+                  className="bg-transparent font-bold text-base outline-none tracking-tight truncate w-full min-w-0 max-w-[140px] sm:max-w-[200px] placeholder:opacity-50"
                   style={textStyle}
                 />
                 {data.showTagline && (
@@ -349,7 +351,7 @@ export default function SiteHeader({
                     onChange={(e) => update({ tagline: e.target.value })}
                     placeholder="Add a tagline"
                     disabled={previewMode}
-                    className="block text-xs opacity-75 outline-none bg-transparent w-48 sm:w-64 -mt-0.5 truncate"
+                    className="block text-xs opacity-75 outline-none bg-transparent w-full min-w-0 max-w-[140px] sm:max-w-[200px] -mt-0.5 truncate"
                     style={textStyle}
                   />
                 )}
@@ -357,15 +359,14 @@ export default function SiteHeader({
             </div>
 
             {/* Navigation & CTA */}
-            <div className="flex items-center gap-3">
-              <nav className="flex items-center gap-1 flex-wrap justify-end">
+            <div className="flex items-center justify-end gap-3 min-w-0 flex-1">
+              <nav className="flex items-center gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5">
                 {pages.map((p) => (
-                  <div key={p.id} className="relative group/navitem">
+                  <div key={p.id} className="relative group/navitem shrink-0">
                     <button
                       onClick={() => onSelectPage?.(p.id)}
                       onDoubleClick={() => !previewMode && onRenamePage?.(p.id)}
-                      title={previewMode ? p.name : "Click to view, double-click to rename"}
-                      className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${getNavClasses(
+                      className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${getNavClasses(
                         p.id === currentPageId
                       )}`}
                     >
@@ -414,8 +415,8 @@ export default function SiteHeader({
                     </a>
                   ) : (
                     <button
-                      onClick={() => {
-                        const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                      onClick={async () => {
+                        const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                         if (next !== null && next.trim()) update({ ctaText: next.trim() });
                       }}
                       className={`px-4 py-1.5 text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
@@ -486,8 +487,7 @@ export default function SiteHeader({
                     <button
                       onClick={() => onSelectPage?.(p.id)}
                       onDoubleClick={() => !previewMode && onRenamePage?.(p.id)}
-                      title={previewMode ? p.name : "Click to view, double-click to rename"}
-                      className={`px-3 py-1 rounded-lg text-sm font-medium transition-all ${getNavClasses(
+                                            className={`px-3 py-1 rounded-lg text-sm font-medium transition-all ${getNavClasses(
                         p.id === currentPageId
                       )}`}
                     >
@@ -520,9 +520,9 @@ export default function SiteHeader({
 
               {data.showCta && (
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (previewMode) return;
-                    const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                    const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                     if (next !== null && next.trim()) update({ ctaText: next.trim() });
                   }}
                   className={`px-3.5 py-1 text-xs font-semibold ml-2 transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
@@ -607,9 +607,9 @@ export default function SiteHeader({
             <div className="flex items-center justify-end flex-1">
               {data.showCta && (
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (previewMode) return;
-                    const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                    const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                     if (next !== null && next.trim()) update({ ctaText: next.trim() });
                   }}
                   className={`px-4 py-1.5 text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
@@ -677,9 +677,9 @@ export default function SiteHeader({
 
             {data.showCta && (
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (previewMode) return;
-                  const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                  const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                   if (next !== null && next.trim()) update({ ctaText: next.trim() });
                 }}
                 className={`px-3.5 py-1 text-xs font-semibold rounded-full ${getCtaButtonClasses()}`}

@@ -3,7 +3,8 @@ import {
   Move, AlignLeft, AlignCenter, AlignRight,
   RotateCcw, Pencil, Copy, Trash2, Sparkles, Maximize2,
   Minus, Plus,
-  ChevronUp, ChevronDown, ChevronLeft, ChevronRight
+  ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
+  Lock, Unlock
 } from "lucide-react";
 import CustomColorButton from "./CustomColorButton.jsx";
 
@@ -14,6 +15,12 @@ import CustomColorButton from "./CustomColorButton.jsx";
  */
 export default function HeroElementToolbar({
   elemId,
+  label,
+  align,
+  onAlignChange,
+  color,
+  textColor,
+  onColorChange,
   pageTitleAlign,
   onUpdatePageTitleAlign,
   isMoved,
@@ -48,6 +55,8 @@ export default function HeroElementToolbar({
   // whichever element is selected, so only that element's blue
   // selection box moves — every other element's position is untouched.
   onNudge,
+  isLocked = false,
+  onToggleLock,
 }) {
   const [showResizePopover, setShowResizePopover] = useState(false);
   const popoverRef = useRef(null);
@@ -95,6 +104,7 @@ export default function HeroElementToolbar({
 
   // Label for current element in toolbar
   const getElementLabel = () => {
+    if (label) return label;
     switch (elemId) {
       case "hero-title":
         return "Title";
@@ -109,12 +119,13 @@ export default function HeroElementToolbar({
       case "hero-site-name":
         return "Site Name";
       default:
-        return "Element";
+        return elemId ? elemId.replace(/^(sb|rameshwaram)-/, "").replace(/-/g, " ") : "Element";
     }
   };
 
   // Get current active text color for this specific element
   const getElementTextColor = () => {
+    if (color || textColor) return color || textColor;
     switch (elemId) {
       case "hero-title":
         return data.titleColor || heroTextColor;
@@ -135,6 +146,10 @@ export default function HeroElementToolbar({
 
   // Update text color for this specific element
   const handleColorChange = (newColor) => {
+    if (onColorChange) {
+      onColorChange(newColor);
+      return;
+    }
     switch (elemId) {
       case "hero-title":
         update({ titleColor: newColor });
@@ -160,6 +175,16 @@ export default function HeroElementToolbar({
     }
   };
 
+  const currentAlign = align || pageTitleAlign || "left";
+  const handleAlign = (newAlign) => {
+    if (onAlignChange) {
+      onAlignChange(newAlign);
+    } else {
+      onUpdatePageTitleAlign?.(newAlign);
+    }
+    if (isMoved) onResetPos?.();
+  };
+
   const SIZE_PRESETS = [
     { label: "XS", scale: 0.75, desc: "Compact" },
     { label: "S", scale: 0.9, desc: "Small" },
@@ -179,51 +204,73 @@ export default function HeroElementToolbar({
     >
       {/* Element Identifier Label */}
       <span className="text-[10px] uppercase font-bold text-slate-700 px-1 flex items-center gap-1">
-        <Move className="w-3 h-3 text-blue-600" />
+        {isLocked ? <Lock className="w-3 h-3 text-amber-600" /> : <Move className="w-3 h-3 text-blue-600" />}
         {getElementLabel()}
       </span>
+
+      {/* Lock / Unlock Toggle Button */}
+      <button
+        type="button"
+        onClick={() => onToggleLock?.(!isLocked)}
+        className={`h-7 px-2 rounded-lg flex items-center gap-1 transition-all text-xs font-semibold cursor-pointer ${
+          isLocked
+            ? "bg-amber-500 text-slate-950 font-bold shadow-xs border border-amber-600/30"
+            : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
+        }`}
+        title={
+          isLocked
+            ? "Position is locked in place. Click to unlock."
+            : "Lock position so it stays in place."
+        }
+      >
+        {isLocked ? (
+          <>
+            <Lock className="w-3.5 h-3.5 text-slate-950" />
+            <span className="text-[10.5px]">Locked</span>
+          </>
+        ) : (
+          <>
+            <Unlock className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-[10.5px]">Lock</span>
+          </>
+        )}
+      </button>
 
       <div className="w-px h-4 bg-slate-300 mx-0.5" />
 
       {/* Alignment Buttons */}
       <button
         type="button"
-        onClick={() => {
-          onUpdatePageTitleAlign?.("left");
-          if (isMoved) onResetPos?.();
-        }}
+        onClick={() => handleAlign("left")}
         className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-          pageTitleAlign === "left" ? "bg-slate-900 text-white" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
+          currentAlign === "left" ? "" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
         }`}
+        style={currentAlign === "left" ? { backgroundColor: "#000000" } : undefined}
         title="Align left"
       >
-        <AlignLeft className="w-3.5 h-3.5" />
+        <AlignLeft className="w-3.5 h-3.5" style={{ color: currentAlign === "left" ? "#ffffff" : "#334155" }} />
       </button>
       <button
         type="button"
-        onClick={() => {
-          onUpdatePageTitleAlign?.("center");
-          if (isMoved) onResetPos?.();
-        }}
+        onClick={() => handleAlign("center")}
         className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-          pageTitleAlign === "center" ? "bg-slate-900 text-white" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
+          currentAlign === "center" ? "" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
         }`}
+        style={currentAlign === "center" ? { backgroundColor: "#000000" } : undefined}
         title="Align center"
       >
-        <AlignCenter className="w-3.5 h-3.5" />
+        <AlignCenter className="w-3.5 h-3.5" style={{ color: currentAlign === "center" ? "#ffffff" : "#334155" }} />
       </button>
       <button
         type="button"
-        onClick={() => {
-          onUpdatePageTitleAlign?.("right");
-          if (isMoved) onResetPos?.();
-        }}
+        onClick={() => handleAlign("right")}
         className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-          pageTitleAlign === "right" ? "bg-slate-900 text-white" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
+          currentAlign === "right" ? "" : "hover:bg-slate-100 text-slate-700 hover:text-slate-950"
         }`}
+        style={currentAlign === "right" ? { backgroundColor: "#000000" } : undefined}
         title="Align right"
       >
-        <AlignRight className="w-3.5 h-3.5" />
+        <AlignRight className="w-3.5 h-3.5" style={{ color: currentAlign === "right" ? "#ffffff" : "#334155" }} />
       </button>
 
       {/* Move Position — four directional arrows.
@@ -321,11 +368,12 @@ export default function HeroElementToolbar({
                     key={p.label}
                     type="button"
                     onClick={() => handleSetScale(p.scale)}
-                    className={`py-1 px-1.5 rounded-lg text-center transition-all ${
+                    className={`py-1 px-1.5 rounded-lg text-center transition-all focus:outline-none ${
                       isSelected
-                        ? "bg-slate-900 text-white font-bold shadow-xs scale-[1.02]"
+                        ? "!bg-black !text-white font-bold shadow-xs scale-[1.02]"
                         : "bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs"
                     }`}
+                    style={isSelected ? { backgroundColor: "#000000", color: "#ffffff" } : undefined}
                   >
                     <div className="text-[11px] font-bold">{p.label}</div>
                     <div className="text-[9px] opacity-75">{Math.round(p.scale * 100)}%</div>

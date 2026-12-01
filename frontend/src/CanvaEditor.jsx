@@ -1,20 +1,24 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { apiGet, apiPost, apiDelete, getStoredAccessToken } from "@shared/utils/apiClient.js";
 import { exportCanvaRaster, exportCanvaSvg } from "./canvaExport";
 import {
-  ArrowLeft, Crown, Sparkles, Download, Share2, Undo2, Redo2,
+  ArrowLeft, Sparkles, Download, Share2, Undo2, Redo2,
   ZoomIn, ZoomOut, Maximize2, Type, Square, Circle, Image as ImageIcon,
   Palette, Layers, Trash2, Copy, Move, AlignLeft, AlignCenter,
   AlignRight, Bold, Italic, Plus, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff,
   Sliders, FileText, Wand2, RefreshCw, Printer, ShieldCheck,
   FolderPlus, Star, Phone, Globe, Mail, HelpCircle, CheckCircle2, Upload, AlertCircle, Lock, Unlock,
   MoreHorizontal, X, ArrowUpToLine, ArrowDownToLine, ChevronUp,
-  Instagram, Facebook, Twitter, Linkedin, Youtube, MessageCircle, ExternalLink, Link2
+  Instagram, Facebook, Twitter, Linkedin, Youtube, MessageCircle, ExternalLink, Link2, Search,
+  QrCode
 } from "lucide-react";
-import { CANVA_VECTOR_CATEGORIES, FESTIVAL_VECTOR_ITEMS, FESTIVAL_STICKER_ITEMS, renderCanvaVector } from "./canvaVectors.jsx";
+import { CANVA_VECTOR_CATEGORIES, FESTIVAL_VECTOR_ITEMS, renderCanvaVector } from "./canvaVectors.jsx";
 import { renderSpecificCanvaSvg } from "./components/CanvaFlyerSvgTemplates.jsx";
-import { FESTIVAL_THEMES, SAMPLE_BRAND_LOGOS } from "./festivalThemes.js";
-import { CANVA_TEMPLATES } from "./components/CanvaDesignSection.jsx";
-import CanvaEditorHeader from "./CanvaEditorHeader.jsx";
+import { FESTIVAL_THEMES, SAMPLE_BRAND_LOGOS, getFestivalColorVariants, FESTIVAL_COLOR_VARIANTS_MAP } from "./festivalThemes.js";
+import { FestivalFlyerThumbnail, FestivalPosterCard, FestivalColorThumbnailItem, FestivalPosterCardCompact } from "./components/FestivalPosterPreview.jsx";
+import { generateIndustryPoster } from "./posterEngine/index.js";
+import { BootstrapDropdown } from "./components/BootstrapDropdown.jsx";
+import { QrCodePanel, QrCodeSvgElement } from "./components/QrCodePanel.jsx";
 
 // ─── SOCIAL MEDIA PLATFORMS CONFIGURATION ───
 export const SOCIAL_PLATFORMS = [
@@ -115,33 +119,135 @@ export const renderSocialIcon = (platformId, size = 16, className = "") => {
   }
 };
 
+// Default Canva template configuration (Azalea Fitness Gym & Yoga Studio - Default First Canva Design)
+export const DEFAULT_CANVA_TEMPLATE = {
+  id: "azalea-fitness",
+  title: "Azalea Fitness Gym & Yoga Studio Grand Opening 20% Off Flyer",
+  shortTitle: "Azalea Fitness",
+  category: "Fitness & Sport",
+  headline: "20% OFF AZALEA FITNESS",
+  subheadline: "For new members · Yoga, gym & high-performance athletic training.",
+  quote: "NOW OPEN · 4 AM TO 11 PM",
+  steps: [
+    { step: "01", title: "Free Trial", desc: "Access all studio classes and sauna free for 3 days." },
+    { step: "02", title: "Personal Coaching", desc: "Customized nutrition and biomechanics training." },
+    { step: "03", title: "Daily Wellness", desc: "Hot yoga, breathwork, and recovery lounge." }
+  ],
+  contact: "4 am to 11 pm\nGrove Court, Hawaii\nwww.azaleafitness.com",
+  companyText: "Azalea Fitness & Wellness Studio — Grove Court, Hawaii. Open 4 am to 11 pm daily.",
+  colorScheme: {
+    primary: "#000000",
+    secondary: "#f97316",
+    accent: "#f1f5f9",
+    highlight: "#f97316",
+    bg: "#ffffff"
+  },
+  aspectRatio: "3:4"
+};
+
 // Distinct Canva element tree factories matching landing page flyer designs
-export const createCanvaElements = (template, canvasHeight = 667) => {
-  const id = template?.id;
-  const primary = template?.colorScheme?.primary || "#0284c7";
-  const secondary = template?.colorScheme?.secondary || "#1e293b";
-  const headline = template?.headline || "2024 BUSINESS CONFERENCE";
-  const subheadline = template?.subheadline || "Featuring Keynote Directors Aaron Loeb, Avery Davis & Drew Feig.";
-  const quote = template?.quote || "THURSDAY 25 MAY · 09:00 AM - 03:00 PM";
-  const contact = template?.contact || "+123-456-7890";
-  const companyText = template?.companyText || "Borcelle Annual 2024 Business Conference — 123 Anywhere St., Any City.";
-  const steps = template?.steps || [
-    { step: "01", title: "Free Trial", desc: "In-depth discovery to find growth gaps." },
-    { step: "02", title: "Personal Coaching", desc: "Tailored brand and market positioning." },
-    { step: "03", title: "Daily Wellness", desc: "Multi-channel launch and conversion." },
+export const createCanvaElements = (template, canvasHeight = 667, canvasWidth = 500) => {
+  const activeTemplate = template || DEFAULT_CANVA_TEMPLATE;
+  const id = activeTemplate?.id || "azalea-fitness";
+  const primary = activeTemplate?.colorScheme?.primary || "#000000";
+  const secondary = activeTemplate?.colorScheme?.secondary || "#f97316";
+  const headline = activeTemplate?.headline || "20% OFF AZALEA FITNESS";
+  const subheadline = activeTemplate?.subheadline || "For new members · Yoga, gym & high-performance athletic training.";
+  const quote = activeTemplate?.quote || "NOW OPEN · 4 AM TO 11 PM";
+  const contact = activeTemplate?.contact || "4 am to 11 pm\nGrove Court, Hawaii\nwww.azaleafitness.com";
+  const companyText = activeTemplate?.companyText || "Azalea Fitness & Wellness Studio — Grove Court, Hawaii. Open 4 am to 11 pm daily.";
+  const steps = activeTemplate?.steps || [
+    { step: "01", title: "Free Trial", desc: "Access all studio classes and sauna free for 3 days." },
+    { step: "02", title: "Personal Coaching", desc: "Customized nutrition and biomechanics training." },
+    { step: "03", title: "Daily Wellness", desc: "Hot yoga, breathwork, and recovery lounge." },
   ];
+
+  // ─── 0. ENGINE / DIRECT TEMPLATE ELEMENTS PRESET ───
+  if (template?.isEnginePoster || template?.industryKey) {
+    const indKey = template.industryKey || (template.id ? template.id.replace(/^ind_/, "").replace(/^engine-/, "").split("-")[0] : "gym");
+    const gen = generateIndustryPoster({
+      industryKey: indKey,
+      layoutStyle: template.layoutStyle,
+      customInputs: {
+        headline: template.headline || headline,
+        subhead: template.subheadline || subheadline,
+        quote: template.quote || quote,
+        steps: template.steps || steps,
+        primary: template.colorScheme?.primary || primary,
+        secondary: template.colorScheme?.secondary || secondary,
+        colorScheme: template.colorScheme,
+      },
+      seed: template.seed || 200,
+      canvasWidth: canvasWidth || 500,
+      canvasHeight: canvasHeight || 667,
+    });
+    if (gen?.template?.elements && gen.template.elements.length > 0) {
+      return gen.template.elements;
+    }
+  }
+
+  // If template already has elements array, apply any custom text, steps, and colors
+  if (template?.elements && Array.isArray(template.elements) && template.elements.length > 0) {
+    const customHeadline = template.headline;
+    const customSub = template.subheadline;
+    const customQuote = template.quote;
+    const customSteps = template.steps;
+    const customPrimary = template?.colorScheme?.primary || primary;
+    const customSecondary = template?.colorScheme?.secondary || secondary;
+
+    return template.elements.map((el) => {
+      let u = { ...el };
+      if (customHeadline && (u.name?.toLowerCase().includes("headline") || u.id?.includes("headline"))) {
+        u.text = customHeadline;
+      }
+      if (customSub && (u.name?.toLowerCase().includes("subhead") || u.id?.includes("subhead") || u.id?.includes("tagline"))) {
+        u.text = customSub;
+      }
+      if (customQuote && (u.name?.toLowerCase().includes("quote") || u.name?.toLowerCase().includes("ribbon") || u.id?.includes("ribbon"))) {
+        u.text = customQuote;
+      }
+      if (customSteps && Array.isArray(customSteps) && u.type === "feature-card") {
+        const idx = u.step ? (parseInt(u.step, 10) - 1) : 0;
+        if (customSteps[idx]) {
+          u.title = customSteps[idx].title || u.title;
+          u.desc = customSteps[idx].desc || u.desc;
+          if (customSteps[idx].step) u.step = customSteps[idx].step;
+        }
+      }
+      if (customPrimary) {
+        if (u.type === "cta-button" || u.id?.includes("backdrop") || u.id?.includes("hero-box")) {
+          u.bg = customPrimary;
+        }
+        if (u.accentColor) u.accentColor = customPrimary;
+      }
+      if (customSecondary) {
+        if (u.id?.includes("ribbon") || u.id?.includes("stripe") || u.id?.includes("contact")) {
+          u.bg = customSecondary;
+        }
+      }
+      return u;
+    });
+  }
 
   // ─── 0A. AZALEA FITNESS (User Reference Image 3) ───
   if (id === "azalea-fitness") {
-    let discText = "20% OFF";
+    let discText = "20%\nOFF";
     let brandText = "AZALEA\nFITNESS";
     if (headline) {
       if (headline.toUpperCase().includes("AZALEA")) {
         const parts = headline.split(/AZALEA/i);
-        discText = parts[0]?.trim() || "20% OFF";
-        brandText = "AZALEA\n" + (parts[1]?.trim() || "FITNESS");
+        const prefix = parts[0]?.trim();
+        if (prefix) {
+          const pWords = prefix.split(/\s+/);
+          discText = pWords.length >= 2 ? pWords[0] + "\n" + pWords.slice(1).join(" ") : prefix;
+        } else {
+          discText = "20%\nOFF";
+        }
+        const suffix = parts[1]?.trim();
+        brandText = "AZALEA\n" + (suffix || "FITNESS");
       } else {
-        discText = headline;
+        const hWords = headline.trim().split(/\s+/);
+        discText = hWords.length >= 2 ? hWords[0] + "\n" + hWords.slice(1).join(" ") : headline;
       }
     }
     let stackedOpen = "NOW\nOPEN";
@@ -154,32 +260,49 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         stackedOpen = cleanQuote;
       }
     }
-    const subText = subheadline ? (subheadline.includes("·") ? subheadline.split("·")[0].trim() : subheadline) : "For new members";
+    const subText = subheadline ? (subheadline.includes("·") ? subheadline.split("·")[0].trim() : subheadline.slice(0, 24)) : "For new members";
 
     const prop1Text = steps?.[0]?.title || "Free Trial";
     const prop2Text = steps?.[1]?.title || "Personal Coaching";
     const prop3Text = steps?.[2]?.title || "Daily Wellness";
 
-    // Responsive scaling based on canvas height (default 3:4 is 667px, 1:1 is 500px, etc.)
+    let contactText = "4 am to 11 pm\nGrove Court, Hawaii\nwww.azaleafitness.com";
+    if (contact && contact !== "Grove Court, Hawaii · www.azaleafitness.com" && contact !== "Grove Court, Hawaii") {
+      contactText = contact.includes("·") ? contact.split("·").map((s) => s.trim()).join("\n") : contact;
+    }
+
+    // Responsive scaling based on canvas base dimensions (default 3:4 is 500x667)
     const currentH = canvasHeight || 667;
-    const vScale = currentH < 667 ? Math.max(0.72, currentH / 667) : 1;
+    const currentW = canvasWidth || 500;
+    const baseW = 500;
+    const baseH = 667;
+    const sx = currentW / baseW;
+    const sy = currentH / baseH;
+    const sMin = Math.min(sx, sy);
 
-    // Center prominent emblem matching Image 2
-    const emblemSize = Math.round(250 * vScale);
-    const emblemX = Math.round((500 - emblemSize) / 2);
-    const emblemY = Math.round(135 * vScale);
+    // Center emblem: Large prominent emblem perfectly matching preview Image 1
+    const emblemW = Math.round(350 * sx);
+    const emblemH = Math.round(290 * sy);
+    const emblemX = Math.round((currentW - emblemW) / 2);
+    const emblemY = Math.round(144 * sy);
 
-    // Value Prop buttons: positioned in a row below the emblem
-    const buttonY = Math.round(425 * vScale);
-    const buttonW = 140;
-    const buttonH = Math.round(32 * Math.max(0.85, vScale));
+    // Value Prop buttons: 3 pill buttons sitting below emblem with clean margins
+    const buttonY = Math.round(452 * sy);
+    const buttonH = Math.round(30 * sy);
+    const buttonW = Math.round(132 * sx);
+    const buttonLeft = Math.round(36 * sx);
 
-    // NOW OPEN: stacked on bottom-left matching Image 2
-    const openY = Math.round(495 * vScale);
-    const openH = Math.round(72 * Math.max(0.85, vScale));
+    // NOW OPEN: stacked bold callout on bottom-left
+    const openX = Math.round(36 * sx);
+    const openY = Math.round(528 * sy);
+    const openW = Math.round(140 * sx);
+    const openH = Math.round(82 * sy);
 
-    // Contact/Address: aligned to bottom-right matching Image 2
-    const contactY = Math.round(505 * vScale);
+    // Contact/Address: aligned to bottom-right (3 lines: Hours, Location, URL)
+    const contactW = Math.round(164 * sx);
+    const contactX = currentW - contactW - Math.round(36 * sx);
+    const contactY = Math.round(544 * sy);
+    const contactH = Math.round(66 * sy);
 
     return [
       {
@@ -187,15 +310,15 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         type: "text",
         name: "Offer Header",
         text: discText,
-        x: 35,
-        y: Math.round(26 * vScale),
-        width: 170,
-        height: Math.round(42 * vScale),
-        fontSize: Math.round(30 * Math.max(0.85, vScale)),
+        x: Math.round(36 * sx),
+        y: Math.round(36 * sy),
+        width: Math.round(140 * sx),
+        height: Math.round(72 * sy),
+        fontSize: Math.round(36 * sMin),
         fontWeight: "900",
         fontFamily: "'Permanent Marker', 'Impact', sans-serif",
         color: "#000000",
-        lineHeight: 1.0,
+        lineHeight: 0.95,
         letterSpacing: 1,
         textAlign: "left",
         zIndex: 10
@@ -205,14 +328,14 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         type: "text",
         name: "Offer Subheadline",
         text: subText,
-        x: 35,
-        y: Math.round(66 * vScale),
-        width: 170,
-        height: Math.round(22 * vScale),
-        fontSize: Math.round(11 * Math.max(0.9, vScale)),
+        x: Math.round(38 * sx),
+        y: Math.round(112 * sy),
+        width: Math.round(180 * sx),
+        height: Math.round(22 * sy),
+        fontSize: Math.round(11 * sMin),
         fontWeight: "600",
         fontFamily: "Inter, sans-serif",
-        color: "#475569",
+        color: "#334155",
         lineHeight: 1.2,
         textAlign: "left",
         zIndex: 10
@@ -222,15 +345,15 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         type: "text",
         name: "Brand Title",
         text: brandText,
-        x: 295,
-        y: Math.round(24 * vScale),
-        width: 170,
-        height: Math.round(60 * vScale),
-        fontSize: Math.round(26 * Math.max(0.85, vScale)),
+        x: currentW - Math.round(160 * sx) - Math.round(36 * sx),
+        y: Math.round(36 * sy),
+        width: Math.round(160 * sx),
+        height: Math.round(72 * sy),
+        fontSize: Math.round(32 * sMin),
         fontWeight: "900",
         fontFamily: "'Permanent Marker', 'Impact', sans-serif",
         color: "#000000",
-        lineHeight: 1.1,
+        lineHeight: 1.05,
         textAlign: "right",
         letterSpacing: 1.5,
         zIndex: 10
@@ -245,20 +368,20 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         athleteColor: "#0f172a",
         x: emblemX,
         y: emblemY,
-        width: emblemSize,
-        height: emblemSize,
+        width: emblemW,
+        height: emblemH,
         zIndex: 8
       },
       {
         id: "el-fit-prop-1",
         type: "text",
         name: "Value Prop: " + prop1Text,
-        text: "✦ " + prop1Text,
-        x: 20,
+        text: "+ " + prop1Text,
+        x: buttonLeft,
         y: buttonY,
         width: buttonW,
         height: buttonH,
-        fontSize: Math.round(9.5 * Math.max(0.9, vScale)),
+        fontSize: Math.round(10 * sMin),
         fontWeight: "700",
         fontFamily: "Inter, sans-serif",
         color: "#0f172a",
@@ -273,12 +396,12 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         id: "el-fit-prop-2",
         type: "text",
         name: "Value Prop: " + prop2Text,
-        text: "✦ " + prop2Text,
-        x: 180,
+        text: "+ " + prop2Text,
+        x: Math.round((currentW - buttonW) / 2),
         y: buttonY,
         width: buttonW,
         height: buttonH,
-        fontSize: Math.round(9.5 * Math.max(0.9, vScale)),
+        fontSize: Math.round(10 * sMin),
         fontWeight: "700",
         fontFamily: "Inter, sans-serif",
         color: "#0f172a",
@@ -293,12 +416,12 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         id: "el-fit-prop-3",
         type: "text",
         name: "Value Prop: " + prop3Text,
-        text: "✦ " + prop3Text,
-        x: 340,
+        text: "+ " + prop3Text,
+        x: currentW - buttonW - buttonLeft,
         y: buttonY,
         width: buttonW,
         height: buttonH,
-        fontSize: Math.round(9.5 * Math.max(0.9, vScale)),
+        fontSize: Math.round(10 * sMin),
         fontWeight: "700",
         fontFamily: "Inter, sans-serif",
         color: "#0f172a",
@@ -314,15 +437,15 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         type: "text",
         name: "Callout Banner",
         text: stackedOpen,
-        x: 35,
+        x: openX,
         y: openY,
-        width: 140,
+        width: openW,
         height: openH,
-        fontSize: Math.round(32 * Math.max(0.85, vScale)),
+        fontSize: Math.round(40 * sMin),
         fontWeight: "900",
         fontFamily: "'Permanent Marker', 'Impact', sans-serif",
         color: "#000000",
-        lineHeight: 1.05,
+        lineHeight: 0.95,
         letterSpacing: 1.5,
         textAlign: "left",
         zIndex: 10
@@ -331,15 +454,15 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
         id: "el-fit-contact",
         type: "text",
         name: "Location",
-        text: contact || "4 am to 11 pm\nGrove Court, Hawaii\nwww.azaleafitness.com",
-        x: 275,
+        text: contactText,
+        x: contactX,
         y: contactY,
-        width: 190,
-        height: Math.round(62 * Math.max(0.85, vScale)),
-        fontSize: Math.round(10.5 * Math.max(0.9, vScale)),
+        width: contactW,
+        height: contactH,
+        fontSize: Math.round(10.5 * sMin),
         fontWeight: "600",
         fontFamily: "Inter, sans-serif",
-        color: "#475569",
+        color: "#334155",
         lineHeight: 1.45,
         textAlign: "right",
         zIndex: 10
@@ -2182,33 +2305,40 @@ export const createCanvaElements = (template, canvasHeight = 667) => {
   ];
 };
 
-const ASPECT_RATIOS = [
-  { id: "1:1", label: "1:1", w: 1, h: 1 },
-  { id: "3:4", label: "3:4", w: 3, h: 4 },
-  { id: "2:3", label: "2:3", w: 2, h: 3 },
-  { id: "4:5", label: "4:5", w: 4, h: 5 },
-  { id: "9:16", label: "9:16", w: 9, h: 16 },
-  { id: "10:16", label: "10:16", w: 10, h: 16 },
+export const ASPECT_RATIOS = [
+  // Portrait & Square
+  { id: "3:4", label: "3:4 (Portrait)", w: 3, h: 4, orientation: "portrait" },
+  { id: "1:1", label: "1:1 (Square)", w: 1, h: 1, orientation: "square" },
+  { id: "2:3", label: "2:3 (Poster)", w: 2, h: 3, orientation: "portrait" },
+  { id: "4:5", label: "4:5 (Social)", w: 4, h: 5, orientation: "portrait" },
+  { id: "9:16", label: "9:16 (Story / Reel)", w: 9, h: 16, orientation: "portrait" },
+  { id: "10:16", label: "10:16 (Long Banner)", w: 10, h: 16, orientation: "portrait" },
+  // Landscape Ratios for Every Canva
+  { id: "4:3", label: "4:3 (Landscape)", w: 4, h: 3, orientation: "landscape" },
+  { id: "16:9", label: "16:9 (Landscape HD)", w: 16, h: 9, orientation: "landscape" },
+  { id: "3:2", label: "3:2 (Landscape)", w: 3, h: 2, orientation: "landscape" },
+  { id: "1.41:1", label: "A4 (Landscape)", w: 1414, h: 1000, orientation: "landscape" },
 ];
 
-const CANVAS_BASE_WIDTH = 500;
+export const CANVAS_BASE_WIDTH = 500;
 
-function getCanvasSize(ratioId) {
-  const ratio = ASPECT_RATIOS.find((r) => r.id === ratioId) || ASPECT_RATIOS[1];
-  const width = CANVAS_BASE_WIDTH;
-  const height = Math.round((width * ratio.h) / ratio.w);
-  return { width, height };
+export function getCanvasSize(ratioId) {
+  const ratio = ASPECT_RATIOS.find((r) => r.id === ratioId) || ASPECT_RATIOS[0];
+  if (ratio.w > ratio.h) {
+    // Landscape artboard: 640px wide base
+    const width = 640;
+    const height = Math.round((width * ratio.h) / ratio.w);
+    return { width, height };
+  } else if (ratio.w === ratio.h) {
+    // Square artboard
+    return { width: 500, height: 500 };
+  } else {
+    // Portrait artboard: 500px wide base
+    const width = CANVAS_BASE_WIDTH;
+    const height = Math.round((width * ratio.h) / ratio.w);
+    return { width, height };
+  }
 }
-
-// Escapes plain text into safe HTML the same way the browser itself would when
-// serializing a contentEditable's innerHTML, so switching between the plain
-// (uncolored) text and rich per-letter colored HTML never causes the DOM to be
-// replaced (which would otherwise silently invalidate the user's text selection).
-const escapeTextToHtml = (str) =>
-  String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
 
 // Smart tooltip-style placement helper:
 // - If element is on the bottom, box sits on TOP of the element.
@@ -2231,9 +2361,9 @@ function getElementPlacement(el, canvasWidth, canvasHeight) {
   // whenever headroom (spaceAbove) is >= 44px so it never obstructs subtitles, cards, or buttons below.
   // Only when an element is pressed against the top ceiling (spaceAbove < 44) does it drop below.
   let isBottom = true; // true = toolbar sits ABOVE element (bottom: calc(100% + 12px))
-  if (spaceAbove < 44 && spaceBelow >= 44) {
-    isBottom = false; // ceiling collision -> drop toolbar below element
-  } else if (spaceAbove >= 44) {
+  if (spaceAbove < 65 && spaceBelow >= 50) {
+    isBottom = false; // ceiling collision or top text clearance -> drop toolbar below element
+  } else if (spaceAbove >= 65) {
     isBottom = true; // headroom available -> float toolbar above element
   } else {
     isBottom = spaceAbove >= spaceBelow;
@@ -2337,36 +2467,21 @@ export const computeShadowStyle = (shadow, isText = false, textFillColor = null)
 };
 
 export default function CanvaEditor({ onBack, initialTemplate }) {
-  const [aspectRatio, setAspectRatio] = useState("3:4");
-  const { width: canvasWidth, height: canvasHeight } = getCanvasSize(aspectRatio);
+  const effectiveTemplate = initialTemplate || DEFAULT_CANVA_TEMPLATE;
+  const [aspectRatio, setAspectRatio] = useState(effectiveTemplate?.aspectRatio || "3:4");
+  const [customCanvasSize, setCustomCanvasSize] = useState(null);
+  const defaultSize = getCanvasSize(aspectRatio);
+  const canvasWidth = customCanvasSize?.width || defaultSize.width;
+  const canvasHeight = customCanvasSize?.height || defaultSize.height;
+
   const [projectTitle, setProjectTitle] = useState(
-    initialTemplate?.title || "Flyer Design - Improve Your Business"
+    effectiveTemplate?.title || DEFAULT_CANVA_TEMPLATE.title
   );
   const [elements, setElements] = useState(() =>
-    createCanvaElements(initialTemplate, canvasHeight).filter((el) => el?.subType !== "workshop-poster")
+    createCanvaElements(effectiveTemplate, canvasHeight, canvasWidth).filter((el) => el?.subType !== "workshop-poster")
   );
   const [selectedId, setSelectedId] = useState(null);
-  const [canvasBg, setCanvasBg] = useState(initialTemplate?.colorScheme?.bg || "#ffffff");
-
-  // Refs to the actual contentEditable DOM nodes for rich (per-letter) text elements,
-  // keyed by element id, plus a ref that remembers the last non-empty text selection
-  // the user made inside one of those nodes (so a color-picker click, which steals
-  // focus, doesn't lose the highlighted range).
-  const textNodeRefs = useRef({});
-  const savedTextSelectionRef = useRef(null);
-
-  // Called on mouseup/keyup/select inside a rich text element to remember the
-  // current selection (only if it's a real, non-collapsed range inside that node).
-  const captureTextSelection = (id) => {
-    const sel = typeof window !== "undefined" ? window.getSelection() : null;
-    if (!sel || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    if (range.collapsed) return;
-    const node = textNodeRefs.current[id];
-    if (node && node.contains(range.commonAncestorContainer)) {
-      savedTextSelectionRef.current = { id, range: range.cloneRange() };
-    }
-  };
+  const [canvasBg, setCanvasBg] = useState(effectiveTemplate?.colorScheme?.bg || "#ffffff");
 
   // Helper to quickly convert canvas background to pure white and all typography to crisp black
   const handleSetWhiteBgBlackText = () => {
@@ -2380,59 +2495,96 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     updateElementsWithHistory(updated);
   };
 
-  // Dynamic responsive scaling on aspect ratio change (e.g., 3:4 -> 1:1, 4:5, etc.)
-  // Adjusts element vertical positions and sizes proportionally so elements never collide or clip at smaller sizes
+  // Custom Artboard resize helper (e.g. Compact 440×587, Medium 470×627, Standard 500×667)
+  const handleCustomCanvasResize = (newW, newH) => {
+    const oldW = canvasWidth;
+    const oldH = canvasHeight;
+    setCustomCanvasSize({ width: newW, height: newH });
+    if (elements.length > 0) {
+      const hScale = newW / oldW;
+      const vScale = newH / oldH;
+      const updated = elements.map((el) => {
+        let nx = Math.round(el.x * hScale);
+        let ny = Math.round(el.y * vScale);
+        let nw = el.width ? Math.round(el.width * hScale) : el.width;
+        let nh = el.height ? Math.round(el.height * vScale) : el.height;
+        let nfs = el.fontSize ? Math.max(8, Math.round(el.fontSize * Math.min(hScale, vScale))) : el.fontSize;
+        if (nw && nx + nw > newW - 4) {
+          nx = Math.max(4, newW - nw - 4);
+        }
+        if (nh && ny + nh > newH - 4) {
+          ny = Math.max(4, newH - nh - 4);
+        }
+        return {
+          ...el,
+          x: Math.max(0, nx),
+          y: Math.max(0, ny),
+          ...(nw !== undefined ? { width: nw } : {}),
+          ...(nh !== undefined ? { height: nh } : {}),
+          ...(nfs !== undefined ? { fontSize: nfs } : {}),
+        };
+      });
+      updateElementsWithHistory(updated);
+    }
+  };
+
+  // Dynamic responsive scaling on aspect ratio change (e.g., 3:4 -> 1:1, 16:9, 4:3, etc.)
+  // Adjusts element horizontal and vertical positions and sizes proportionally
   const handleAspectRatioChange = (newRatioId) => {
-    const oldSize = getCanvasSize(aspectRatio);
+    setCustomCanvasSize(null);
+    const oldSize = { width: canvasWidth, height: canvasHeight };
     const newSize = getCanvasSize(newRatioId);
     setAspectRatio(newRatioId);
 
-    if (oldSize.height !== newSize.height && elements.length > 0) {
+    if (elements.length > 0) {
+      const hScale = newSize.width / oldSize.width;
       const vScale = newSize.height / oldSize.height;
+
       const updated = elements.map((el) => {
+        let newX = Math.round(el.x * hScale);
         let newY = Math.round(el.y * vScale);
-        let newH = el.height;
         let newW = el.width;
-        let newX = el.x;
+        let newH = el.height;
         let newFs = el.fontSize;
 
-        if (vScale < 1) {
-          // Canvas height shrunk: scale emblem, images, and large elements to avoid overlap
-          if (el.type !== "text" || el.height > 55) {
-            const scale = Math.max(0.65, vScale);
-            newH = Math.max(20, Math.round(el.height * scale));
-            if (el.type === "azalea-artwork" || el.type === "image" || el.type === "logo") {
-              newW = Math.max(20, Math.round(el.width * scale));
-              // Retain horizontal centering if it was centered
-              if (Math.abs(el.x + el.width / 2 - oldSize.width / 2) < 12) {
-                newX = Math.round((newSize.width - newW) / 2);
-              }
-            }
-          }
-          if (el.fontSize && el.fontSize > 16) {
-            newFs = Math.max(12, Math.round(el.fontSize * Math.max(0.78, vScale)));
-          }
-        } else {
-          // Canvas height expanded: gently scale emblem/images
-          if (el.type === "azalea-artwork" || el.type === "image" || el.type === "logo") {
-            const scale = Math.min(1.25, vScale);
-            newH = Math.round(el.height * scale);
-            newW = Math.round(el.width * scale);
-            if (Math.abs(el.x + el.width / 2 - oldSize.width / 2) < 12) {
-              newX = Math.round((newSize.width - newW) / 2);
-            }
+        // Scale widths for full-bleed / backdrop elements
+        if (el.width >= oldSize.width - 25) {
+          newW = newSize.width;
+          newX = 0;
+        } else if (hScale !== 1) {
+          newW = Math.max(20, Math.round(el.width * Math.min(1.35, Math.max(0.7, hScale))));
+        }
+
+        // Scale heights for full-bleed elements
+        if (el.height >= oldSize.height - 25) {
+          newH = newSize.height;
+          newY = 0;
+        } else if (vScale !== 1) {
+          newH = Math.max(16, Math.round(el.height * Math.min(1.3, Math.max(0.7, vScale))));
+        }
+
+        // Proportional typography adjustments
+        if (el.fontSize) {
+          const fontFactor = Math.min(hScale, vScale);
+          if (fontFactor < 0.95) {
+            newFs = Math.max(10, Math.round(el.fontSize * Math.max(0.8, fontFactor)));
+          } else if (fontFactor > 1.05) {
+            newFs = Math.round(el.fontSize * Math.min(1.2, fontFactor));
           }
         }
 
-        // Clamp inside artboard with safe margin so elements never fall off bottom
-        if (newY + newH > newSize.height - 10) {
-          newY = Math.max(10, newSize.height - newH - 14);
+        // Clamp inside artboard boundaries with safe margin
+        if (newX + newW > newSize.width - 6) {
+          newX = Math.max(6, newSize.width - newW - 6);
+        }
+        if (newY + newH > newSize.height - 6) {
+          newY = Math.max(6, newSize.height - newH - 6);
         }
 
         return {
           ...el,
-          x: newX,
-          y: Math.max(10, newY),
+          x: Math.max(0, newX),
+          y: Math.max(0, newY),
           width: newW,
           height: newH,
           ...(newFs ? { fontSize: newFs } : {})
@@ -2443,11 +2595,14 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     }
   };
 
-  // Ensure editor elements dynamically synchronize with the selected flyer template
+  // Ensure editor elements dynamically synchronize with the selected flyer template and its AI edited values
   useEffect(() => {
     if (initialTemplate) {
       setProjectTitle(initialTemplate.title || "Flyer Design");
-      const newEls = createCanvaElements(initialTemplate, canvasHeight).filter((el) => el?.subType !== "workshop-poster");
+      const targetRatio = initialTemplate.aspectRatio || "3:4";
+      setAspectRatio(targetRatio);
+      const targetSize = getCanvasSize(targetRatio);
+      const newEls = createCanvaElements(initialTemplate, targetSize.height, targetSize.width).filter((el) => el?.subType !== "workshop-poster");
       setElements(newEls);
       setHistory([newEls]);
       setHistoryIndex(0);
@@ -2459,40 +2614,12 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     }
   }, [initialTemplate]);
 
-  // Tracks which poster/flyer design in CANVA_TEMPLATES is currently loaded,
-  // so the header's "Next Design" button can cycle to the next one.
-  const [currentTemplateIndex, setCurrentTemplateIndex] = useState(() => {
-    const idx = CANVA_TEMPLATES.findIndex((t) => t.id === initialTemplate?.id);
-    return idx >= 0 ? idx : 0;
-  });
-
-  // Loads a given template's content into the canvas (same sync logic as the
-  // initialTemplate effect above, reused so "Next Design" behaves identically).
-  const loadTemplateIntoCanvas = (template) => {
-    if (!template) return;
-    setProjectTitle(template.title || "Flyer Design");
-    const newEls = createCanvaElements(template).filter((el) => el?.subType !== "workshop-poster");
-    setElements(newEls);
-    setHistory([newEls]);
-    setHistoryIndex(0);
-    setSelectedId(newEls[3]?.id || newEls[0]?.id || null);
-    if (template.colorScheme?.primary) {
-      setActivePresetColor(template.colorScheme.primary);
-    }
-    setCanvasBg(template.colorScheme?.bg || "#ffffff");
-  };
-
-  // Cycles the canvas to the next poster/flyer template in CANVA_TEMPLATES,
-  // wrapping back to the first design after the last one.
-  const handleNextDesign = () => {
-    if (!CANVA_TEMPLATES.length) return;
-    const nextIndex = (currentTemplateIndex + 1) % CANVA_TEMPLATES.length;
-    setCurrentTemplateIndex(nextIndex);
-    loadTemplateIntoCanvas(CANVA_TEMPLATES[nextIndex]);
-  };
-
   const [activeTab, setActiveTab] = useState("elements"); // "elements" | "text" | "uploads" | "festivals" | "colors" | "layers" | "shadows" | "social"
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [elementSearchQuery, setElementSearchQuery] = useState("");
+  const [elementCategoryFilter, setElementCategoryFilter] = useState("all");
+  const [festivalViewMode, setFestivalViewMode] = useState("cards"); // "cards" | "grid"
+  const [festivalCategoryFilter, setFestivalCategoryFilter] = useState("all");
+  const [festivalSearchQuery, setFestivalSearchQuery] = useState("");
   const [socialBuilderPlatforms, setSocialBuilderPlatforms] = useState(["instagram", "facebook", "twitter", "youtube"]);
   const [socialBuilderHandle, setSocialBuilderHandle] = useState("@yourbrand");
   const [socialBuilderVariant, setSocialBuilderVariant] = useState("brand");
@@ -2504,18 +2631,47 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     }
     return true;
   });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerWidth, setDrawerWidth] = useState(300);
   const [isResizingDrawer, setIsResizingDrawer] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [zoom, setZoom] = useState(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 640) {
-      return Math.min(0.68, Math.max(0.48, Math.round(((window.innerWidth - 32) / 500) * 100) / 100));
+    if (typeof window !== "undefined") {
+      const availW = window.innerWidth < 768 ? window.innerWidth - 32 : window.innerWidth - 480;
+      const availH = window.innerHeight - 170;
+      const scaleW = availW / 500;
+      const scaleH = availH / 667;
+      return Math.min(1.0, Math.max(0.45, Math.round(Math.min(scaleW, scaleH) * 90) / 100));
     }
-    return 0.8;
+    return 0.75;
   });
+  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [savedStatus, setSavedStatus] = useState("All changes saved");
-  const [activePresetColor, setActivePresetColor] = useState(initialTemplate?.colorScheme?.primary || "#f59e0b");
+  const [activePresetColor, setActivePresetColor] = useState(effectiveTemplate?.colorScheme?.primary || "#000000");
+
+  // Master toggle: collapses or expands BOTH left sidebar and right properties inspector simultaneously
+  const handleToggleBothSidebars = useCallback(() => {
+    // If either side is open, collapse both together. If both are collapsed, expand both together.
+    const shouldCollapse = !sidebarCollapsed || !inspectorCollapsed;
+    setSidebarCollapsed(shouldCollapse);
+    setInspectorCollapsed(shouldCollapse);
+    if (shouldCollapse) {
+      setDrawerOpen(false);
+    }
+  }, [sidebarCollapsed, inspectorCollapsed]);
+
+  // Keyboard shortcut Ctrl+\ or Cmd+\ to toggle both sidebars collapse (Figma/Canva convention)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        handleToggleBothSidebars();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleToggleBothSidebars]);
 
   // Draggable responsive drawer resize handler (240px to 480px)
   const handleDrawerResizeMouseDown = (e) => {
@@ -2542,6 +2698,13 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
 
   // Toggle drawer or switch tab
   const handleTabClick = (tabId) => {
+    if (tabId === "qrcode") {
+      setQrModalOpen(true);
+      return;
+    }
+    if (sidebarCollapsed) {
+      setSidebarCollapsed(false);
+    }
     if (activeTab === tabId && drawerOpen) {
       setDrawerOpen(false);
     } else {
@@ -2657,15 +2820,26 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     setActiveTab("elements");
   };
 
-  // Persistent user uploaded logos in Canva
-  const [uploadedLogos, setUploadedLogos] = useState(() => {
-    try {
-      const saved = localStorage.getItem("canva_user_uploaded_logos");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Persistent user uploaded logos in Canva (stored in MongoDB /api/uploads instead of localStorage)
+  const [uploadedLogos, setUploadedLogos] = useState([]);
+
+  useEffect(() => {
+    if (!getStoredAccessToken()) return;
+    apiGet("/api/uploads?limit=20")
+      .then((res) => {
+        if (res?.success && Array.isArray(res.uploads)) {
+          setUploadedLogos(
+            res.uploads.map((u) => ({
+              id: u._id || u.id,
+              url: u.url,
+              name: u.originalName || "Brand Logo",
+              createdAt: u.createdAt,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const saveUploadedLogo = (logoDataUrl, fileName = "Brand Logo") => {
     const item = {
@@ -2676,22 +2850,30 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     };
     const next = [item, ...uploadedLogos.filter((l) => l.url !== logoDataUrl)].slice(0, 20);
     setUploadedLogos(next);
-    try {
-      localStorage.setItem("canva_user_uploaded_logos", JSON.stringify(next));
-    } catch {}
+    if (getStoredAccessToken()) {
+      apiPost("/api/uploads/base64", { image: logoDataUrl, name: fileName })
+        .then((res) => {
+          if (res?.upload?.url) {
+            setUploadedLogos((prev) =>
+              prev.map((l) => (l.id === item.id ? { ...l, id: res.upload._id || item.id, url: res.upload.url } : l))
+            );
+          }
+        })
+        .catch(() => {});
+    }
     return item;
   };
 
   const removeUploadedLogo = (id) => {
     const next = uploadedLogos.filter((l) => l.id !== id);
     setUploadedLogos(next);
-    try {
-      localStorage.setItem("canva_user_uploaded_logos", JSON.stringify(next));
-    } catch {}
+    if (getStoredAccessToken()) {
+      apiDelete(`/api/uploads/${encodeURIComponent(id)}`).catch(() => {});
+    }
   };
 
   // Undo / Redo history
-  const [history, setHistory] = useState([createCanvaElements(initialTemplate, canvasHeight)]);
+  const [history, setHistory] = useState(() => [createCanvaElements(initialTemplate, canvasHeight, canvasWidth)]);
   const [historyIndex, setHistoryIndex] = useState(0);
 
   // Dragging & Resizing state
@@ -2839,10 +3021,46 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     setSelectedId(newId);
   };
 
+  // Add customized QR Code element to the canvas artboard
+  const handleAddQrToCanvas = (qrConfig) => {
+    const newId = `el-qr-${Date.now()}`;
+    const newEl = {
+      id: newId,
+      type: "qr-code",
+      name: "Custom QR Code",
+      text: qrConfig.text,
+      qrConfig: { ...qrConfig },
+      fill: qrConfig.fg,
+      accent: qrConfig.fg2,
+      bg: qrConfig.bg,
+      gradient: qrConfig.gradient,
+      transparentBg: qrConfig.transparentBg,
+      pattern: qrConfig.pattern,
+      eyeShape: qrConfig.eyeShape,
+      centerIcon: qrConfig.centerIcon,
+      x: 185,
+      y: 430,
+      width: 130,
+      height: 130,
+      zIndex: 35,
+      opacity: 1,
+      borderRadius: 12,
+    };
+    updateElementsWithHistory([...elements, newEl]);
+    setSelectedId(newId);
+    setSavedStatus("QR Code added to flyer");
+    setTimeout(() => setSavedStatus("All changes saved"), 1500);
+  };
+
   // Apply festival theme colors & styling to existing flyer
-  const handleApplyCanvaFestivalTheme = (fest) => {
-    setCanvasBg(fest.canvaTheme.bg || "#ffffff");
-    setActivePresetColor(fest.canvaTheme.primary || "#f59e0b");
+  const handleApplyCanvaFestivalTheme = (fest, colorVariant = null) => {
+    const primary = colorVariant?.primary || fest.canvaTheme.primary || "#f59e0b";
+    const secondary = colorVariant?.secondary || fest.canvaTheme.secondary || "#ea580c";
+    const accent = colorVariant?.accent || fest.canvaTheme.accent || "#fbbf24";
+    const bg = colorVariant?.bg || fest.canvaTheme.bg || "#ffffff";
+
+    setCanvasBg(bg);
+    setActivePresetColor(primary);
 
     const festVectorMap = {
       diwali: { primary: "festival-diya", secondary: "festival-rangoli" },
@@ -2864,7 +3082,9 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       secondary: fest.canvaTheme.secondarySvg || "festival-badge",
     };
 
-    const isDark = fest.canvaTheme.bg !== "#ffffff" && fest.canvaTheme.bg !== "#faf5ff" && fest.canvaTheme.bg !== "#f0fdf4";
+    const isDark = colorVariant?.isDark !== undefined
+      ? colorVariant.isDark
+      : bg !== "#ffffff" && bg !== "#faf5ff" && bg !== "#f0fdf4";
     const textMain = isDark ? "#ffffff" : "#0f172a";
 
     const updated = elements.map((el) => {
@@ -2873,29 +3093,29 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
         next.color = textMain;
       }
       if (el.id === "el-fest-date") {
-        next.color = fest.canvaTheme.primary;
+        next.color = primary;
       }
       if (el.name?.toLowerCase().includes("pill") || el.name?.toLowerCase().includes("badge") || el.bg || el.id === "el-fest-top-badge" || el.id === "el-fest-cta") {
-        next.bg = fest.canvaTheme.primary;
+        next.bg = primary;
         next.color = "#ffffff";
       }
       if (el.id === "el-fest-card" || el.name?.toLowerCase().includes("accent card")) {
-        next.borderColor = fest.canvaTheme.primary;
-        if (next.fill && next.fill !== "transparent") next.fill = fest.canvaTheme.primary;
+        next.borderColor = primary;
+        if (next.fill && next.fill !== "transparent") next.fill = primary;
       }
       if (el.id === "el-fest-motif") {
-        next.subType = vectorConfig.primary;
-        next.fill = fest.canvaTheme.primary;
-        next.accent = fest.canvaTheme.secondary || "#ea580c";
+        next.subType = colorVariant?.svg || vectorConfig.primary;
+        next.fill = primary;
+        next.accent = secondary || "#ea580c";
       }
       if (el.id === "el-fest-wishing") {
         next.text = fest.canvaTheme.customerGreeting || `Wishing all our valued customers and families a blissful ${fest.name}! ✨`;
       }
       if (el.fill && !el.subType?.startsWith("template-")) {
-        next.fill = fest.canvaTheme.primary;
+        next.fill = primary;
       }
       if (el.borderColor && (el.type === "shape-box" || el.type === "shape-circle")) {
-        next.borderColor = fest.canvaTheme.primary;
+        next.borderColor = primary;
       }
       return next;
     });
@@ -2910,7 +3130,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
         fontSize: 11,
         fontWeight: "800",
         color: "#ffffff",
-        bg: fest.canvaTheme.primary,
+        bg: primary,
         width: 180,
         height: 28,
         borderRadius: 20,
@@ -2925,16 +3145,21 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
   };
 
   // Load a complete festive flyer design for the chosen festival
-  const handleLoadFestivalFlyer = (fest) => {
-    setProjectTitle(`${fest.name} Celebration Flyer`);
-    setCanvasBg(fest.canvaTheme.bg || "#ffffff");
-    setActivePresetColor(fest.canvaTheme.primary || "#f59e0b");
+  const handleLoadFestivalFlyer = (fest, colorVariant = null) => {
+    const variantLabel = colorVariant?.name ? ` (${colorVariant.name})` : "";
+    setProjectTitle(`${fest.name}${variantLabel} Celebration Flyer`);
 
-    const primary = fest.canvaTheme.primary || "#f59e0b";
-    const secondary = fest.canvaTheme.secondary || "#ea580c";
-    const accent = fest.canvaTheme.accent || "#fbbf24";
-    const bg = fest.canvaTheme.bg || "#ffffff";
-    const isDark = bg !== "#ffffff" && bg !== "#faf5ff" && bg !== "#f0fdf4";
+    const primary = colorVariant?.primary || fest.canvaTheme.primary || "#f59e0b";
+    const secondary = colorVariant?.secondary || fest.canvaTheme.secondary || "#ea580c";
+    const accent = colorVariant?.accent || fest.canvaTheme.accent || "#fbbf24";
+    const bg = colorVariant?.bg || fest.canvaTheme.bg || "#ffffff";
+    const isDark = colorVariant?.isDark !== undefined
+      ? colorVariant.isDark
+      : bg !== "#ffffff" && bg !== "#faf5ff" && bg !== "#f0fdf4";
+
+    setCanvasBg(bg);
+    setActivePresetColor(primary);
+
     const textMain = isDark ? "#ffffff" : "#0f172a";
     const textSub = isDark ? "#cbd5e1" : "#475569";
 
@@ -2990,8 +3215,8 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       {
         id: "el-fest-motif",
         type: "vector-graphic",
-        subType: vectorConfig.primary,
-        name: `${fest.name} Primary SVG Motif`,
+        subType: colorVariant?.svg || vectorConfig.primary,
+        name: `${fest.name} ${colorVariant?.svgName || ""} Primary SVG Motif`,
         fill: primary,
         accent: secondary,
         x: 205,
@@ -3223,37 +3448,6 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
     if (!selectedId) return;
     const next = elements.map((el) => (el.id === selectedId ? { ...el, ...patch } : el));
     updateElementsWithHistory(next);
-  };
-
-  // Apply a color either to just the highlighted portion of a rich text element
-  // (if the user selected specific letters/words before opening the color picker)
-  // or, when nothing is selected, to the whole element like before.
-  const applyTextColor = (color) => {
-    const saved = savedTextSelectionRef.current;
-    const node = saved && saved.id === selectedId ? textNodeRefs.current[saved.id] : null;
-
-    if (node) {
-      node.focus();
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      try {
-        sel.addRange(saved.range);
-      } catch (err) {
-        sel.removeAllRanges();
-      }
-
-      if (sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
-        document.execCommand("styleWithCSS", false, true);
-        document.execCommand("foreColor", false, color);
-        updateSelectedProps({ text: node.textContent, html: node.innerHTML });
-        savedTextSelectionRef.current = null;
-        return;
-      }
-    }
-
-    // No active partial selection — color the whole element as before.
-    savedTextSelectionRef.current = null;
-    updateSelected("color", color);
   };
 
   // Update specific property on a specific element by ID (safe against focus shifts and onBlur race conditions)
@@ -3502,8 +3696,8 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       updateElementsWithHistory([...elements, newEl]);
       setSelectedId(newId);
     } else if (layerType === "sticker") {
-      if (FESTIVAL_STICKER_ITEMS && FESTIVAL_STICKER_ITEMS.length > 0) {
-        handleAddVector(FESTIVAL_STICKER_ITEMS[0]);
+      if (FESTIVAL_VECTOR_ITEMS && FESTIVAL_VECTOR_ITEMS.length > 0) {
+        handleAddVector(FESTIVAL_VECTOR_ITEMS[0]);
       } else {
         setActiveTab("elements");
         setDrawerOpen(true);
@@ -3719,18 +3913,6 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
 
   // Pointer drag handling for elements on canvas — moves freely with zero hold delay and keeps toolkit pinned
   const handlePointerDownElement = (e, el) => {
-    // If this text box is already focused/being edited and the user is
-    // clicking-and-dragging inside its own text, let the browser handle
-    // normal text (word) selection instead of moving the whole box.
-    const textNode = el.type === "text" ? textNodeRefs.current[el.id] : null;
-    const isSelectingWithinFocusedText =
-      textNode && document.activeElement === textNode && textNode.contains(e.target);
-
-    if (isSelectingWithinFocusedText) {
-      e.stopPropagation();
-      return;
-    }
-
     // If clicking directly on a button, input, or inside the floating toolbar, do not initiate element drag
     if (e.target.closest("button, input, select, textarea, [data-floating-toolbar='true']")) {
       e.stopPropagation();
@@ -3918,7 +4100,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       fill: preset.fill || activePresetColor,
       accent: preset.accent || "#ffffff",
       stroke: preset.stroke || "#0d1b2a",
-      text: preset.companyName || preset.text || "COMPANY NAME",
+      text: preset.text || preset.companyName || "STICKER",
       companyName: preset.companyName || preset.text || "COMPANY NAME",
       slogan: preset.slogan || "YOUR SLOGAN GOES HERE",
       estYear: preset.estYear || "EST. 2026",
@@ -4198,51 +4380,290 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       )}
       
       {/* ── TOP APPLICATION HEADER (Canva Style) ────────────────────── */}
-      <CanvaEditorHeader
-        onBack={onBack}
-        projectTitle={projectTitle}
-        setProjectTitle={setProjectTitle}
-        savedStatus={savedStatus}
-        handleUndo={handleUndo}
-        handleRedo={handleRedo}
-        historyIndex={historyIndex}
-        history={history}
-        zoom={zoom}
-        setZoom={setZoom}
-        aspectRatio={aspectRatio}
-        setAspectRatio={setAspectRatio}
-        setActiveTab={setActiveTab}
-        handleAiImprovement={handleAiImprovement}
-        handlePrint={handlePrint}
-        exportMenuOpen={exportMenuOpen}
-        setExportMenuOpen={setExportMenuOpen}
-        handleExport={handleExport}
-        onNextDesign={handleNextDesign}
-      />
+      <header className="h-14 bg-white border-b border-gray-200 px-2 sm:px-4 flex items-center justify-between z-50 relative flex-shrink-0 shadow-2xs gap-1 sm:gap-2">
+        
+        {/* Left: Back + Figma/Canva Dark Pill (Logo + Title + Free Badge + Collapse Icon matching Image 1) */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-slate-700 text-xs font-semibold transition-colors border border-gray-300 shadow-2xs shrink-0 cursor-pointer"
+            title="Sites Dashboard"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sites</span>
+          </button>
 
-      {/* ── CONTEXTUAL FORMATTING TOOLBAR (When element is selected) ── */}
-      <div className="min-h-11 bg-gray-50/90 border-b border-gray-200 px-4 flex items-center justify-between text-xs z-30 flex-shrink-0 shadow-2xs relative">
-        {selectedElement ? (
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-amber-800 flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-50 border border-amber-300">
-              {selectedElement.name}
+          {/* HEADER DARK PILL (Title + Free Badge + Collapse Icon) */}
+          <div className="flex items-center bg-[#242424] hover:bg-[#2b2b2b] transition-colors text-white pl-2.5 pr-2 py-1 rounded-xl border border-neutral-700/80 shadow-xs gap-1.5 sm:gap-2 min-w-0">
+            {/* Project Title Input */}
+            <input
+              type="text"
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              placeholder="Untitled"
+              title="Poster Project Name (Click to edit)"
+              className="bg-transparent hover:bg-white/10 focus:bg-white/15 px-1.5 py-0.5 rounded text-xs sm:text-sm font-semibold text-white border border-transparent focus:border-neutral-500 outline-none transition-all w-20 xs:w-28 sm:w-36 md:w-48 truncate"
+            />
+
+            {/* "Free" Badge matching Image 1 */}
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 shrink-0 select-none">
+              Free
             </span>
 
-            {/* Canva "Edit image" / Shadows Effect Action Button */}
+            {/* Subtle Divider */}
+            <div className="h-3.5 w-px bg-neutral-700 mx-0.5 shrink-0" />
+
+            {/* MASTER COLLAPSE BUTTON (Marked button: solid white background, closes BOTH sidebars at same time) */}
+            <button
+              type="button"
+              onClick={handleToggleBothSidebars}
+              title={
+                sidebarCollapsed && inspectorCollapsed
+                  ? "Expand both sidebars (Ctrl+\\)"
+                  : "Collapse both sidebars (Ctrl+\\)"
+              }
+              className={`p-1 sm:p-1.5 rounded-lg transition-all flex items-center justify-center cursor-pointer shadow-xs group ${
+                sidebarCollapsed && inspectorCollapsed
+                  ? "bg-amber-400 text-slate-950 font-bold hover:bg-amber-300 ring-2 ring-amber-400/50"
+                  : "bg-white hover:bg-gray-100 text-slate-900"
+              }`}
+            >
+              {/* PanelLeft SVG icon matching Image 3 */}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-transform group-hover:scale-105"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="3" />
+                <path d="M9 3v18" />
+              </svg>
+            </button>
+          </div>
+
+          <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium shrink-0">
+            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+            {savedStatus}
+          </span>
+        </div>
+
+        {/* Center: History & Zoom Controls (Desktop) */}
+        <div className="hidden lg:flex items-center gap-1 bg-gray-100/90 p-1 rounded-xl border border-gray-200 text-slate-700">
+          <button
+            onClick={handleUndo}
+            disabled={historyIndex <= 0}
+            title="Undo (Ctrl+Z)"
+            className="p-1.5 rounded-lg hover:bg-gray-200 text-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleRedo}
+            disabled={historyIndex >= history.length - 1}
+            title="Redo (Ctrl+Y)"
+            className="p-1.5 rounded-lg hover:bg-gray-200 text-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
+
+          <div className="h-4 w-px bg-gray-300 mx-1" />
+
+          <button
+            onClick={() => setZoom((z) => Math.max(0.4, z - 0.1))}
+            className="p-1.5 rounded-lg hover:bg-gray-200 text-slate-700 transition-colors"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <span className="text-xs font-mono px-1.5 text-slate-800 font-semibold">{Math.round(zoom * 100)}%</span>
+          <button
+            onClick={() => setZoom((z) => Math.min(1.8, z + 0.1))}
+            className="p-1.5 rounded-lg hover:bg-gray-200 text-slate-700 transition-colors"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                const availW = window.innerWidth < 768 ? window.innerWidth - 32 : window.innerWidth - (inspectorCollapsed ? 100 : 420);
+                const availH = window.innerHeight - 170;
+                const scaleW = availW / canvasWidth;
+                const scaleH = availH / canvasHeight;
+                const fitVal = Math.min(1.15, Math.max(0.4, Math.round(Math.min(scaleW, scaleH) * 92) / 100));
+                setZoom(fitVal);
+              }
+            }}
+            className="text-[11px] font-semibold px-2 py-0.5 rounded bg-white text-slate-700 hover:bg-gray-50 border border-gray-200 shadow-2xs ml-1"
+          >
+            Fit
+          </button>
+
+          <div className="h-4 w-px bg-gray-300 mx-1" />
+
+          {/* Aspect Ratio Selector (Bootstrap v5.3 Dark Dropdown) */}
+          <BootstrapDropdown
+            label={ASPECT_RATIOS.find((r) => r.id === aspectRatio)?.label || aspectRatio}
+            variant="dark"
+            size="sm"
+            value={aspectRatio}
+            onChange={(newRatioId) => handleAspectRatioChange(newRatioId)}
+            title="Card aspect ratio format"
+            items={[
+              { type: "header", label: "Portrait & Square Formats" },
+              ...ASPECT_RATIOS.filter((r) => r.orientation !== "landscape").map((r) => {
+                const sz = getCanvasSize(r.id);
+                return {
+                  id: r.id,
+                  label: r.label,
+                  badge: `${sz.width}×${sz.height}`,
+                };
+              }),
+              { type: "divider" },
+              { type: "header", label: "Landscape Formats" },
+              ...ASPECT_RATIOS.filter((r) => r.orientation === "landscape").map((r) => {
+                const sz = getCanvasSize(r.id);
+                return {
+                  id: r.id,
+                  label: r.label,
+                  badge: `${sz.width}×${sz.height}`,
+                };
+              }),
+            ]}
+          />
+        </div>
+
+        {/* Right: Quick Actions, Mobile Undo/Redo, Upload Logo, Inspector & Export */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Mobile Undo / Redo */}
+          <div className="flex lg:hidden items-center gap-0.5 bg-gray-100/90 p-0.5 rounded-lg border border-gray-200">
+            <button
+              onClick={handleUndo}
+              disabled={historyIndex <= 0}
+              title="Undo"
+              className="p-1.5 rounded-md hover:bg-gray-200 text-slate-700 disabled:opacity-30 transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleRedo}
+              disabled={historyIndex >= history.length - 1}
+              title="Redo"
+              className="p-1.5 rounded-md hover:bg-gray-200 text-slate-700 disabled:opacity-30 transition-colors"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("uploads");
+              setDrawerOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+            title="Upload your brand logo or graphic"
+          >
+            <Upload className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden sm:inline">Upload Logo</span>
+          </button>
+
+          <button
+            onClick={handlePrint}
+            title="Print Flyer"
+            className="hidden md:flex p-2 rounded-xl bg-gray-50 hover:bg-gray-100 text-slate-700 border border-gray-200 transition-colors shadow-2xs"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
+
+          {/* Mobile Inspector Sheet Button */}
+          <button
+            type="button"
+            onClick={() => setMobileInspectorOpen((v) => !v)}
+            title="Flyer Specs & Element Properties"
+            className={`lg:hidden p-1.5 sm:p-2 rounded-xl border text-xs font-semibold transition-all ${
+              mobileInspectorOpen
+                ? "bg-amber-100 border-amber-400 text-amber-900 shadow-xs"
+                : "bg-gray-50 border-gray-200 text-slate-700 hover:bg-gray-100 shadow-2xs"
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Export Button (Bootstrap v5.3 Dark Dropdown) */}
+          <BootstrapDropdown
+            label="Export"
+            icon={Download}
+            variant="amber-dark"
+            size="md"
+            align="right"
+            menuClassName="w-64"
+            items={[
+              { type: "header", label: "Export Poster" },
+              {
+                id: "png",
+                label: "PNG Image",
+                desc: "High-resolution poster (exact bounds, 0 edges)",
+                badge: "300 DPI",
+                onClick: () => handleExport("png"),
+              },
+              {
+                id: "jpg",
+                label: "JPG Image",
+                desc: "Standard image for web, WhatsApp & social",
+                badge: "Standard",
+                onClick: () => handleExport("jpg"),
+              },
+              {
+                id: "svg",
+                label: "SVG Vector",
+                desc: "Scalable print-ready vector graphics",
+                badge: "Scalable",
+                onClick: () => handleExport("svg"),
+              },
+              { type: "divider" },
+              {
+                id: "print",
+                label: "Print Flyer",
+                desc: "High quality full-page browser print / PDF",
+                badge: "Print / PDF",
+                icon: Printer,
+                onClick: handlePrint,
+              },
+            ]}
+          />
+        </div>
+      </header>
+
+      {/* ── CONTEXTUAL FORMATTING TOOLBAR (When element is selected) ── */}
+      <div className="min-h-10 h-10 bg-white border-b border-gray-200 px-2 sm:px-3 flex items-center justify-between text-xs z-40 flex-shrink-0 shadow-2xs relative overflow-visible gap-2">
+        {selectedElement ? (
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <span
+              className="font-bold text-amber-800 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-[11px] max-w-[125px] truncate shrink-0 select-none"
+              title={`Selected element: ${selectedElement.name}`}
+            >
+              <span className="truncate">{selectedElement.name}</span>
+            </span>
+
+            {/* "Edit image" / Shadows Effect Action Button */}
             <button
               type="button"
               onClick={handleOpenShadows}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer border ${
+              className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer border shrink-0 ${
                 activeTab === "shadows"
-                  ? "bg-purple-600 text-white border-purple-700 shadow-sm"
-                  : "bg-white hover:bg-gray-100 text-slate-800 border-gray-300 shadow-2xs"
+                  ? "bg-purple-600 text-white border-purple-700 shadow-xs"
+                  : "bg-white hover:bg-gray-50 text-slate-800 border-gray-300 shadow-2xs"
               }`}
               title="Edit image shadows, outline glow and effects"
             >
-              <Sparkles className={`w-3.5 h-3.5 ${activeTab === "shadows" ? "text-purple-200" : "text-purple-600"}`} />
+              <Sparkles className={`w-3 h-3 ${activeTab === "shadows" ? "text-purple-200" : "text-purple-600"}`} />
               <span>Edit image</span>
               {selectedElement.shadow?.enabled && (
-                <span className="w-2 h-2 rounded-full bg-amber-400" title="Shadow effect active" />
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" title="Shadow effect active" />
               )}
             </button>
 
@@ -4253,40 +4674,54 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                 <select
                   value={selectedElement.fontFamily || "Inter"}
                   onChange={(e) => updateSelected("fontFamily", e.target.value)}
-                  className="bg-white text-slate-800 px-2 py-1 rounded border border-gray-300 focus:outline-none focus:border-amber-400 shadow-2xs font-medium"
+                  className="bg-white text-slate-800 px-1.5 py-0.5 rounded border border-gray-300 focus:outline-none focus:border-amber-400 shadow-2xs font-medium text-[11px] max-w-[110px] truncate cursor-pointer shrink-0"
+                  title="Font Family"
                 >
-                  <option value="Inter">Inter (Sans)</option>
+                  <option value="Inter">Inter (Clean Sans)</option>
+                  <option value="'Bebas Neue', sans-serif">Bebas Neue (Bold Sports)</option>
+                  <option value="'Cinzel', serif">Cinzel (Royal Luxury)</option>
+                  <option value="'Playfair Display', serif">Playfair Display (Editorial)</option>
+                  <option value="'Montserrat', sans-serif">Montserrat (Modern Pro)</option>
+                  <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech)</option>
+                  <option value="'Outfit', sans-serif">Outfit (Contemporary)</option>
+                  <option value="'Poppins', sans-serif">Poppins (Geometric)</option>
+                  <option value="'Oswald', sans-serif">Oswald (Condensed)</option>
+                  <option value="'Lora', serif">Lora (Classic Book)</option>
+                  <option value="'Caveat', cursive">Caveat (Handwritten)</option>
                   <option value="Georgia">Georgia (Serif)</option>
-                  <option value="Outfit">Outfit (Display)</option>
-                  <option value="Courier New">Courier (Mono)</option>
+                  <option value="Courier New">Courier (Monospace)</option>
                 </select>
 
                 {/* Font Size */}
-                <div className="flex items-center bg-white rounded border border-gray-300 shadow-2xs">
+                <div className="flex items-center bg-white rounded border border-gray-300 shadow-2xs text-[11px] shrink-0" title="Font Size">
                   <button
                     onClick={() => updateSelected("fontSize", Math.max(7, (selectedElement.fontSize || 12) - 1))}
-                    className="px-2 py-1 hover:bg-gray-100 text-slate-700 font-semibold"
+                    className="px-1.5 py-0.5 hover:bg-gray-100 text-slate-700 font-semibold cursor-pointer"
+                    title="Decrease font size (-1px)"
                   >
                     -
                   </button>
-                  <span className="px-2 font-mono text-slate-800 font-bold">{Math.round(selectedElement.fontSize || 12)}px</span>
+                  <span className="px-1 font-mono text-slate-800 font-bold text-[10.5px]">
+                    {Math.round(selectedElement.fontSize || 12)}
+                  </span>
                   <button
                     onClick={() => updateSelected("fontSize", Math.min(72, (selectedElement.fontSize || 12) + 1))}
-                    className="px-2 py-1 hover:bg-gray-100 text-slate-700 font-semibold"
+                    className="px-1.5 py-0.5 hover:bg-gray-100 text-slate-700 font-semibold cursor-pointer"
+                    title="Increase font size (+1px)"
                   >
                     +
                   </button>
                 </div>
 
                 {/* Text Color */}
-                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded border border-gray-300 shadow-2xs">
-                  <span className="text-slate-600 text-[10px] font-bold" title="Highlight letters/words in the text first to color just that part">Color</span>
+                <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs shrink-0" title="Text Color">
+                  <span className="text-slate-500 text-[9px] font-bold uppercase">Color</span>
                   <input
                     type="color"
                     value={selectedElement.color || "#000000"}
-                    onMouseDown={() => captureTextSelection(selectedId)}
-                    onChange={(e) => applyTextColor(e.target.value)}
-                    className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
+                    onChange={(e) => updateSelected("color", e.target.value)}
+                    className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
+                    title="Choose text color"
                   />
                 </div>
 
@@ -4298,34 +4733,38 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                       selectedElement.fontWeight === "900" || selectedElement.fontWeight === "bold" ? "400" : "900"
                     )
                   }
-                  className={`p-1.5 rounded border transition-colors ${
+                  title="Bold (Ctrl+B)"
+                  className={`p-1 rounded border transition-colors cursor-pointer shrink-0 ${
                     selectedElement.fontWeight === "900" || selectedElement.fontWeight === "bold"
                       ? "bg-amber-500 text-gray-950 font-bold border-amber-600"
                       : "bg-white text-slate-700 hover:bg-gray-100 border-gray-300 shadow-2xs"
                   }`}
                 >
-                  <Bold className="w-3.5 h-3.5" />
+                  <Bold className="w-3 h-3" />
                 </button>
 
                 {/* Alignment */}
-                <div className="flex bg-white rounded border border-gray-300 shadow-2xs overflow-hidden">
+                <div className="flex bg-white rounded border border-gray-300 shadow-2xs overflow-hidden shrink-0" title="Text Alignment">
                   <button
                     onClick={() => updateSelected("textAlign", "left")}
-                    className={`p-1.5 ${selectedElement.textAlign === "left" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
+                    title="Align Left"
+                    className={`p-1 cursor-pointer ${selectedElement.textAlign === "left" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
                   >
-                    <AlignLeft className="w-3.5 h-3.5" />
+                    <AlignLeft className="w-3 h-3" />
                   </button>
                   <button
                     onClick={() => updateSelected("textAlign", "center")}
-                    className={`p-1.5 ${selectedElement.textAlign === "center" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
+                    title="Align Center"
+                    className={`p-1 cursor-pointer ${selectedElement.textAlign === "center" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
                   >
-                    <AlignCenter className="w-3.5 h-3.5" />
+                    <AlignCenter className="w-3 h-3" />
                   </button>
                   <button
                     onClick={() => updateSelected("textAlign", "right")}
-                    className={`p-1.5 ${selectedElement.textAlign === "right" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
+                    title="Align Right"
+                    className={`p-1 cursor-pointer ${selectedElement.textAlign === "right" ? "bg-gray-200 text-slate-900 font-bold" : "text-slate-500 hover:text-slate-900"}`}
                   >
-                    <AlignRight className="w-3.5 h-3.5" />
+                    <AlignRight className="w-3 h-3" />
                   </button>
                 </div>
               </>
@@ -4333,13 +4772,14 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
 
             {/* If Shape Element */}
             {selectedElement.fill !== undefined && (
-              <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-gray-300 shadow-2xs">
-                <span className="text-slate-600 text-[10px] font-bold">Fill</span>
+              <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs shrink-0" title="Shape Fill Color">
+                <span className="text-slate-500 text-[9px] font-bold uppercase">Fill</span>
                 <input
                   type="color"
                   value={selectedElement.fill}
                   onChange={(e) => updateSelected("fill", e.target.value)}
-                  className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
+                  className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
+                  title="Choose fill color"
                 />
               </div>
             )}
@@ -4348,13 +4788,13 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
             {(selectedElement.subType?.startsWith("sticker-") || selectedElement.companyName !== undefined || selectedElement.subType?.startsWith("festival-")) && (() => {
               const isSvgDisabled = isSvgWithoutTextInput(selectedElement);
               return (
-                <div className="flex items-center gap-2 pl-2 border-l border-gray-300">
+                <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-300 shrink-0">
                   <div
                     className={`flex items-center gap-1 ${isSvgDisabled ? "cursor-not-allowed select-none" : ""}`}
                     onClick={isSvgDisabled ? notifySvgCannotModify : undefined}
-                    title={isSvgDisabled ? "cannot modify the svg " : undefined}
+                    title={isSvgDisabled ? "Cannot modify this vector SVG text" : "Edit Name Text"}
                   >
-                    <span className="text-slate-600 text-[10px] uppercase font-bold">Name:</span>
+                    <span className="text-slate-500 text-[9px] uppercase font-bold">Name:</span>
                     <input
                       type="text"
                       disabled={isSvgDisabled}
@@ -4371,8 +4811,9 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                           )
                         );
                       }}
-                      placeholder="COMPANY NAME"
-                      className={`w-28 text-xs px-2 py-1 rounded border outline-none font-bold shadow-2xs ${
+                      placeholder="Name"
+                      title={isSvgDisabled ? "Cannot modify this vector SVG text" : "Edit Name Text"}
+                      className={`w-20 sm:w-24 text-[11px] px-1.5 py-0.5 rounded border outline-none font-bold shadow-2xs ${
                         isSvgDisabled
                           ? "cursor-not-allowed bg-gray-100 text-gray-400 border-gray-200 pointer-events-none"
                           : "bg-white text-slate-900 border-gray-300 focus:border-amber-400"
@@ -4382,9 +4823,9 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                   <div
                     className={`flex items-center gap-1 ${isSvgDisabled ? "cursor-not-allowed select-none" : ""}`}
                     onClick={isSvgDisabled ? notifySvgCannotModify : undefined}
-                    title={isSvgDisabled ? "cannot modify the svg " : undefined}
+                    title={isSvgDisabled ? "Cannot modify this vector SVG text" : "Edit Slogan / Subtext"}
                   >
-                    <span className="text-slate-600 text-[10px] uppercase font-bold">Slogan:</span>
+                    <span className="text-slate-500 text-[9px] uppercase font-bold">Slogan:</span>
                     <input
                       type="text"
                       disabled={isSvgDisabled}
@@ -4394,8 +4835,9 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                         if (isSvgDisabled) return;
                         updateSelected("slogan", e.target.value);
                       }}
-                      placeholder="YOUR SLOGAN GOES HERE"
-                      className={`w-36 text-xs px-2 py-1 rounded border outline-none shadow-2xs ${
+                      placeholder="Slogan"
+                      title={isSvgDisabled ? "Cannot modify this vector SVG text" : "Edit Slogan / Subtext"}
+                      className={`w-24 sm:w-28 text-[11px] px-1.5 py-0.5 rounded border outline-none shadow-2xs ${
                         isSvgDisabled
                           ? "cursor-not-allowed bg-gray-100 text-gray-400 border-gray-200 pointer-events-none"
                           : "bg-white text-slate-900 border-gray-300 focus:border-amber-400"
@@ -4408,10 +4850,10 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
 
             {/* If Image or Brand Logo Element */}
             {(selectedElement.type === "image" || selectedElement.type === "logo") && (
-              <div className="flex items-center gap-2 pl-1 border-l border-gray-300">
+              <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-300 shrink-0">
                 {/* Opacity slider */}
-                <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-gray-300 shadow-2xs">
-                  <span className="text-slate-600 text-[10px] font-bold">Opacity</span>
+                <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs text-[11px]" title="Layer Opacity">
+                  <span className="text-slate-500 text-[9px] font-bold uppercase">Opacity</span>
                   <input
                     type="range"
                     min="0.1"
@@ -4419,9 +4861,10 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                     step="0.05"
                     value={selectedElement.opacity !== undefined ? selectedElement.opacity : 1}
                     onChange={(e) => updateSelected("opacity", parseFloat(e.target.value))}
-                    className="w-16 accent-amber-500 cursor-pointer"
+                    className="w-12 accent-amber-500 cursor-pointer"
+                    title="Layer Opacity"
                   />
-                  <span className="font-mono text-[10px] text-slate-700">
+                  <span className="font-mono text-[9.5px] text-slate-700">
                     {Math.round((selectedElement.opacity !== undefined ? selectedElement.opacity : 1) * 100)}%
                   </span>
                 </div>
@@ -4446,36 +4889,85 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                     };
                     input.click();
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-white hover:bg-gray-100 border border-gray-300 shadow-2xs font-semibold text-slate-700 cursor-pointer"
-                  title="Upload a new logo to replace this"
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-gray-100 border border-gray-300 shadow-2xs font-semibold text-slate-700 text-[11px] cursor-pointer"
+                  title="Upload a new logo or image to replace this"
                 >
-                  <Upload className="w-3.5 h-3.5 text-blue-600" />
+                  <Upload className="w-3 h-3 text-blue-600" />
                   <span>Replace</span>
+                </button>
+              </div>
+            )}
+
+            {/* If QR Code Element */}
+            {selectedElement.type === "qr-code" && (
+              <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-300 shrink-0">
+                {/* Color 1 Picker */}
+                <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs text-[11px]" title="QR Primary Color">
+                  <span className="text-slate-500 text-[9px] font-bold uppercase">Color</span>
+                  <input
+                    type="color"
+                    value={selectedElement.qrConfig?.fg || selectedElement.fill || "#0f172a"}
+                    onChange={(e) => {
+                      const newFg = e.target.value;
+                      const nextCfg = { ...(selectedElement.qrConfig || {}), fg: newFg, eyeFrameColor: newFg };
+                      updateSelected("qrConfig", nextCfg);
+                      updateSelected("fill", newFg);
+                    }}
+                    className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
+                  />
+                </div>
+
+                {/* Color 2 Picker (Gradient Accent) */}
+                <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs text-[11px]" title="QR Accent Color">
+                  <span className="text-slate-500 text-[9px] font-bold uppercase">Accent</span>
+                  <input
+                    type="color"
+                    value={selectedElement.qrConfig?.fg2 || selectedElement.accent || "#f59e0b"}
+                    onChange={(e) => {
+                      const newAccent = e.target.value;
+                      const nextCfg = { ...(selectedElement.qrConfig || {}), fg2: newAccent, eyePupilColor: newAccent, gradient: true };
+                      updateSelected("qrConfig", nextCfg);
+                      updateSelected("accent", newAccent);
+                    }}
+                    className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
+                  />
+                </div>
+
+                {/* Edit in Popup Workspace Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQrModalOpen(true);
+                  }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-bold text-[11px] cursor-pointer"
+                  title="Customize QR pattern, text, and styles in popup workspace"
+                >
+                  <QrCode className="w-3 h-3 text-amber-700" />
+                  <span>Customize QR...</span>
                 </button>
               </div>
             )}
 
             {/* Universal Resize & Scale Controls for ANY selected element */}
             {selectedElement.width !== undefined && (
-              <div className="flex items-center gap-1.5 pl-2 border-l border-gray-300">
-                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded border border-gray-300 shadow-2xs">
-                  <Maximize2 className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="text-slate-600 text-[10px] font-bold">Size</span>
+              <div className="flex items-center gap-1 pl-1.5 border-l border-gray-300 shrink-0">
+                <div className="flex items-center gap-0.5 bg-white px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs text-[11px]" title="Element Size (Width × Height)">
+                  <Maximize2 className="w-3 h-3 text-blue-600" />
                   <button
                     type="button"
                     onClick={() => handleStepScaleElement(selectedId, -0.1)}
-                    className="px-1.5 py-0.5 hover:bg-gray-100 rounded text-slate-700 font-bold cursor-pointer"
+                    className="px-1 py-0.2 hover:bg-gray-100 rounded text-slate-700 font-bold cursor-pointer"
                     title="Shrink (-10%)"
                   >
                     -
                   </button>
-                  <span className="font-mono text-[10px] text-slate-700">
+                  <span className="font-mono text-[10px] text-slate-700 px-0.5">
                     {Math.round(selectedElement.width)}×{Math.round(selectedElement.height || 0)}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleStepScaleElement(selectedId, 0.1)}
-                    className="px-1.5 py-0.5 hover:bg-gray-100 rounded text-slate-700 font-bold cursor-pointer"
+                    className="px-1 py-0.2 hover:bg-gray-100 rounded text-slate-700 font-bold cursor-pointer"
                     title="Enlarge (+10%)"
                   >
                     +
@@ -4492,81 +4984,88 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                       setActiveResizePopoverId(null);
                       setActiveLayerPopoverId(null);
                     }}
-                    className={`px-2 py-1 text-[11px] font-bold rounded border shadow-2xs transition-colors flex items-center gap-1 cursor-pointer ${
+                    className={`px-1.5 py-0.5 text-[10.5px] font-bold rounded border shadow-2xs transition-colors flex items-center gap-0.5 cursor-pointer ${
                       topBarResizeOpen
                         ? "bg-blue-600 text-white border-blue-700"
                         : "bg-white hover:bg-gray-50 text-slate-700 border-gray-300"
                     }`}
-                    title="Choose preset size (XS, S, M, L, XL, 2X)"
+                    title="Scale Presets (XS, S, M, L, XL, 2X)"
                   >
-                    <span>Resize</span>
-                    <ChevronDown className="w-3 h-3" />
+                    <span>Scale</span>
+                    <ChevronDown className="w-2.5 h-2.5" />
                   </button>
 
                   {topBarResizeOpen && (
-                    <div
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-full mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-2xl z-50 text-slate-100 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between pb-1 border-b border-slate-800">
-                        <span className="text-xs font-bold text-slate-200">Element Scale Presets</span>
-                        <button
-                          type="button"
-                          onClick={() => setTopBarResizeOpen(false)}
-                          className="text-slate-400 hover:text-white text-xs cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { label: "XS (75%)", scale: 0.75 },
-                          { label: "S (90%)", scale: 0.9 },
-                          { label: "M (100%)", scale: 1.0 },
-                          { label: "L (125%)", scale: 1.25 },
-                          { label: "XL (150%)", scale: 1.5 },
-                          { label: "2X (200%)", scale: 2.0 },
-                        ].map((preset) => (
+                    <>
+                      {/* Backdrop to close on outside click */}
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setTopBarResizeOpen(false)}
+                      />
+                      <div
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute left-0 top-full mt-1.5 w-60 bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-2xl z-50 text-slate-100 space-y-2.5 animate-in fade-in zoom-in-95 duration-100"
+                      >
+                        <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
+                          <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                            <Maximize2 className="w-3.5 h-3.5 text-blue-400" />
+                            <span>Scale Presets</span>
+                          </span>
                           <button
-                            key={preset.label}
                             type="button"
-                            onClick={() => {
-                              handlePresetScaleElement(selectedId, preset.scale);
-                              setTopBarResizeOpen(false);
-                            }}
-                            className="py-1 px-1 rounded bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-[10px] font-bold border border-slate-700 transition-colors cursor-pointer"
+                            onClick={() => setTopBarResizeOpen(false)}
+                            className="text-slate-400 hover:text-white text-xs cursor-pointer p-0.5 rounded hover:bg-slate-800 transition-colors"
+                            title="Close scale menu"
                           >
-                            {preset.label}
+                            ✕
                           </button>
-                        ))}
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { label: "XS (75%)", scale: 0.75 },
+                            { label: "S (90%)", scale: 0.9 },
+                            { label: "M (100%)", scale: 1.0 },
+                            { label: "L (125%)", scale: 1.25 },
+                            { label: "XL (150%)", scale: 1.5 },
+                            { label: "2X (200%)", scale: 2.0 },
+                          ].map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                handlePresetScaleElement(selectedId, preset.scale);
+                                setTopBarResizeOpen(false);
+                              }}
+                              title={`Scale to ${preset.label}`}
+                              className="py-1.5 px-1 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-[10.5px] font-bold border border-slate-700 transition-all cursor-pointer text-center"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    </>
                   )}
                 </div>
               </div>
             )}
-
-            {/* Position coordinate inputs */}
-            <div className="hidden xl:flex items-center gap-2 text-slate-500 font-mono text-[11px]">
-              <span>X: {selectedElement.x}</span>
-              <span>Y: {selectedElement.y}</span>
-            </div>
           </div>
         ) : (
-          <div className="flex items-center gap-3 w-full">
-            <span className="font-semibold text-slate-800 flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800">
+          <div className="flex items-center gap-2.5 w-full">
+            <span className="font-semibold text-slate-800 flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-xs">
               <Square className="w-3.5 h-3.5 text-blue-600" />
               <span>Poster Artboard ({aspectRatio} · {canvasWidth}×{canvasHeight}px)</span>
             </span>
             <div className="h-4 w-px bg-gray-300" />
-            <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-gray-300 shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white px-2 py-0.5 rounded border border-gray-300 shadow-2xs text-xs" title="Artboard Background Color">
               <span className="text-slate-600 text-[10px] font-bold">Poster Background</span>
               <input
                 type="color"
                 value={canvasBg?.startsWith("#") ? canvasBg : "#ffffff"}
                 onChange={(e) => setCanvasBg(e.target.value)}
-                className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
+                className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
+                title="Choose background color"
               />
             </div>
             <span className="text-slate-400 text-xs italic ml-2 hidden md:inline">
@@ -4575,141 +5074,89 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
           </div>
         )}
 
-        {/* Global Element Actions & Layer Position Menu */}
+        {/* Global Element Actions & Layer Position Menu (Always visible on right) */}
         {selectedElement && ( 
-          <div className="flex items-center gap-1.5 ml-auto">
-            {/* Layer / Position Dropdown Menu */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setTopLayerMenuOpen(!topLayerMenuOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
-                  topLayerMenuOpen
-                    ? "bg-amber-500 text-slate-950 font-bold border-amber-600 shadow-xs"
-                    : "bg-white hover:bg-gray-100 border-gray-300 text-slate-700"
-                }`}
-                title="Position & Layer Stacking"
-              >
-                <Layers className="w-3.5 h-3.5 text-amber-600" />
-                <span>Layer</span>
-                <span className="font-mono text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded">
-                  z:{selectedElement.zIndex || 10}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
-
-              {topLayerMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setTopLayerMenuOpen(false)} />
-                  <div
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-2xl border border-gray-200 py-1.5 z-50 text-xs text-slate-700 space-y-0.5"
-                  >
-                    <div className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100">
-                      Layer Stacking
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleLayerAction(selectedElement.id, "front");
-                        setTopLayerMenuOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-amber-50 hover:text-amber-900 text-left cursor-pointer font-medium"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ArrowUpToLine className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Bring to Front</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-mono">Shift + ]</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleLayerAction(selectedElement.id, "forward");
-                        setTopLayerMenuOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-amber-50 hover:text-amber-900 text-left cursor-pointer font-medium"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ChevronUp className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Bring Forward</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-mono">]</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleLayerAction(selectedElement.id, "backward");
-                        setTopLayerMenuOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-amber-50 hover:text-amber-900 text-left cursor-pointer font-medium"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ChevronDown className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Send Backward</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-mono">[</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleLayerAction(selectedElement.id, "back");
-                        setTopLayerMenuOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-amber-50 hover:text-amber-900 text-left cursor-pointer font-medium"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ArrowDownToLine className="w-3.5 h-3.5 text-purple-600" />
-                        <span>Send to Back</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-mono">Shift + [</span>
-                    </button>
-                    <div className="h-px bg-gray-100 my-1" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("layers");
-                        setDrawerOpen(true);
-                        setTopLayerMenuOpen(false);
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-gray-100 text-left cursor-pointer font-medium text-slate-600"
-                    >
-                      <Layers className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Show Layers Panel...</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+          <div className="flex items-center gap-1 sm:gap-1.5 ml-auto shrink-0 pl-1.5 sm:pl-2 border-l border-gray-200">
+            {/* Layer / Position Dropdown Menu (Bootstrap v5.3 Dark Dropdown) */}
+            <BootstrapDropdown
+              label={`Layer`}
+              badge={`z:${selectedElement.zIndex || 10}`}
+              icon={Layers}
+              variant="dark"
+              size="sm"
+              align="right"
+              menuClassName="w-56"
+              title="Position & Layer Stacking (z-index)"
+              items={[
+                { type: "header", label: "Layer Stacking Position" },
+                {
+                  id: "front",
+                  label: "Bring to Front",
+                  badge: "Shift + ]",
+                  icon: ArrowUpToLine,
+                  onClick: () => handleLayerAction(selectedElement.id, "front"),
+                },
+                {
+                  id: "forward",
+                  label: "Bring Forward",
+                  badge: "]",
+                  icon: ChevronUp,
+                  onClick: () => handleLayerAction(selectedElement.id, "forward"),
+                },
+                {
+                  id: "backward",
+                  label: "Send Backward",
+                  badge: "[",
+                  icon: ChevronDown,
+                  onClick: () => handleLayerAction(selectedElement.id, "backward"),
+                },
+                {
+                  id: "back",
+                  label: "Send to Back",
+                  badge: "Shift + [",
+                  icon: ArrowDownToLine,
+                  onClick: () => handleLayerAction(selectedElement.id, "back"),
+                },
+                { type: "divider" },
+                {
+                  id: "layers-panel",
+                  label: "Show Layers Panel...",
+                  icon: Layers,
+                  onClick: () => {
+                    setActiveTab("layers");
+                    setDrawerOpen(true);
+                  },
+                },
+              ]}
+            />
 
             {/* Quick One-Click Forward/Backward Buttons */}
             <button
               onClick={() => handleLayerAction(selectedElement.id, "forward")}
               title="Bring Forward (])"
-              className="p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
+              className="p-1 sm:p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
             >
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => handleLayerAction(selectedElement.id, "backward")}
               title="Send Backward ([)"
-              className="p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
+              className="p-1 sm:p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
             >
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
 
             <button
               onClick={handleDuplicate}
-              title="Duplicate (Ctrl+D)"
-              className="p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
+              title="Duplicate Element (Ctrl+D)"
+              className="p-1 sm:p-1.5 rounded bg-white hover:bg-gray-100 border border-gray-300 text-slate-700 shadow-2xs transition-colors cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={handleDelete}
-              title="Delete Element"
-              className="p-1.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-2xs transition-colors cursor-pointer"
+              title="Delete Element (Del/Backspace)"
+              className="p-1 sm:p-1.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-2xs transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -4720,10 +5167,38 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       {/* ── MAIN STUDIO BODY: SIDEBAR + ARTBOARD CANVAS + INSPECTOR ── */}
       <div className="flex-1 flex overflow-hidden relative">
 
-        {/* LEFT ICON TAB BAR (Canva Primary Side Navigation - Desktop) */}
-        <aside className="hidden md:flex w-16 bg-white border-r border-gray-200 flex-col items-center py-4 gap-4 z-20 flex-shrink-0 shadow-2xs select-none">
+        {/* LEFT ICON TAB BAR (Primary Side Navigation - Desktop) */}
+        <aside
+          className={`hidden md:flex bg-white border-r border-gray-200 flex-col items-center py-3 gap-3 z-20 flex-shrink-0 shadow-2xs select-none transition-all duration-200 ${
+            sidebarCollapsed
+              ? "w-0 p-0 border-r-0 overflow-hidden opacity-0 pointer-events-none"
+              : "w-16 opacity-100"
+          }`}
+        >
+          {/* Quick Collapse Button inside sidebar */}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(true)}
+            title="Collapse sidebar (Ctrl+\)"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-gray-100 transition-colors cursor-pointer mb-0.5"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect width="18" height="18" x="3" y="3" rx="3" />
+              <path d="M9 3v18" />
+            </svg>
+          </button>
           {[
             { id: "elements", label: "Elements", icon: Square },
+            { id: "qrcode", label: "QR Code", icon: QrCode },
             { id: "social", label: "Social", icon: Share2 },
             { id: "uploads", label: "Uploads", icon: Upload },
             { id: "festivals", label: "Festivals", icon: Sparkles },
@@ -4753,7 +5228,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
         </aside>
 
         {/* Mobile Backdrop for drawer overlay */}
-        {drawerOpen && (
+        {drawerOpen && !sidebarCollapsed && (
           <div
             className="md:hidden fixed inset-0 bg-black/40 z-30 backdrop-blur-xs transition-opacity"
             onClick={() => setDrawerOpen(false)}
@@ -4761,7 +5236,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
         )}
 
         {/* SECONDARY DRAWER PANEL (Responsive: side panel on desktop, bottom sheet on mobile) */}
-        {drawerOpen && (
+        {drawerOpen && !sidebarCollapsed && (
           <aside
             style={{
               width: typeof window !== "undefined" && window.innerWidth >= 768 ? `${drawerWidth}px` : undefined
@@ -4789,6 +5264,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
               <div className="flex items-center justify-between pb-2 border-b border-gray-200">
                 <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                   {activeTab === "elements" && "Elements"}
+                  {activeTab === "qrcode" && "QR Code Generator"}
                   {activeTab === "social" && "Social Media Links"}
                   {activeTab === "uploads" && "Uploads"}
                   {activeTab === "festivals" && "Festival Themes"}
@@ -4809,111 +5285,283 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
             )}
 
           {/* TAB 1: ELEMENTS */}
-          {activeTab === "elements" && (
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Shapes &amp; Badges</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handleAddShape("box")}
-                    className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-slate-800 text-xs font-medium transition-all hover:border-amber-400/80 shadow-2xs group"
-                  >
-                    <Square className="w-6 h-6 text-amber-500 mb-1 group-hover:scale-110 transition-transform" />
-                    <span>Card Shape</span>
-                  </button>
-                  <button
-                    onClick={() => handleAddShape("circle")}
-                    className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-slate-800 text-xs font-medium transition-all hover:border-amber-400/80 shadow-2xs group"
-                  >
-                    <Circle className="w-6 h-6 text-yellow-500 mb-1 group-hover:scale-110 transition-transform" />
-                    <span>Circle Badge</span>
-                  </button>
-                </div>
-              </div>
+          {activeTab === "elements" && (() => {
+            const query = elementSearchQuery.trim().toLowerCase();
 
-              {/* SOCIAL MEDIA LINKS QUICK-ADD CARD */}
-              <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-50/90 to-purple-50/90 border border-indigo-200/80 shadow-2xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <Share2 className="w-3.5 h-3.5 text-indigo-600" />
-                    <span className="text-xs font-bold text-slate-800">Social Media Links</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("social")}
-                    className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
-                  >
-                    All Options →
-                  </button>
-                </div>
-                <p className="text-[11px] text-slate-600 mb-2">
-                  Drop interactive social icons, handle badges (@yourbrand) &amp; contact strips.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAddSocialLinks("icons-bar")}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-indigo-900 text-xs font-semibold hover:bg-indigo-50 hover:border-indigo-300 transition-all shadow-2xs cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Social Bar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddSocialLinks("handle-badge")}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-purple-900 text-xs font-semibold hover:bg-purple-50 hover:border-purple-300 transition-all shadow-2xs cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>@Handle Badge</span>
-                  </button>
-                </div>
-              </div>
+            // Filter categories based on category chip
+            let categoriesToFilter = CANVA_VECTOR_CATEGORIES;
+            if (elementCategoryFilter === "calendar-stickers") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "calendar-stickers");
+            } else if (elementCategoryFilter === "comic-stickers") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "comic-stickers");
+            } else if (elementCategoryFilter === "business-stickers") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "business-stickers");
+            } else if (elementCategoryFilter === "poster-stickers") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "poster-stickers");
+            } else if (elementCategoryFilter === "badges") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "badges" || c.id === "peeled-stickers");
+            } else if (elementCategoryFilter === "shapes") {
+              categoriesToFilter = CANVA_VECTOR_CATEGORIES.filter((c) => c.id === "retro-ui" || c.id === "abstract-shapes" || c.id === "modern-vectors");
+            } else if (elementCategoryFilter === "social") {
+              categoriesToFilter = [];
+            }
 
-              <div>
-                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Quick Badges</h4>
-                <div className="space-y-1.5">
-                  <button
-                    onClick={() => handleAddText("pill")}
-                    className="w-full py-2 px-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-between hover:bg-amber-100 transition-colors shadow-2xs"
-                  >
-                    <span>★ PROMO BADGE</span>
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+            // Filter items by search query
+            const filteredCategories = categoriesToFilter
+              .map((cat) => ({
+                ...cat,
+                items: cat.items.filter((item) => {
+                  if (!query) return true;
+                  const matchName = item.name?.toLowerCase().includes(query);
+                  const matchSubType = item.subType?.toLowerCase().includes(query);
+                  const matchDesc = item.desc?.toLowerCase().includes(query);
+                  const matchText = item.text?.toLowerCase().includes(query);
+                  const matchTags = item.tags?.some((t) => t.toLowerCase().includes(query));
+                  const matchCat = cat.title?.toLowerCase().includes(query);
+                  return matchName || matchSubType || matchDesc || matchText || matchTags || matchCat;
+                })
+              }))
+              .filter((cat) => cat.items.length > 0);
 
-              {/* Vector Categories from canvaVectors */}
-              {CANVA_VECTOR_CATEGORIES.map((cat) => (
-                <div key={cat.id} className="pt-1">
-                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
-                    <span>{cat.title}</span>
-                    <span className="text-[10px] text-slate-500 font-semibold">{cat.items.length}</span>
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    {cat.items.map((vItem) => (
+            const totalFilteredStickers = filteredCategories.reduce((acc, cat) => acc + cat.items.length, 0);
+
+            const showShapes = (elementCategoryFilter === "all" || elementCategoryFilter === "shapes") &&
+              (!query || "card circle shape badge rectangle box".includes(query));
+            const showSocial = (elementCategoryFilter === "all" || elementCategoryFilter === "social") &&
+              (!query || "social media links instagram facebook twitter handle youtube icon".includes(query));
+            const showQuickBadge = (elementCategoryFilter === "all" || elementCategoryFilter === "badges") &&
+              (!query || "promo badge pill star quick".includes(query));
+
+            const hasAnyResults = totalFilteredStickers > 0 || showShapes || showSocial || showQuickBadge;
+
+            return (
+              <div className="space-y-3.5">
+                {/* ── Search Input ── */}
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={elementSearchQuery}
+                    onChange={(e) => setElementSearchQuery(e.target.value)}
+                    placeholder="Search stickers (e.g. february, tuesday, sale, pow)..."
+                    className="w-full pl-9 pr-8 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all shadow-2xs"
+                  />
+                  {elementSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setElementSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-gray-200 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      title="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* ── Category Filter Chips ── */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+                  {[
+                    { id: "all", label: "All" },
+                    { id: "calendar-stickers", label: "📅 Days & Months" },
+                    { id: "comic-stickers", label: "💥 Comics" },
+                    { id: "business-stickers", label: "💼 Business" },
+                    { id: "poster-stickers", label: "🏷️ Poster & Sale" },
+                    { id: "badges", label: "⭐ Badges" },
+                    { id: "shapes", label: "🔷 Shapes" },
+                    { id: "social", label: "🌐 Social" },
+                  ].map((chip) => {
+                    const isActive = elementCategoryFilter === chip.id;
+                    return (
                       <button
-                        key={vItem.id}
+                        key={chip.id}
                         type="button"
-                        onClick={() => handleAddVector(vItem)}
-                        className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 hover:border-amber-400 text-xs transition-all group shadow-2xs"
-                        title={`Add ${vItem.name}`}
+                        onClick={() => setElementCategoryFilter(chip.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-all cursor-pointer font-medium ${
+                          isActive
+                            ? "bg-amber-500 text-white shadow-xs font-semibold"
+                            : "bg-gray-100 hover:bg-gray-200 text-slate-600 hover:text-slate-900"
+                        }`}
                       >
-                        <div className="w-10 h-10 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform overflow-hidden relative">
-                          {renderCanvaVector(vItem)}
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-800 text-center truncate w-full">
-                          {vItem.name}
-                        </span>
+                        {chip.label}
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              ))}
 
-              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 leading-relaxed">
-                <p className="font-bold text-blue-950 mb-1">Canvas Tip:</p>
-                Every element on the flyer is movable. Drag with your mouse to reposition, or double-click to edit text!
+                {/* ── Results Summary Bar when filtered ── */}
+                {(elementSearchQuery || elementCategoryFilter !== "all") && (
+                  <div className="flex items-center justify-between px-1 py-0.5 text-[11px] text-slate-500 border-b border-gray-100 pb-1.5">
+                    <span>
+                      Showing <strong className="text-slate-800">{totalFilteredStickers}</strong> stickers &amp; elements
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setElementSearchQuery("");
+                        setElementCategoryFilter("all");
+                      }}
+                      className="text-[10px] text-amber-600 hover:text-amber-700 font-bold hover:underline cursor-pointer"
+                    >
+                      Reset filters
+                    </button>
+                  </div>
+                )}
+
+                {/* ── Empty State ── */}
+                {!hasAnyResults && (
+                  <div className="py-8 px-4 text-center rounded-xl bg-gray-50 border border-dashed border-gray-300">
+                    <Search className="w-7 h-7 text-slate-400 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-slate-700 mb-1">No matching stickers found</p>
+                    <p className="text-[11px] text-slate-500 mb-3">
+                      Try keywords like &ldquo;comic&rdquo;, &ldquo;pow&rdquo;, &ldquo;sale&rdquo;, &ldquo;business&rdquo;, or &ldquo;badge&rdquo;
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setElementSearchQuery("");
+                        setElementCategoryFilter("all");
+                      }}
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Reset Filters</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* ── Shapes & Badges ── */}
+                {showShapes && (
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Shapes &amp; Badges</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => handleAddShape("box")}
+                        className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-slate-800 text-xs font-medium transition-all hover:border-amber-400/80 shadow-2xs group cursor-pointer"
+                      >
+                        <Square className="w-6 h-6 text-amber-500 mb-1 group-hover:scale-110 transition-transform" />
+                        <span>Card Shape</span>
+                      </button>
+                      <button
+                        onClick={() => handleAddShape("circle")}
+                        className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-slate-800 text-xs font-medium transition-all hover:border-amber-400/80 shadow-2xs group cursor-pointer"
+                      >
+                        <Circle className="w-6 h-6 text-yellow-500 mb-1 group-hover:scale-110 transition-transform" />
+                        <span>Circle Badge</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Social Media Links Quick-Add ── */}
+                {showSocial && (
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-50/90 to-purple-50/90 border border-indigo-200/80 shadow-2xs">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+                        <span className="text-xs font-bold text-slate-800">Social Media Links</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("social")}
+                        className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                      >
+                        All Options →
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mb-2">
+                      Drop interactive social icons, handle badges (@yourbrand) &amp; contact strips.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAddSocialLinks("icons-bar")}
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-indigo-900 text-xs font-semibold hover:bg-indigo-50 hover:border-indigo-300 transition-all shadow-2xs cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Social Bar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddSocialLinks("handle-badge")}
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-purple-900 text-xs font-semibold hover:bg-purple-50 hover:border-purple-300 transition-all shadow-2xs cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>@Handle Badge</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Quick Promo Badge ── */}
+                {showQuickBadge && (
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Quick Badges</h4>
+                    <div className="space-y-1.5">
+                      <button
+                        onClick={() => handleAddText("pill")}
+                        className="w-full py-2 px-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-between hover:bg-amber-100 transition-colors shadow-2xs cursor-pointer"
+                      >
+                        <span>★ PROMO BADGE</span>
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Vector Categories from canvaVectors ── */}
+                {filteredCategories.map((cat) => (
+                  <div key={cat.id} className="pt-1">
+                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <span>{cat.title}</span>
+                      <span className="text-[10px] text-slate-500 font-semibold">{cat.items.length}</span>
+                    </h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      {cat.items.map((vItem) => (
+                        <button
+                          key={vItem.id}
+                          type="button"
+                          onClick={() => handleAddVector(vItem)}
+                          className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 hover:border-amber-400 text-xs transition-all group shadow-2xs cursor-pointer"
+                          title={`Add ${vItem.name}`}
+                        >
+                          <div className="w-10 h-10 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform overflow-hidden relative">
+                            {renderCanvaVector(vItem)}
+                          </div>
+                          <span className="text-[11px] font-medium text-slate-800 text-center truncate w-full">
+                            {vItem.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+                  <p className="font-bold text-blue-950 mb-1">Canvas Tip:</p>
+                  Every element on the flyer is movable. Drag with your mouse to reposition, or double-click to edit text!
+                </div>
               </div>
+            );
+          })()}
+
+          {/* TAB: QR CODE GENERATOR (Workspace Popup Prompt) */}
+          {activeTab === "qrcode" && (
+            <div className="py-6 px-4 text-center rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100/80 flex items-center justify-center text-amber-600 mx-auto">
+                <QrCode className="w-6 h-6" />
+              </div>
+              <h4 className="text-xs font-bold text-slate-800">QR Code Studio Workspace</h4>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                The QR Code generator is now an unconstrained popup workspace so your flyer canvas stays wide and centered.
+              </p>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(true)}
+                className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Open QR Code Workspace</span>
+              </button>
             </div>
           )}
 
@@ -5437,82 +6085,189 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
           )}
 
           {/* TAB: FESTIVALS */}
-          {activeTab === "festivals" && (
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <span>Festivals &amp; Events</span>
-                    <span className="text-amber-500">🎉</span>
-                  </h4>
-                  <span className="text-[10px] bg-amber-50 text-amber-800 font-bold px-1.5 py-0.5 rounded border border-amber-200">
-                    {FESTIVAL_THEMES.length}
-                  </span>
+          {activeTab === "festivals" && (() => {
+            const filteredFestivals = FESTIVAL_THEMES.filter((fest) => {
+              const matchesCategory =
+                festivalCategoryFilter === "all" ||
+                (festivalCategoryFilter === "india" && fest.category === "india") ||
+                (festivalCategoryFilter === "world" && fest.category !== "india");
+
+              const query = festivalSearchQuery.trim().toLowerCase();
+              const matchesSearch =
+                !query ||
+                fest.name.toLowerCase().includes(query) ||
+                (fest.tagline && fest.tagline.toLowerCase().includes(query)) ||
+                (fest.subtitle && fest.subtitle.toLowerCase().includes(query));
+
+              return matchesCategory && matchesSearch;
+            });
+
+            const allColorVariationsList = filteredFestivals.flatMap((fest) => {
+              const variants = getFestivalColorVariants(fest);
+              return variants.map((variant) => ({
+                fest,
+                variant,
+                key: `${fest.id}-${variant.id}`,
+              }));
+            });
+
+            return (
+              <div className="space-y-3.5">
+                {/* Header */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                      <span>Festivals &amp; Events</span>
+                      <span className="text-amber-500">🎉</span>
+                    </h4>
+                    <span className="text-[10px] bg-amber-50 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-200 shadow-2xs">
+                      {FESTIVAL_THEMES.length} Posters · 36 Colors
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    Preview posters in every festive color. Click any flyer to load it or apply its theme.
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-1">
-                  Click any festival to instantly load the full flyer, switch colors, and add festive SVGs &amp; customer greetings.
-                </p>
-              </div>
 
-              {/* Festival items list */}
-              <div className="space-y-2.5 max-h-[580px] overflow-y-auto pr-0.5">
-                {FESTIVAL_THEMES.map((fest) => (
-                  <div
-                    key={fest.id}
-                    onClick={() => handleLoadFestivalFlyer(fest)}
-                    className="p-3 rounded-xl border border-gray-200 hover:border-amber-400 bg-white hover:bg-amber-50/25 transition-all shadow-2xs space-y-2 cursor-pointer group"
+                {/* Search Bar */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={festivalSearchQuery}
+                    onChange={(e) => setFestivalSearchQuery(e.target.value)}
+                    placeholder="Search Diwali, Holi, Christmas..."
+                    className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white transition-colors"
+                  />
+                  {festivalSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setFestivalSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                {/* View Mode Switcher: Posters vs All Colors vs Cards */}
+                <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-lg border border-gray-200 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setFestivalViewMode("grid")}
+                    className={`flex-1 py-1.5 px-1.5 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      festivalViewMode === "grid"
+                        ? "bg-white text-slate-900 shadow-xs border border-gray-200 font-black"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                    title="Small thumbnail poster grid like Canva"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-2xl flex-shrink-0 group-hover:scale-110 transition-transform">{fest.emoji}</span>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-900 group-hover:text-amber-700 transition-colors">{fest.name}</span>
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-gray-100 text-slate-600 font-semibold">
-                              {fest.category === "india" ? "🇮🇳 India" : "🌍 World"}
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 line-clamp-1">{fest.subtitle || fest.tagline}</p>
-                        </div>
-                      </div>
+                    <span>🖼️</span>
+                    <span>Posters</span>
+                  </button>
 
-                      {/* Swatches */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: fest.canvaTheme.primary }} />
-                        <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: fest.canvaTheme.secondary }} />
-                        <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: fest.canvaTheme.accent }} />
-                      </div>
+                  <button
+                    type="button"
+                    onClick={() => setFestivalViewMode("all-colors")}
+                    className={`flex-1 py-1.5 px-1.5 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      festivalViewMode === "all-colors"
+                        ? "bg-white text-slate-900 shadow-xs border border-gray-200 font-black"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                    title="Every single color variation in its own preview thumbnail"
+                  >
+                    <span>🎨</span>
+                    <span>All Colors ({allColorVariationsList.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFestivalViewMode("cards")}
+                    className={`flex-1 py-1.5 px-1.5 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      festivalViewMode === "cards"
+                        ? "bg-white text-slate-900 shadow-xs border border-gray-200 font-black"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                    title="Detailed cards with poster preview, colors & related SVGs"
+                  >
+                    <span>📋</span>
+                    <span>Cards</span>
+                  </button>
+                </div>
+
+                {/* 1. VIEW MODE: CANVA POSTER GRID (2-column small thumbnail previews) */}
+                {festivalViewMode === "grid" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 px-0.5">
+                      <span className="font-bold flex items-center gap-1">
+                        <span>Trending Posters</span>
+                        <span className="text-amber-500">✨</span>
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        {filteredFestivals.length} posters · Click to switch colors
+                      </span>
                     </div>
 
-                    {/* Actions: Primary Load Flyer & Theme */}
-                    <div className="grid grid-cols-3 gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleApplyCanvaFestivalTheme(fest);
-                        }}
-                        className="col-span-1 py-1.5 px-2 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-slate-700 text-[10px] font-bold transition-all hover:border-slate-300 cursor-pointer text-center"
-                        title="Change only colors on current flyer"
-                      >
-                        🎨 Colors
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleLoadFestivalFlyer(fest);
-                        }}
-                        className="col-span-2 py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-[10px] font-black transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-1"
-                        title={`Load complete ${fest.name} flyer, theme, SVGs & wishing box`}
-                      >
-                        <span>✨</span>
-                        <span>Load Festive Flyer</span>
-                      </button>
+                    <div className="grid grid-cols-2 gap-2 max-h-[560px] overflow-y-auto pr-0.5">
+                      {filteredFestivals.map((fest) => {
+                        const variants = getFestivalColorVariants(fest);
+                        return (
+                          <FestivalPosterCardCompact
+                            key={fest.id}
+                            fest={fest}
+                            colorVariants={variants}
+                            onLoadFlyer={handleLoadFestivalFlyer}
+                            onApplyTheme={handleApplyCanvaFestivalTheme}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+
+                {/* 2. VIEW MODE: EVERY COLOR PREVIEW (36 color variations) */}
+                {festivalViewMode === "all-colors" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 px-0.5">
+                      <span className="font-bold flex items-center gap-1">
+                        <span>Every Color Preview</span>
+                        <span>🎨</span>
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        {allColorVariationsList.length} color previews
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 max-h-[560px] overflow-y-auto pr-0.5">
+                      {allColorVariationsList.map((item) => (
+                        <FestivalColorThumbnailItem
+                          key={item.key}
+                          fest={item.fest}
+                          colorVariant={item.variant}
+                          onSelect={handleLoadFestivalFlyer}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. VIEW MODE: DETAILED CARDS */}
+                {festivalViewMode === "cards" && (
+                  <div className="space-y-3 max-h-[560px] overflow-y-auto pr-0.5">
+                    {filteredFestivals.map((fest) => {
+                      const variants = getFestivalColorVariants(fest);
+                      return (
+                        <FestivalPosterCard
+                          key={fest.id}
+                          fest={fest}
+                          colorVariants={variants}
+                          onLoadFlyer={handleLoadFestivalFlyer}
+                          onApplyTheme={handleApplyCanvaFestivalTheme}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
 
               {/* Festive SVGs & Vector Motifs Gallery */}
               <div className="pt-3 border-t border-gray-200">
@@ -5546,41 +6301,9 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                   ))}
                 </div>
               </div>
-
-              {/* Festival Stickers & Sheets Collection */}
-              <div className="pt-3 border-t border-gray-200">
-                <div className="flex items-center justify-between mb-1.5">
-                  <h5 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <span>🎉 Festival Stickers &amp; Sheets</span>
-                  </h5>
-                  <span className="text-[9px] bg-teal-50 text-teal-700 font-bold px-1.5 py-0.5 rounded border border-teal-200">
-                    {FESTIVAL_STICKER_ITEMS.length} Stickers
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-500 mb-2.5">
-                  Click any authentic festival sticker sheet or individual sticker below to place it onto your flyer.
-                </p>
-                <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-                  {FESTIVAL_STICKER_ITEMS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAddVector(item)}
-                      className="p-2 rounded-xl border border-gray-200 hover:border-teal-500 bg-white hover:bg-teal-50/40 flex flex-col items-center justify-center transition-all group shadow-2xs text-left cursor-pointer"
-                      title={`Add ${item.name} to flyer`}
-                    >
-                      <div className="w-14 h-14 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
-                        {renderCanvaVector(item)}
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-800 text-center truncate w-full">
-                        {item.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
-          )}
+          );
+        })()}
 
           {/* TAB: SHADOWS / EDIT IMAGE EFFECTS (Exact Match to Canva Screenshot) */}
           {activeTab === "shadows" && (
@@ -5600,7 +6323,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 leading-tight">Shadows</h3>
                       <p className="text-[11px] text-slate-400 font-medium">
-                        Created by <span className="underline underline-offset-2 decoration-slate-300">Canva</span>
+                        Created by <span className="underline underline-offset-2 decoration-slate-300">Poster Editor</span>
                       </p>
                     </div>
                   </div>
@@ -5738,7 +6461,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                       {[
                         { color: "#eab308", title: "Yellow Glow (Screenshot Default)" },
                         { color: "#000000", title: "Black Shadow" },
-                        { color: "#7c3aed", title: "Canva Purple" },
+                        { color: "#7c3aed", title: "Poster Purple" },
                         { color: "#ef4444", title: "Red Outline" },
                         { color: "#3b82f6", title: "Blue Outline" },
                         { color: "#ffffff", title: "White Glow" }
@@ -6161,6 +6884,38 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
             }
           }}
         >
+          {/* Floating Expand Sidebar Button when collapsed */}
+          {sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              className="absolute left-3 top-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900/90 hover:bg-neutral-900 text-white text-xs font-semibold shadow-lg border border-neutral-700/80 backdrop-blur-md transition-all hover:scale-105 cursor-pointer group"
+              title="Expand sidebar (Ctrl+\)"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
+                <rect width="18" height="18" x="3" y="3" rx="3" />
+                <path d="M9 3v18" />
+              </svg>
+              <span className="text-[11px] text-slate-200 group-hover:text-white font-medium">Show Sidebar</span>
+            </button>
+          )}
+
+          {/* Floating Expand Properties / Inspector Button when collapsed (Symmetrical to left sidebar) */}
+          {inspectorCollapsed && !mobileInspectorOpen && (
+            <button
+              type="button"
+              onClick={() => setInspectorCollapsed(false)}
+              className="hidden lg:flex absolute right-3 top-3 z-30 items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900/90 hover:bg-neutral-900 text-white text-xs font-semibold shadow-lg border border-neutral-700/80 backdrop-blur-md transition-all hover:scale-105 cursor-pointer group"
+              title="Expand properties inspector"
+            >
+              <span className="text-[11px] text-slate-200 group-hover:text-white font-medium">Show Properties</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
+                <rect width="18" height="18" x="3" y="3" rx="3" />
+                <path d="M15 3v18" />
+              </svg>
+            </button>
+          )}
+
           {/* Ambient Canvas Grid Background */}
           <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:20px_20px] pointer-events-none" />
 
@@ -6177,7 +6932,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
               background: canvasBg,
               backgroundColor: canvasBg?.startsWith("#") ? canvasBg : undefined,
             }}
-            className="relative flex-shrink-0 select-none cursor-default bg-white"
+            className="relative flex-shrink-0 select-none cursor-default bg-white overflow-hidden rounded-xs shadow-2xl ring-1 ring-slate-900/10"
             onPointerDown={(e) => {
               if (justDraggedRef.current) return;
               // Touching canvas surface (not on an element or selection control) activates artboard outline
@@ -6838,25 +7593,11 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                     {/* ── TEXT ELEMENT RENDERING ── */}
                   {el.type === "text" && (
                     <div
-                      ref={(node) => { textNodeRefs.current[el.id] = node; }}
                       contentEditable
                       suppressContentEditableWarning
                       onFocus={() => setSelectedId(el.id)}
                       onClick={(e) => e.stopPropagation()}
-                      onBlur={(e) => {
-                        const nextText = e.currentTarget.textContent;
-                        const nextHtml = e.currentTarget.innerHTML;
-                        const currentHtml = el.html ?? escapeTextToHtml(el.text);
-                        // Skip the update (and the re-render) entirely if nothing
-                        // actually changed — e.g. blur just happened because the
-                        // user clicked the color swatch after selecting text.
-                        // This keeps the live selection Range valid.
-                        if (nextText === el.text && nextHtml === currentHtml) return;
-                        updateSelectedProps({ text: nextText, html: nextHtml });
-                      }}
-                      onMouseUp={() => captureTextSelection(el.id)}
-                      onKeyUp={() => captureTextSelection(el.id)}
-                      onSelect={() => captureTextSelection(el.id)}
+                      onBlur={(e) => updateElementProperty(el.id, "text", e.currentTarget.textContent)}
                       style={{
                         fontFamily: el.fontFamily || "Inter, sans-serif",
                         fontSize: `${el.fontSize || 14}px`,
@@ -6870,13 +7611,16 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                         borderRadius: el.borderRadius ? `${el.borderRadius}px` : "0px",
                         padding: el.bg || el.border ? "4px 10px" : "0",
                         display: el.textAlign === "center" ? "flex" : undefined,
+                        flexDirection: el.textAlign === "center" ? "column" : undefined,
                         alignItems: el.textAlign === "center" ? "center" : undefined,
                         justifyContent: el.textAlign === "center" ? "center" : undefined,
+                        whiteSpace: "pre-line",
                         ...(el.type === "text" && !el.bg ? computeShadowStyle(el.shadow, true, el.color || "#0f172a") : {})
                       }}
                       className="outline-none w-full h-full select-text cursor-text"
-                      dangerouslySetInnerHTML={{ __html: el.html ?? escapeTextToHtml(el.text) }}
-                    />
+                    >
+                      {el.text}
+                    </div>
                   )}
 
                   {/* ── SHAPE POLYGON (Angle Banner & Slants) ── */}
@@ -6888,6 +7632,93 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                         <path d={el.d || "M 0 0 Q 250 -10 500 -20 L 500 220 L 320 230 L 0 190 Z"} fill={el.fill} opacity={el.opacity || 1} />
                       )}
                     </svg>
+                  )}
+
+                  {/* ── FEATURE CARD (Industry Value Propositions) ── */}
+                  {el.type === "feature-card" && (
+                    <div
+                      className="w-full h-full p-2.5 rounded-lg flex flex-col justify-center select-text shadow-xs"
+                      style={{
+                        backgroundColor: el.bg || "#ffffff",
+                        border: el.border || "1px solid #e2e8f0",
+                        borderRadius: `${el.borderRadius || 8}px`,
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span
+                          className="text-[9px] font-black text-white px-1.5 py-0.5 rounded shrink-0"
+                          style={{ backgroundColor: el.accentColor || "#0284c7" }}
+                        >
+                          {el.step || "01"}
+                        </span>
+                        <span
+                          contentEditable
+                          suppressContentEditableWarning
+                          onBlur={(e) => updateElementProperty(el.id, "title", e.currentTarget.textContent)}
+                          className="text-xs font-bold text-slate-900 truncate outline-none cursor-text w-full"
+                        >
+                          {el.title}
+                        </span>
+                      </div>
+                      <div
+                        contentEditable
+                        suppressContentEditableWarning
+                        onBlur={(e) => updateElementProperty(el.id, "desc", e.currentTarget.textContent)}
+                        className="text-[10px] text-slate-500 leading-tight outline-none cursor-text line-clamp-2"
+                      >
+                        {el.desc}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── BADGE RIBBON (Pill / Streamer) ── */}
+                  {el.type === "badge-ribbon" && (
+                    <div
+                      contentEditable
+                      suppressContentEditableWarning
+                      onBlur={(e) => updateElementProperty(el.id, "text", e.currentTarget.textContent)}
+                      className="w-full h-full flex items-center justify-center font-bold text-xs tracking-wider outline-none cursor-text select-text px-2 shadow-xs"
+                      style={{
+                        backgroundColor: el.bg || "#0284c7",
+                        color: el.color || "#ffffff",
+                        borderRadius: `${el.borderRadius || 6}px`,
+                        fontSize: `${el.fontSize || 11}px`,
+                        fontFamily: el.fontFamily || "Inter, sans-serif",
+                      }}
+                    >
+                      {el.text}
+                    </div>
+                  )}
+
+                  {/* ── CTA BUTTON ── */}
+                  {el.type === "cta-button" && (
+                    <div
+                      contentEditable
+                      suppressContentEditableWarning
+                      onBlur={(e) => updateElementProperty(el.id, "text", e.currentTarget.textContent)}
+                      className="w-full h-full flex items-center justify-center font-black text-sm tracking-wide shadow-md outline-none cursor-text select-text px-3"
+                      style={{
+                        backgroundColor: el.bg || "#0284c7",
+                        color: el.color || "#ffffff",
+                        borderRadius: `${el.borderRadius || 12}px`,
+                        fontSize: `${el.fontSize || 13}px`,
+                        fontFamily: el.fontFamily || "Inter, sans-serif",
+                        letterSpacing: el.letterSpacing ? `${el.letterSpacing}px` : "0.5px",
+                      }}
+                    >
+                      {el.text}
+                    </div>
+                  )}
+
+                  {/* ── FRAME BORDER ── */}
+                  {el.type === "frame-border" && (
+                    <div
+                      className="w-full h-full pointer-events-none"
+                      style={{
+                        border: `${el.borderWidth || 2}px solid ${el.borderColor || "#d97706"}`,
+                        boxShadow: `inset 0 0 0 3px ${el.borderColor || "#d97706"}`,
+                      }}
+                    />
                   )}
 
                   {/* ── SPEAKER PROFILE CARD (2024 Business Conference) ── */}
@@ -7596,6 +8427,37 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                     </div>
                   )}
 
+                  {/* ── QR CODE ELEMENT (Customizable Color Pattern) ── */}
+                  {el.type === "qr-code" && (
+                    <div
+                      className="w-full h-full flex items-center justify-center pointer-events-none select-none overflow-hidden"
+                      style={{
+                        opacity: el.opacity !== undefined ? el.opacity : 1,
+                        borderRadius: `${el.borderRadius || 12}px`,
+                      }}
+                    >
+                      <QrCodeSvgElement
+                        qrConfig={
+                          el.qrConfig || {
+                            text: el.text || "https://yourbrand.com",
+                            pattern: el.pattern || "rounded",
+                            fg: el.fill || "#0f172a",
+                            fg2: el.accent || "#f59e0b",
+                            gradient: el.gradient !== undefined ? el.gradient : true,
+                            bg: el.bg || "#ffffff",
+                            transparentBg: el.transparentBg || false,
+                            eyeFrameColor: el.eyeFrameColor || el.fill || "#0f172a",
+                            eyePupilColor: el.eyePupilColor || el.accent || "#f59e0b",
+                            eyeShape: el.eyeShape || "rounded",
+                            centerIcon: el.centerIcon || "none",
+                          }
+                        }
+                        size={Math.min(el.width, el.height)}
+                        idPrefix={`canvas-qr-${el.id}`}
+                      />
+                    </div>
+                  )}
+
                   {/* ── TEAM ILLUSTRATION CARD ── */}
                   {el.type === "illustration" && (
                     <div
@@ -7766,32 +8628,34 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
 
         {/* ── RIGHT INSPECTOR / PROPERTIES PANEL ──────────────────────── */}
         <aside
-          className={`bg-white border-l border-gray-200 flex flex-col gap-4 overflow-y-auto transition-all duration-150 no-scrollbar scrollbar-none ${
+          className={`bg-white border-l border-gray-200 flex flex-col gap-4 overflow-y-auto transition-all duration-200 no-scrollbar scrollbar-none select-none ${
             mobileInspectorOpen
               ? "fixed inset-y-0 right-0 w-80 max-w-[85vw] z-50 p-4 shadow-2xl"
               : inspectorCollapsed
-              ? "hidden lg:flex w-10 p-2 items-center z-10 flex-shrink-0 shadow-2xs"
-              : "hidden lg:flex w-72 min-w-[280px] p-4 z-10 flex-shrink-0 shadow-2xs"
+              ? "w-0 p-0 border-l-0 overflow-hidden opacity-0 pointer-events-none hidden lg:flex"
+              : "hidden lg:flex w-72 min-w-[280px] p-4 z-10 flex-shrink-0 shadow-2xs opacity-100"
           }`}
         >
-          {inspectorCollapsed && !mobileInspectorOpen ? (
-            <button
-              onClick={() => setInspectorCollapsed(false)}
-              title="Show properties"
-              className="p-1.5 rounded-md hover:bg-gray-100 text-slate-500 hover:text-slate-800 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          ) : (
-          <>
           <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
             {/* Desktop collapse button */}
             <button
               onClick={() => setInspectorCollapsed(true)}
-              title="Hide properties"
-              className="hidden lg:block p-1 rounded-md hover:bg-gray-100 text-slate-400 hover:text-slate-800 transition-colors shrink-0"
+              title="Collapse properties inspector"
+              className="hidden lg:flex p-1.5 rounded-lg hover:bg-gray-100 text-slate-400 hover:text-slate-800 transition-colors shrink-0 cursor-pointer"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="3" />
+                <path d="M15 3v18" />
+              </svg>
             </button>
             {/* Mobile close button */}
             <button
@@ -7989,13 +8853,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                         updateElementsWithHistory(
                           elements.map((el) =>
                             el.id === selectedId
-                              ? {
-                                  ...el,
-                                  text: val,
-                                  // Editing plain text here replaces any per-letter color formatting
-                                  html: undefined,
-                                  companyName: el.companyName !== undefined ? val : el.companyName
-                                }
+                              ? { ...el, text: val, companyName: el.companyName !== undefined ? val : el.companyName }
                               : el
                           )
                         );
@@ -8649,6 +9507,39 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
                   <span>Layers</span>
                   <span className="font-bold text-slate-900">{elements.length} Items</span>
                 </div>
+
+                {/* Page Dimension Adjustment */}
+                <div className="pt-2 border-t border-gray-200/80">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[11px] font-bold text-slate-700">Page Artboard Sizing</span>
+                    <span className="text-[10px] text-slate-500 font-mono font-medium">{canvasWidth}×{canvasHeight} pt</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {[
+                      { id: "compact", label: "Compact", w: 440, h: 587 },
+                      { id: "medium", label: "Medium", w: 470, h: 627 },
+                      { id: "standard", label: "Standard", w: 500, h: 667 }
+                    ].map((preset) => {
+                      const isCurrent = canvasWidth === preset.w && canvasHeight === preset.h;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleCustomCanvasResize(preset.w, preset.h)}
+                          className={`py-1 px-1 rounded-lg border text-[10px] font-semibold transition-all cursor-pointer text-center ${
+                            isCurrent
+                              ? "bg-amber-50 border-amber-400 text-amber-900 font-bold shadow-2xs"
+                              : "bg-white border-gray-200 text-slate-600 hover:bg-gray-100"
+                          }`}
+                          title={`Set artboard to ${preset.w}×${preset.h} pt`}
+                        >
+                          <div>{preset.label}</div>
+                          <div className="text-[9px] font-mono text-slate-400 font-normal">{preset.w}×{preset.h}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               {/* Canvas Background Color Option */}
@@ -8750,8 +9641,6 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
               </p>
             </div>
           )}
-          </>
-          )}
         </aside>
       </div>
 
@@ -8759,6 +9648,7 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
       <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white/95 backdrop-blur-md border-t border-gray-200 flex items-center justify-around z-30 px-1 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] select-none">
         {[
           { id: "elements", label: "Elements", icon: Square },
+          { id: "qrcode", label: "QR Code", icon: QrCode },
           { id: "social", label: "Social", icon: Share2 },
           { id: "text", label: "Text", icon: Type },
           { id: "festivals", label: "Festivals", icon: Sparkles },
@@ -8773,6 +9663,10 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
               key={tab.id}
               type="button"
               onClick={() => {
+                if (tab.id === "qrcode") {
+                  setQrModalOpen(true);
+                  return;
+                }
                 if (activeTab === tab.id && drawerOpen) {
                   setDrawerOpen(false);
                 } else {
@@ -8808,6 +9702,58 @@ export default function CanvaEditor({ onBack, initialTemplate }) {
           <span className="text-[9px] mt-0.5 font-medium">Specs</span>
         </button>
       </nav>
+
+      {/* ── QR CODE POPUP WORKING SPACE MODAL (No aside drawer squishing canvas) ── */}
+      {qrModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setQrModalOpen(false)}
+        >
+          <div
+            className="relative bg-white rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-200 bg-slate-50/80">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shadow-xs shrink-0">
+                  <QrCode className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-black text-slate-900">QR Code Studio Workspace</h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                      Vector SVG
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Design scannable QR codes with custom colors, gradients, motifs &amp; direct placement
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-gray-200/70 transition-colors cursor-pointer"
+                title="Close QR Studio"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body: QrCodePanel */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <QrCodePanel
+                onAddQrToCanvas={(...args) => {
+                  handleAddQrToCanvas(...args);
+                  setQrModalOpen(false);
+                }}
+                currentPresetColor={activePresetColor}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

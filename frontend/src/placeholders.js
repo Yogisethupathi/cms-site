@@ -289,50 +289,50 @@ const ARCHITECTURE = {
   ],
 };
 
-// ─── 8. Fashion & Retail Store (E-Commerce) ───────────────────────────────────
-const ECOMMERCE = {
+// ─── 8. Fine Dine Indian Restaurant ───────────────────────────────────────────
+const RESTAURANT = {
   hero: svg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600">
       <defs>
-        <linearGradient id="shop-hero-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#1a1a2e"/>
-          <stop offset="50%" stop-color="#2b2450"/>
-          <stop offset="100%" stop-color="#4b3b7a"/>
+        <linearGradient id="rest-hero-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#33070d"/>
+          <stop offset="50%" stop-color="#5c0f16"/>
+          <stop offset="100%" stop-color="#8a1a1a"/>
         </linearGradient>
-        <linearGradient id="shop-accent" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f472b6"/>
-          <stop offset="100%" stop-color="#c026d3"/>
+        <linearGradient id="rest-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fbbf24"/>
+          <stop offset="100%" stop-color="#d97706"/>
         </linearGradient>
       </defs>
-      <rect width="1600" height="600" fill="url(#shop-hero-grad)"/>
-      <circle cx="800" cy="240" r="180" fill="rgba(244, 114, 182, 0.06)"/>
+      <rect width="1600" height="600" fill="url(#rest-hero-grad)"/>
+      <circle cx="800" cy="240" r="180" fill="rgba(251, 191, 36, 0.06)"/>
       <circle cx="800" cy="240" r="130" fill="rgba(255, 255, 255, 0.03)"/>
-      <text x="800" y="210" font-size="70" text-anchor="middle">🛍️</text>
-      <text x="800" y="290" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="800" font-size="42" fill="#ffffff" text-anchor="middle" letter-spacing="2">VERVE MODERN BOUTIQUE</text>
-      <text x="800" y="335" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="600" font-size="18" fill="url(#shop-accent)" text-anchor="middle" letter-spacing="4">CURATED STYLE, DELIVERED TO YOU</text>
-      <text x="800" y="380" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="16" fill="rgba(255,255,255,0.65)" text-anchor="middle">New Arrivals Weekly · Free Shipping Over $75 · Easy 30-Day Returns</text>
+      <text x="800" y="210" font-size="70" text-anchor="middle">🍛</text>
+      <text x="800" y="290" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="800" font-size="42" fill="#ffffff" text-anchor="middle" letter-spacing="2">SHAHI DARBAR</text>
+      <text x="800" y="335" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="500" font-size="20" fill="url(#rest-accent)" text-anchor="middle" letter-spacing="4">A ROYAL CULINARY LEGACY SINCE 1947</text>
+      <text x="800" y="380" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="16" fill="rgba(255,255,255,0.6)" text-anchor="middle">Tandoor-Fired Classics · Slow-Cooked Gravies · Table Reservations</text>
     </svg>
   `),
   thumb: svg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300">
       <defs>
-        <linearGradient id="shop-thumb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#1a1a2e"/>
-          <stop offset="100%" stop-color="#3b2f66"/>
+        <linearGradient id="rest-thumb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#33070d"/>
+          <stop offset="100%" stop-color="#5c0f16"/>
         </linearGradient>
       </defs>
-      <rect width="420" height="300" fill="url(#shop-thumb-grad)"/>
-      <circle cx="210" cy="115" r="50" fill="rgba(244, 114, 182, 0.12)"/>
-      <text x="210" y="125" font-size="44" text-anchor="middle">🛍️</text>
-      <text x="210" y="180" font-family="system-ui, sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Verve Boutique</text>
-      <text x="210" y="206" font-family="system-ui, sans-serif" font-size="12" fill="#f472b6" text-anchor="middle" font-weight="600" letter-spacing="1">FASHION &amp; RETAIL STORE</text>
-      <text x="210" y="235" font-family="system-ui, sans-serif" font-size="11" fill="rgba(255,255,255,0.6)" text-anchor="middle">Apparel · Accessories · Footwear</text>
+      <rect width="420" height="300" fill="url(#rest-thumb-grad)"/>
+      <circle cx="210" cy="115" r="50" fill="rgba(251, 191, 36, 0.1)"/>
+      <text x="210" y="125" font-size="44" text-anchor="middle">🍛</text>
+      <text x="210" y="180" font-family="system-ui, sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Shahi Darbar</text>
+      <text x="210" y="206" font-family="system-ui, sans-serif" font-size="12" fill="#fbbf24" text-anchor="middle" font-weight="600" letter-spacing="1">FINE DINE INDIAN RESTAURANT</text>
+      <text x="210" y="235" font-family="system-ui, sans-serif" font-size="11" fill="rgba(255,255,255,0.6)" text-anchor="middle">Tandoor Menu · Table Reservations</text>
     </svg>
   `),
   gallery: [
-    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#1a1a2e"/><text x="300" y="190" font-size="70" text-anchor="middle">🧥</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">New Season Arrivals</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#f472b6" text-anchor="middle">Fresh Drops Every Friday</text></svg>`),
-    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#2b2450"/><text x="300" y="190" font-size="70" text-anchor="middle">👜</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Accessories Edit</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#c4b5fd" text-anchor="middle">Bags, Belts &amp; Everyday Carry</text></svg>`),
-    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#3b2f66"/><text x="300" y="190" font-size="70" text-anchor="middle">👟</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Footwear Collection</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#f472b6" text-anchor="middle">Sustainable Materials, Built to Last</text></svg>`),
+    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#33070d"/><text x="300" y="190" font-size="70" text-anchor="middle">🍢</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Live Tandoor Grill</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#fbbf24" text-anchor="middle">Charcoal-Fired Kebabs &amp; Breads</text></svg>`),
+    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#5c0f16"/><text x="300" y="190" font-size="70" text-anchor="middle">🍽️</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Royal Dining Hall</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#fcd34d" text-anchor="middle">Seating for Private Events</text></svg>`),
+    svg(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#8a1a1a"/><text x="300" y="190" font-size="70" text-anchor="middle">🫓</text><text x="300" y="260" font-family="sans-serif" font-weight="bold" font-size="20" fill="#ffffff" text-anchor="middle">Signature Gravies &amp; Breads</text><text x="300" y="290" font-family="sans-serif" font-size="13" fill="#fbbf24" text-anchor="middle">Family Recipes Since 1947</text></svg>`),
   ],
 };
 
@@ -344,5 +344,5 @@ export const PLACEHOLDER_IMAGES = {
   portfolio: PORTFOLIO,
   fitness: FITNESS,
   architecture: ARCHITECTURE,
-  ecommerce: ECOMMERCE,
+  restaurant: RESTAURANT,
 };

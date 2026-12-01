@@ -1,5 +1,5 @@
 const express = require("express");
-const { protect } = require("../middleware/auth");
+const { protect, requireWriteAccess } = require("../middleware/auth");
 const {
   getSites,
   getTrashedSites,
@@ -7,10 +7,17 @@ const {
   getSite,
   updateSite,
   markSiteOpened,
+  setFavorite,
+  duplicateSite,
   updateSiteDomain,
+  updateSiteSubdomain,
+  publishSite,
+  unpublishSite,
   trashSite,
   restoreSite,
   deleteSitePermanently,
+  emptyTrash,
+  importSites,
 } = require("../controllers/siteController");
 
 const router = express.Router();
@@ -18,19 +25,25 @@ const router = express.Router();
 // Everything below requires a logged-in user
 router.use(protect);
 
-router.route("/").get(getSites).post(createSite);
-
-router.get("/trash", getTrashedSites);
+router.route("/").get(getSites).post(requireWriteAccess, createSite);
+router.post("/import", requireWriteAccess, importSites);
+router.route("/trash").get(getTrashedSites).delete(requireWriteAccess, emptyTrash);
 
 router
   .route("/:id")
   .get(getSite)
-  .put(updateSite)
-  .delete(trashSite);
+  .put(requireWriteAccess, updateSite)
+  .delete(requireWriteAccess, trashSite);
 
-router.patch("/:id/open", markSiteOpened);
-router.put("/:id/domain", updateSiteDomain);
-router.post("/:id/restore", restoreSite);
-router.delete("/:id/permanent", deleteSitePermanently);
+router.put("/:id/open", requireWriteAccess, markSiteOpened);
+router.patch("/:id/open", requireWriteAccess, markSiteOpened);
+router.put("/:id/favorite", requireWriteAccess, setFavorite);
+router.post("/:id/duplicate", requireWriteAccess, duplicateSite);
+router.put("/:id/domain", requireWriteAccess, updateSiteDomain);
+router.put("/:id/subdomain", requireWriteAccess, updateSiteSubdomain);
+router.post("/:id/publish", requireWriteAccess, publishSite);
+router.post("/:id/unpublish", requireWriteAccess, unpublishSite);
+router.post("/:id/restore", requireWriteAccess, restoreSite);
+router.delete("/:id/permanent", requireWriteAccess, deleteSitePermanently);
 
 module.exports = router;

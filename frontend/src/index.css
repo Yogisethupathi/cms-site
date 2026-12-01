@@ -1,6 +1,37 @@
+html {
+  scroll-behavior: smooth !important;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+  }
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+  }
+}
+
 
 /* ─────────────────────────────────────────────────────────────
    GLOBAL SCROLLBAR HIDING
@@ -55,6 +86,7 @@ body {
   .site-content-scroll {
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
+    overflow-x: hidden !important;
   }
   .site-content-scroll::-webkit-scrollbar {
     display: none !important;
@@ -66,7 +98,11 @@ body {
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Inter', sans-serif;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: 'Space Grotesk', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -79,8 +115,13 @@ body {
    RESPONSIVE SITE HEADER & MOBILE BURGER MENU MEDIA QUERIES
    ───────────────────────────────────────────────────────────── */
 
-/* Mobile view: screen <= 768px */
-@media (max-width: 768px) {
+/* General safe constraints for header container */
+.site-header-container {
+  max-width: 100%;
+}
+
+/* Mobile & Tablet screens <= 960px: collapse desktop nav to burger menu */
+@media (max-width: 960px) {
   .site-header-desktop-nav {
     display: none !important;
   }
@@ -93,8 +134,8 @@ body {
   }
 }
 
-/* Desktop view: screen > 768px */
-@media (min-width: 769px) {
+/* Desktop view: screen > 960px */
+@media (min-width: 961px) {
   .site-header-burger-btn:not([data-force-mobile="true"]) {
     display: none !important;
   }
@@ -103,12 +144,52 @@ body {
   }
 }
 
-/* Canvas Device Preview: Mobile Simulation */
-[data-device-mode="mobile"] .site-header-desktop-nav {
+/* Canvas Device Preview: Mobile and Tablet Simulation */
+[data-device-mode="mobile"] .site-header-desktop-nav,
+[data-device-mode="tablet"] .site-header-desktop-nav {
   display: none !important;
 }
-[data-device-mode="mobile"] .site-header-burger-btn {
+[data-device-mode="mobile"] .site-header-burger-btn,
+[data-device-mode="tablet"] .site-header-burger-btn {
   display: inline-flex !important;
+}
+
+/* Container query: when the editor canvas container itself is <= 960px */
+#site-canvas-container {
+  container-type: inline-size;
+}
+
+@container (max-width: 960px) {
+  .site-header-desktop-nav:not([data-force-desktop="true"]) {
+    display: none !important;
+  }
+  .site-header-burger-btn:not([data-force-desktop="true"]) {
+    display: inline-flex !important;
+  }
+  .site-header-container {
+    padding-left: 0.875rem !important;
+    padding-right: 0.875rem !important;
+  }
+}
+
+
+/* Entrance slide-down animation for landing page top navbar (slow & gentle ease) */
+.landing-nav-slide-down {
+  animation: navSlideDown 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes navSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+  60% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Smooth mobile menu dropdown animations */
@@ -248,6 +329,118 @@ body {
     inset -1px -1px 2px rgba(255, 255, 255, 0.3);
 }
 
+/* Clay Emerald Green Button */
+.clay-btn-emerald {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 8px 18px -4px rgba(16, 185, 129, 0.42),
+    0 3px 8px -2px rgba(16, 185, 129, 0.25),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.45),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.16s ease-out;
+}
+.clay-btn-emerald:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 12px 22px -4px rgba(16, 185, 129, 0.5),
+    0 4px 10px -2px rgba(16, 185, 129, 0.3),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.55),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+}
+.clay-btn-emerald:active {
+  transform: translateY(1px);
+  box-shadow: 
+    0 2px 8px -1px rgba(16, 185, 129, 0.35),
+    inset 2px 2px 4px rgba(0, 0, 0, 0.25),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Clay Rose / Coral Red Button */
+.clay-btn-rose {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 8px 18px -4px rgba(244, 63, 94, 0.42),
+    0 3px 8px -2px rgba(244, 63, 94, 0.25),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.45),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.16s ease-out;
+}
+.clay-btn-rose:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 12px 22px -4px rgba(244, 63, 94, 0.5),
+    0 4px 10px -2px rgba(244, 63, 94, 0.3),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.55),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+}
+.clay-btn-rose:active {
+  transform: translateY(1px);
+  box-shadow: 
+    0 2px 8px -1px rgba(244, 63, 94, 0.35),
+    inset 2px 2px 4px rgba(0, 0, 0, 0.25),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Clay Amber / Honey Gold Button */
+.clay-btn-amber {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 8px 18px -4px rgba(245, 158, 11, 0.42),
+    0 3px 8px -2px rgba(245, 158, 11, 0.25),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.45),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.16s ease-out;
+}
+.clay-btn-amber:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 12px 22px -4px rgba(245, 158, 11, 0.5),
+    0 4px 10px -2px rgba(245, 158, 11, 0.3),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.55),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+}
+.clay-btn-amber:active {
+  transform: translateY(1px);
+  box-shadow: 
+    0 2px 8px -1px rgba(245, 158, 11, 0.35),
+    inset 2px 2px 4px rgba(0, 0, 0, 0.25),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Clay Cyan / Teal Button */
+.clay-btn-cyan {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 8px 18px -4px rgba(6, 182, 212, 0.42),
+    0 3px 8px -2px rgba(6, 182, 212, 0.25),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.45),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.16s ease-out;
+}
+.clay-btn-cyan:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 12px 22px -4px rgba(6, 182, 212, 0.5),
+    0 4px 10px -2px rgba(6, 182, 212, 0.3),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.55),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+}
+.clay-btn-cyan:active {
+  transform: translateY(1px);
+  box-shadow: 
+    0 2px 8px -1px rgba(6, 182, 212, 0.35),
+    inset 2px 2px 4px rgba(0, 0, 0, 0.25),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.3);
+}
+
 /* Clay Pill Badges */
 .clay-pill {
   border-radius: 9999px;
@@ -272,6 +465,67 @@ body {
   background-image: 
     radial-gradient(at 0% 0%, rgba(224, 231, 255, 0.4) 0px, transparent 50%),
     radial-gradient(at 100% 100%, rgba(241, 245, 249, 0.6) 0px, transparent 50%);
+}
+
+/* Clay Floating Dropdown Container */
+.clay-dropdown {
+  background: #ffffff;
+  border-radius: 1.5rem; /* 24px */
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 
+    0 20px 40px -10px rgba(15, 23, 42, 0.16),
+    0 8px 18px -4px rgba(15, 23, 42, 0.08),
+    inset 2.5px 2.5px 5px rgba(255, 255, 255, 1),
+    inset -2.5px -2.5px 5px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+}
+
+.clay-dropdown::-webkit-scrollbar {
+  width: 5px;
+}
+.clay-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+.clay-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.clay-dropdown::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+/* Clay Bubble Avatar */
+.clay-avatar {
+  border-radius: 9999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 8px 18px -4px rgba(15, 23, 42, 0.12),
+    0 3px 6px -2px rgba(15, 23, 42, 0.06),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.95),
+    inset -3px -3px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* Clay Tactile List Row */
+.clay-list-item {
+  border-radius: 1rem;
+  border: 1px solid rgba(241, 245, 249, 0.9);
+  background: #ffffff;
+  box-shadow:
+    0 2px 6px -1px rgba(15, 23, 42, 0.04),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 1),
+    inset -1.5px -1.5px 3px rgba(15, 23, 42, 0.02);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.clay-list-item:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(203, 213, 225, 0.8);
+  box-shadow:
+    0 6px 14px -3px rgba(15, 23, 42, 0.08),
+    inset 2px 2px 4px rgba(255, 255, 255, 1),
+    inset -1.5px -1.5px 3px rgba(15, 23, 42, 0.03);
+}
+.clay-list-item:active {
+  transform: translateY(0.5px);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -437,4 +691,714 @@ body {
   --bs-tooltip-color: #ffffff;
 }
 
+/* Compact & Round Pill Button for Preview & Publish */
+.button-name {
+  align-items: center;
+  appearance: none;
+  background-color: #fcfcfd;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    rgba(45, 35, 66, 0.12) 0 1px 3px,
+    rgba(45, 35, 66, 0.08) 0 3px 6px -2px,
+    #e2e8f0 0 -2px 0 inset;
+  box-sizing: border-box;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  height: 34px;
+  justify-content: center;
+  line-height: 1;
+  list-style: none;
+  overflow: hidden;
+  padding-left: 14px;
+  padding-right: 14px;
+  position: relative;
+  text-align: left;
+  text-decoration: none;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  white-space: nowrap;
+  will-change: box-shadow, transform;
+  font-size: 13px;
+  font-weight: 600;
+}
 
+.button-name:focus {
+  outline: none;
+  box-shadow:
+    #cbd5e1 0 0 0 2px,
+    rgba(45, 35, 66, 0.15) 0 2px 4px,
+    #cbd5e1 0 -2px 0 inset;
+}
+
+.button-name:hover {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow:
+    rgba(45, 35, 66, 0.18) 0 3px 6px,
+    rgba(45, 35, 66, 0.12) 0 5px 10px -2px,
+    #e2e8f0 0 -2px 0 inset;
+  transform: translateY(-1px);
+}
+
+.button-name:active {
+  box-shadow: #cbd5e1 0 2px 4px inset;
+  transform: translateY(1px);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Universal Page Scroll & Section Reveal Animation System
+   Inspired by Voltix / Electronics Store layout interactions
+   ───────────────────────────────────────────────────────────── */
+
+/* Smooth scrolling across site containers */
+html,
+body,
+.site-content-scroll {
+  scroll-behavior: smooth;
+}
+
+/* Hide native scrollbars where desirable while keeping touch/wheel scroll */
+.ev-noscroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ev-noscroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Base scroll reveal: starts slightly offset & transparent, glides up on entry */
+.ev-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.ev-reveal.ev-in,
+.ev-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Directional reveal variants */
+.ev-reveal-left {
+  opacity: 0;
+  transform: translateX(-28px);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.ev-reveal-left.ev-in {
+  opacity: 1;
+  transform: none;
+}
+
+.ev-reveal-right {
+  opacity: 0;
+  transform: translateX(28px);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.ev-reveal-right.ev-in {
+  opacity: 1;
+  transform: none;
+}
+
+.ev-reveal-scale {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.ev-reveal-scale.ev-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Stagger animation utilities for grids/cards */
+.ev-stagger > *:nth-child(1) { transition-delay: 50ms; }
+.ev-stagger > *:nth-child(2) { transition-delay: 100ms; }
+.ev-stagger > *:nth-child(3) { transition-delay: 150ms; }
+.ev-stagger > *:nth-child(4) { transition-delay: 200ms; }
+.ev-stagger > *:nth-child(5) { transition-delay: 250ms; }
+.ev-stagger > *:nth-child(6) { transition-delay: 300ms; }
+.ev-stagger > *:nth-child(7) { transition-delay: 350ms; }
+.ev-stagger > *:nth-child(8) { transition-delay: 400ms; }
+
+/* Keyframe animations */
+@keyframes ev-slide {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ev-slide-img {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ev-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes ev-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ev-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ev-drawer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes ev-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ev-slide {
+  animation: ev-slide 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ev-slide-img {
+  animation: ev-slide-img 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ev-float {
+  animation: ev-float 4s ease-in-out infinite;
+}
+
+/* Card hover lift & shadows */
+.ev-card {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform, box-shadow;
+}
+
+.ev-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+}
+
+.ev-card .ev-zoom,
+.ev-zoom-container .ev-zoom {
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ev-card:hover .ev-zoom,
+.ev-zoom-container:hover .ev-zoom {
+  transform: scale(1.06);
+}
+
+/* Interactive button micro-bounce */
+.ev-btn {
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.ev-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.ev-btn:active {
+  transform: scale(0.97);
+}
+
+/* ADMIN PANEL TEXT CONTRAST: Force black text where grey is used in light mode */
+.admin-panel-light .text-slate-400,
+.admin-panel-light .text-slate-500,
+.admin-panel-light .text-slate-600,
+.admin-panel-light .text-gray-400,
+.admin-panel-light .text-gray-500,
+.admin-panel-light .text-gray-600 {
+  color: #000000 !important;
+}
+
+.admin-panel-light input::placeholder,
+.admin-panel-light textarea::placeholder {
+  color: #0f172a !important;
+  opacity: 0.85;
+}
+
+
+
+
+
+/* ─────────────────────────────────────────────────────────────
+   KINETIC TYPOGRAPHY & SCROLL LETTER REVEAL ANIMATIONS
+   Masked word/char entrance, spring transitions & text shimmer
+   ───────────────────────────────────────────────────────────── */
+
+.sc-reveal-wrap {
+  display: inline-block;
+  vertical-align: baseline;
+}
+:is(h1, h2, h3, h4, h5, h6, p, div).sc-reveal-wrap {
+  display: block !important;
+  width: 100%;
+}
+.sc-reveal-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.sc-reveal-word,
+.sc-reveal-char {
+  display: inline-block;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+}
+.sc-waiting .sc-reveal-word,
+.sc-waiting .sc-reveal-char {
+  opacity: 0;
+  transform: translate3d(0, 115%, 0);
+}
+.sc-animating .sc-reveal-word,
+.sc-animating .sc-reveal-char {
+  animation: scTextSlideUp 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--text-delay, 0ms) + (var(--text-idx, 0) * var(--text-stagger, 22ms)));
+}
+@keyframes scTextSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 115%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.sc-hover-wave:hover .sc-reveal-word,
+.sc-hover-wave:hover .sc-reveal-char {
+  animation: scWaveFloat 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--text-idx, 0) * 16ms);
+}
+@keyframes scWaveFloat {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+
+/* Kinetic Gradient Shimmer Text */
+.kinetic-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    #0f172a 0%,
+    #0f172a 35%,
+    #2563eb 50%,
+    #0f172a 65%,
+    #0f172a 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: kineticShimmerWave 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes kineticShimmerWave {
+  0%, 20% {
+    background-position: 100% 0;
+  }
+  80%, 100% {
+    background-position: -100% 0;
+  }
+}
+
+/* Kinetic Word Flip Animation */
+@keyframes kineticWordFlipIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.kinetic-flip-in {
+  display: inline-block;
+  animation: kineticWordFlipIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Star pulse & badge shimmer */
+@keyframes starPulseGlow {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(13, 148, 136, 0)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 4px rgba(13, 148, 136, 0.4)); }
+}
+.animate-star-glow {
+  animation: starPulseGlow 3s ease-in-out infinite;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   EDITOR DEVICE FRAME & COMPREHENSIVE RESPONSIVE ENGINE FOR ALL SITES
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Scrollbar refinement for device frames */
+[data-device-mode="mobile"]::-webkit-scrollbar,
+[data-device-mode="tablet"]::-webkit-scrollbar {
+  width: 4px;
+}
+[data-device-mode="mobile"]::-webkit-scrollbar-track,
+[data-device-mode="tablet"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+[data-device-mode="mobile"]::-webkit-scrollbar-thumb,
+[data-device-mode="tablet"]::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+[data-device-mode="mobile"]::-webkit-scrollbar-thumb:hover,
+[data-device-mode="tablet"]::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+/* ── 1. GLOBAL LAYOUT & OVERFLOW CONTAINMENT ── */
+[data-device-mode="mobile"] #site-canvas-container,
+#site-canvas-container[data-device-mode="mobile"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+[data-device-mode="tablet"] #site-canvas-container,
+#site-canvas-container[data-device-mode="tablet"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+/* Prevent any horizontal content blowout on mobile */
+[data-device-mode="mobile"] #site-canvas-container * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-device-mode="mobile"] #site-canvas-container svg,
+[data-device-mode="mobile"] #site-canvas-container [data-dragbox],
+[data-device-mode="mobile"] #site-canvas-container [data-hero-sticker] {
+  max-width: none !important;
+}
+
+/* Dynamic Island Safe Area on top */
+[data-device-mode="mobile"] #site-canvas-container > div:first-child,
+[data-device-mode="mobile"] #site-canvas-container #editable-site-header,
+[data-device-mode="mobile"] #site-canvas-container .site-header-container,
+[data-device-mode="mobile"] #site-canvas-container [data-block-type$="-header"] {
+  padding-top: 1.25rem !important;
+}
+
+/* ── 2. GRID TO SINGLE COLUMN ON MOBILE ── */
+[data-device-mode="mobile"] #site-canvas-container .grid:not([data-preserve-grid="true"]) {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+[data-device-mode="mobile"] #site-canvas-container [class*="grid-cols-"]:not([class*="grid-cols-1"]):not([data-preserve-grid="true"]) {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Two-column product grids on mobile (when explicitly marked or small items) */
+[data-device-mode="mobile"] #site-canvas-container .mobile-2col,
+[data-device-mode="mobile"] #site-canvas-container [data-mobile-cols="2"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="electro-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="mart-"] [class*="grid-cols-"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.75rem !important;
+}
+
+/* Tablet Grids: 3, 4, 5, 6 columns scale down to 2 columns */
+[data-device-mode="tablet"] #site-canvas-container [class*="grid-cols-3"],
+[data-device-mode="tablet"] #site-canvas-container [class*="grid-cols-4"],
+[data-device-mode="tablet"] #site-canvas-container [class*="grid-cols-5"],
+[data-device-mode="tablet"] #site-canvas-container [class*="grid-cols-6"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
+}
+
+/* ── 3. FLEX ROW TO VERTICAL COLUMN ON MOBILE ── */
+[data-device-mode="mobile"] #site-canvas-container [class*="md:flex-row"]:not([data-preserve-row="true"]):not(#editable-site-header *):not(.site-header-container *),
+[data-device-mode="mobile"] #site-canvas-container [class*="lg:flex-row"]:not([data-preserve-row="true"]):not(#editable-site-header *):not(.site-header-container *),
+[data-device-mode="mobile"] #site-canvas-container [class*="sm:flex-row"]:not([data-preserve-row="true"]):not(#editable-site-header *):not(.site-header-container *) {
+  flex-direction: column !important;
+}
+
+[data-device-mode="mobile"] #site-canvas-container [class*="md:w-1/2"],
+[data-device-mode="mobile"] #site-canvas-container [class*="lg:w-1/2"],
+[data-device-mode="mobile"] #site-canvas-container [class*="sm:w-1/2"],
+[data-device-mode="mobile"] #site-canvas-container [class*="md:w-2/3"],
+[data-device-mode="mobile"] #site-canvas-container [class*="md:w-1/3"],
+[data-device-mode="mobile"] #site-canvas-container [class*="lg:w-1/3"],
+[data-device-mode="mobile"] #site-canvas-container [class*="lg:w-2/3"] {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* ── 4. RESPONSIVE SECTION PADDING ── */
+[data-device-mode="mobile"] #site-canvas-container section,
+[data-device-mode="mobile"] #site-canvas-container [data-block-type] {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+  padding-top: 1.75rem !important;
+  padding-bottom: 1.75rem !important;
+}
+
+[data-device-mode="tablet"] #site-canvas-container section,
+[data-device-mode="tablet"] #site-canvas-container [data-block-type] {
+  padding-left: 1.5rem !important;
+  padding-right: 1.5rem !important;
+  padding-top: 2.5rem !important;
+  padding-bottom: 2.5rem !important;
+}
+
+/* ── 5. RESPONSIVE TYPOGRAPHY ON MOBILE ── */
+[data-device-mode="mobile"] #site-canvas-container h1,
+[data-device-mode="mobile"] #site-canvas-container [data-hero-title] {
+  font-size: clamp(22px, 6vw, 30px) !important;
+  line-height: 1.2 !important;
+  word-break: break-word !important;
+}
+
+[data-device-mode="mobile"] #site-canvas-container h2,
+[data-device-mode="mobile"] #site-canvas-container [data-hero-subtitle] {
+  font-size: clamp(18px, 5vw, 24px) !important;
+  line-height: 1.25 !important;
+  word-break: break-word !important;
+}
+
+[data-device-mode="mobile"] #site-canvas-container h3 {
+  font-size: clamp(16px, 4.2vw, 20px) !important;
+  line-height: 1.3 !important;
+}
+
+[data-device-mode="mobile"] #site-canvas-container p {
+  font-size: clamp(13px, 3.2vw, 15px) !important;
+  line-height: 1.5 !important;
+}
+
+/* ── 6. RESPONSIVE MEDIA & IMAGES ── */
+[data-device-mode="mobile"] #site-canvas-container img,
+[data-device-mode="mobile"] #site-canvas-container video,
+[data-device-mode="mobile"] #site-canvas-container iframe {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+/* ── 7. RESPONSIVE SITE HEADERS & MOBILE BURGER ── */
+[data-device-mode="mobile"] #site-canvas-container .site-header-desktop-nav {
+  display: none !important;
+}
+[data-device-mode="mobile"] #site-canvas-container .site-header-burger-btn {
+  display: inline-flex !important;
+}
+[data-device-mode="mobile"] #site-canvas-container .site-header-container {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+  height: auto !important;
+  min-height: 3.5rem !important;
+}
+[data-device-mode="tablet"] #site-canvas-container .site-header-desktop-nav {
+  display: none !important;
+}
+[data-device-mode="tablet"] #site-canvas-container .site-header-burger-btn {
+  display: inline-flex !important;
+}
+
+/* ── 8. ALL TEMPLATE-SPECIFIC MOBILE REFINEMENTS ── */
+
+/* Princess Luxury Bridal & Rentals */
+[data-device-mode="mobile"] #site-canvas-container.princess-theme-wrapper [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="princess-"] [class*="grid-cols-"] {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+[data-device-mode="mobile"] #site-canvas-container [data-block-type="princess-hero"] .flex {
+  flex-direction: column !important;
+}
+
+/* Punjab Grill & Authentic Indian Dining */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="punjab-grill-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="punjab-grill-"] .grid {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
+}
+
+/* Daryaganj 1947 Heritage Restaurant */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="daryaganj-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="daryaganj-"] .grid {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Saffron Restaurant & Live Barbecue */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="saffron-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="saffron-"] .grid {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Swagath Private Dining & Coastal Kitchen */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="swagath-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="swagath-"] .grid {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Geetham Veg & Saravana Bhavan Authentic South Indian */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="geetham-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="saravana-"] [class*="grid-cols-"] {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Cake Studio, Sweets & Bakeries */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="cake-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="sweets-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="theobroma-"] [class*="grid-cols-"] {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Gym, Fitness, Dental & CareSpring Hospital */
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="gym-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="dental-"] [class*="grid-cols-"],
+[data-device-mode="mobile"] #site-canvas-container [data-block-type^="care-"] [class*="grid-cols-"] {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+/* Floating Cart & Navigation Adjustments in Mobile */
+[data-device-mode="mobile"] #site-canvas-container .floating-cart-btn {
+  bottom: 1rem !important;
+  right: 1rem !important;
+}
+
+/* ──────────────────────────────────────────────────────────── */
+/* Floating Cart Button — Uiverse.io by mi-series              */
+/* ──────────────────────────────────────────────────────────── */
+.uiverse-cart-btn,
+.btn-uiverse-cart {
+  outline: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #40B3A2;
+  min-width: 200px;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .1);
+  box-sizing: border-box;
+  padding: 16px 20px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.uiverse-cart-btn:hover,
+.btn-uiverse-cart:hover {
+  opacity: .95;
+}
+
+.uiverse-cart-btn:active,
+.btn-uiverse-cart:active {
+  transform: scale(0.98);
+}
+
+.uiverse-cart-btn .animation,
+.btn-uiverse-cart .animation {
+  border-radius: 100%;
+  animation: ripple 0.6s linear infinite;
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+@keyframes ripple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.1), 0 0 0 20px rgba(255, 255, 255, 0.1), 0 0 0 40px rgba(255, 255, 255, 0.1), 0 0 0 60px rgba(255, 255, 255, 0.1);
+  }
+
+  100% {
+    box-shadow: 0 0 0 20px rgba(255, 255, 255, 0.1), 0 0 0 40px rgba(255, 255, 255, 0.1), 0 0 0 60px rgba(255, 255, 255, 0.1), 0 0 0 80px rgba(255, 255, 255, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .uiverse-cart-btn,
+  .btn-uiverse-cart {
+    min-width: 160px;
+    padding: 12px 14px;
+    font-size: 11px;
+    letter-spacing: 0.8px;
+  }
+}

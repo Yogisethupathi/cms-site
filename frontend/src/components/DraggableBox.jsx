@@ -1,5 +1,44 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { Move, Maximize2 } from "lucide-react";
+import { useState, useRef, useEffect, useCallback, isValidElement, cloneElement, Fragment } from "react";
+import { Move, Maximize2, Lock } from "lucide-react";
+
+// ── Per-Letter Highlight Helper ──
+// Walks whatever was passed as `children` (a plain string, an array of
+// strings/elements, or nested elements like <span>Compassionate</span>) and
+// wraps every occurrence of `letter` (case-insensitive, original casing
+// preserved) in a <span style={{ color }}>. Everything else is left exactly
+// as-is — this only ever touches matching characters inside text nodes, so
+// existing markup/structure inside children is untouched.
+function highlightLetterInNode(node, letter, color) {
+  if (!letter) return node;
+
+  if (typeof node === "string") {
+    const target = letter.toLowerCase();
+    return node.split("").map((char, i) =>
+      char.toLowerCase() === target ? (
+        <span key={`hl-${i}`} style={{ color }}>
+          {char}
+        </span>
+      ) : (
+        char
+      )
+    );
+  }
+
+  if (Array.isArray(node)) {
+    return node.map((child, i) => (
+      <Fragment key={`hl-frag-${i}`}>{highlightLetterInNode(child, letter, color)}</Fragment>
+    ));
+  }
+
+  if (isValidElement(node)) {
+    return cloneElement(node, {
+      children: highlightLetterInNode(node.props.children, letter, color),
+    });
+  }
+
+  // numbers, null, booleans, etc. — nothing to highlight
+  return node;
+}
 
 // ── Shared Sibling Registry ──
 // Every mounted DraggableBox registers itself here, keyed by the DOM node of
@@ -96,7 +135,8 @@ function resolveSiblingOverlap(targetPos, boxWidth, boxHeight, container, selfEl
  * Reusable DraggableBox Component
  *
  * Visual Editor Drag & Drop & Resize Features:
- * - "Drag & Move" Handle: dedicated grab handle & whole-box drag support.
+ * - "Grab Anywhere" Move: the whole box is draggable — no dedicated handle
+ *   required. Hovering/selecting a box shows a four-arrow "move" cursor.
  * - Interactive Touch Resize Handles: 4 corner handles (NW, NE, SE, SW) & side handles (E, W).
  * - Touch-Friendly Hit Targets: 28px hit areas with touch-action: none for reliable mobile gestures.
  * - Live Resize HUD: floating pill displaying live scale percentage (e.g. "Resize: 125%").
@@ -121,10 +161,23 @@ export default function DraggableBox({
   maxScale = 2.5,
   containerRef,
   disabled = false,
+  isLocked = false,
   className = "",
   style = {},
   align = "left", // default alignment fallback when position is null: "left" | "center" | "right"
-  toolbar = null, // Contextual action toolbar attached to this selected element
+  // Contextual action toolbar attached to this selected element. Either a
+  // plain node, or a render-prop function: ({ startDrag, isDragging }) => node.
+  // Use the render-prop form so YOUR toolbar's own move icon (the marked
+  // handle) can be wired to `onPointerDown={startDrag}` — that becomes the
+  // ONLY thing that starts a drag; clicking anywhere else on the box just
+  // selects it / lets you edit its text normally.
+  toolbar = null,
+  // ── Per-letter highlight ──
+  // When set, every occurrence of this single character inside `children`
+  // (case-insensitive) is rendered in `highlightColor`. Leave null/undefined
+  // to render children exactly as passed in, unchanged.
+  highlightLetter = null,
+  highlightColor = "#f97316",
   children,
 }) {
   const boxRef = useRef(null);
@@ -192,7 +245,7 @@ export default function DraggableBox({
   // can do the same to them.
   useEffect(() => {
     const container = containerRef?.current;
-    if (!container || disabled) return undefined;
+    if (!container || disabled || isLocked) return undefined;
 
     let entries = containerRegistry.get(container);
     if (!entries) {
@@ -228,9 +281,13 @@ export default function DraggableBox({
   }
 
   // ── 1. DRAG INTERACTION ──
+  // Attached directly to the box body (see JSX below), so grabbing ANYWHERE
+  // on the box starts this — not just a dedicated handle. Movement < 3px is
+  // treated as a plain click (selects only); anything past that threshold
+  // becomes a real drag.
   const startDragInteraction = useCallback(
     (e) => {
-      if (disabled || isResizingRef.current) return;
+      if (disabled || isLocked || isResizingRef.current) return;
       if (e.button !== undefined && e.button !== 0) return; // only left click / touch
 
       const box = boxRef.current;
@@ -405,7 +462,7 @@ export default function DraggableBox({
           setDragPreviewPos(null);
           setIsSnappedCenter(false);
         } else {
-          // Plain click -> trigger onSelect
+          // Plain click (no meaningful movement) -> trigger onSelect
           onSelect?.();
         }
 
@@ -416,7 +473,7 @@ export default function DraggableBox({
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
     },
-    [disabled, isResizing, isPositioned, currentCoords, onPositionChange, onSelect, containerRef]
+    [disabled, isPositioned, currentCoords, onPositionChange, onSelect, containerRef, boxDimensions]
   );
 
   // ── 2. INTERACTIVE TOUCH & MOUSE RESIZE INTERACTION ──
@@ -549,11 +606,11 @@ export default function DraggableBox({
       <div
         ref={boxRef}
         id={id ? `draggable-${id}` : undefined}
-        // NOTE: intentionally no onPointerDown={startDragInteraction} here.
-        // Grabbing/dragging anywhere on the box body must NOT move it —
-        // dragging is only ever initiated from the dedicated circular move
-        // handle rendered below (which calls startDragInteraction itself).
-        // A plain click on the box still just selects it.
+        // NOTE: no onPointerDown here anymore — the box body itself never
+        // starts a drag. Dragging is ONLY initiated from the move handle
+        // inside `toolbar` (wired to the `startDrag` render-prop below) or
+        // from the floating center move-handle rendered just below, so
+        // clicking/selecting text inside the box behaves normally.
         onClick={(e) => {
           if (hasMovedRef.current) {
             e.stopPropagation();
@@ -586,6 +643,12 @@ export default function DraggableBox({
         {/* Contextual Action Toolbar (Attached directly to selected element — stays visible during move) */}
         {!disabled && isSelected && toolbar && (
           <div
+            // Only stop propagation for plain clicks/other pointerdowns inside
+            // the toolbar in general. We deliberately do NOT blanket-stopPropagation
+            // here anymore — the toolbar's own move-icon button calls
+            // `startDrag` directly (see below), and everything else in the
+            // toolbar (align buttons, resize, delete, etc.) should keep
+            // working exactly as it already does in your toolbar component.
             className={`absolute left-1/2 -translate-x-1/2 z-40 ${isDragging ? "pointer-events-none opacity-90" : "pointer-events-auto"} ${
               isPositioned && currentCoords.y < 44
                 ? "top-full mt-2.5"
@@ -596,26 +659,28 @@ export default function DraggableBox({
               transformOrigin: "bottom center",
             }}
           >
-            {toolbar}
+            {typeof toolbar === "function"
+              ? toolbar({ startDrag: startDragInteraction, isDragging })
+              : toolbar}
           </div>
         )}
 
-        {/* "Drag & Move" Interactive Handle Pill (if toolbar not present) */}
-        {!disabled && isSelected && !isDragging && !isResizing && !toolbar && (
+        {/* ── FLOATING CENTER MOVE HANDLE ──
+            A dedicated circular "grab anywhere" handle that appears in the
+            middle of the element whenever it's selected. This is the only
+            other place (besides the toolbar's move icon) that starts a
+            drag directly — separate from clicking/editing the text inside
+            the box, and separate from the resize handles at the corners. */}
+        {!disabled && !isLocked && isSelected && !isDragging && !isResizing && (
           <div
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              startDragInteraction(e);
-            }}
+            onPointerDown={startDragInteraction}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 ring-2 ring-white cursor-move z-40 touch-none select-none transition-transform hover:scale-110 hover:bg-blue-700 active:scale-95"
             style={{
-              transform: `translateX(-50%) scale(${1 / Math.max(0.6, currentScale)})`,
-              transformOrigin: "bottom center",
+              transform: `translate(-50%, -50%) scale(${1 / Math.max(0.6, currentScale)})`,
             }}
-            className="absolute -top-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-md cursor-grab active:cursor-grabbing z-40 transition-all hover:scale-105 active:scale-95 animate-in fade-in zoom-in-95 duration-100"
-            title="Drag to move this element anywhere"
+            title="Drag to move"
           >
-            <Move className="w-3 h-3 stroke-[2.5]" />
-            <span className="whitespace-nowrap">Drag & Move</span>
+            <Move className="w-4 h-4 pointer-events-none" />
           </div>
         )}
 
@@ -633,8 +698,18 @@ export default function DraggableBox({
           </div>
         )}
 
+        {/* ── LOCKED IN PLACE INDICATOR BADGE ── */}
+        {!disabled && isLocked && isSelected && (
+          <div
+            className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-md z-40 border border-white pointer-events-none"
+            title="Locked in place"
+          >
+            <Lock className="w-2.5 h-2.5" />
+          </div>
+        )}
+
         {/* ── INTERACTIVE TOUCH RESIZE CORNER & EDGE HANDLES ── */}
-        {!disabled && isSelected && !isDragging && allowResize && (
+        {!disabled && !isLocked && isSelected && !isDragging && allowResize && (
           <>
             {/* Top-Left Corner Handle (NW) */}
             <div
@@ -692,11 +767,15 @@ export default function DraggableBox({
           </>
         )}
 
-        {/* Render children */}
+        {/* Render children (with optional per-letter highlight applied) */}
         <div className="relative pointer-events-auto">
           {typeof children === "function"
-            ? children({ isDragging, isResizing, isSelected, isPositioned, scale: currentScale })
-            : children}
+            ? highlightLetterInNode(
+                children({ isDragging, isResizing, isSelected, isPositioned, scale: currentScale }),
+                highlightLetter,
+                highlightColor
+              )
+            : highlightLetterInNode(children, highlightLetter, highlightColor)}
         </div>
       </div>
 
@@ -739,8 +818,12 @@ export default function DraggableBox({
 
           <div className="p-1">
             {typeof children === "function"
-              ? children({ isDragging: true, isResizing: false, isSelected: true, isPositioned: true, scale: currentScale })
-              : children}
+              ? highlightLetterInNode(
+                  children({ isDragging: true, isResizing: false, isSelected: true, isPositioned: true, scale: currentScale }),
+                  highlightLetter,
+                  highlightColor
+                )
+              : highlightLetterInNode(children, highlightLetter, highlightColor)}
           </div>
         </div>
       )}

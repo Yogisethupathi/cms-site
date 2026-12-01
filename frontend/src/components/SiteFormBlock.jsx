@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { apiGet, apiPost, apiDelete, getStoredAccessToken } from "@shared/utils/apiClient.js";
 import {
   CheckCircle2, Send, Star, AlertCircle, Plus, Trash2,
   Sliders, Settings, Download, RotateCcw, List, Check,
@@ -175,21 +176,19 @@ export default function SiteFormBlock({
   const [showResponses, setShowResponses] = useState(false);
   const [responses, setResponses] = useState([]);
 
-  // Storage key for form responses
-  const storageKey = `sites_clone_form_responses_${siteId || "default"}_${block.id}`;
-
-  // Load responses from localStorage
+  // Load responses from MongoDB (/api/forms/:siteId/forms/:blockId/submissions)
   const loadResponses = () => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        setResponses(JSON.parse(saved));
-      } else {
-        setResponses([]);
-      }
-    } catch {
+    if (!getStoredAccessToken() || !siteId) {
       setResponses([]);
+      return;
     }
+    apiGet(`/api/forms/${encodeURIComponent(siteId)}/forms/${encodeURIComponent(block.id)}/submissions`)
+      .then((res) => {
+        if (res?.success && Array.isArray(res.submissions)) {
+          setResponses(res.submissions);
+        }
+      })
+      .catch(() => setResponses([]));
   };
 
   useEffect(() => {
@@ -210,7 +209,7 @@ export default function SiteFormBlock({
   };
 
   // Form Submission Handler
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     // Validate required fields
@@ -241,32 +240,30 @@ export default function SiteFormBlock({
 
     setIsSubmitting(true);
 
-    // Simulate swift submission network latency
-    setTimeout(() => {
-      // Build response submission object
-      const submission = {
-        id: "sub_" + Date.now(),
-        submittedAt: new Date().toISOString(),
-        answers: fields.map((f) => ({
-          fieldId: f.id,
-          label: f.label,
-          type: f.type,
-          value: formData[f.id] ?? (f.type === "checkbox" ? false : ""),
-        })),
-      };
+    const submission = {
+      id: "sub_" + Date.now(),
+      submittedAt: new Date().toISOString(),
+      answers: fields.map((f) => ({
+        fieldId: f.id,
+        label: f.label,
+        type: f.type,
+        value: formData[f.id] ?? (f.type === "checkbox" ? false : ""),
+      })),
+    };
 
-      try {
-        const existing = JSON.parse(localStorage.getItem(storageKey) || "[]");
-        const updated = [submission, ...existing];
-        localStorage.setItem(storageKey, JSON.stringify(updated));
-        setResponses(updated);
-      } catch (err) {
-        console.error("Failed to store form submission:", err);
-      }
+    try {
+      await apiPost(`/api/public/forms/${encodeURIComponent(siteId || "default")}/${encodeURIComponent(block.id)}`, {
+        data: Object.fromEntries(submission.answers.map((a) => [a.label || a.fieldId, a.value])),
+        answers: submission.answers,
+        formTitle: title,
+      });
+    } catch (err) {
+      console.warn("Form submit API notice:", err.message);
+    }
 
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 600);
+    setResponses((prev) => [submission, ...prev]);
+    setIsSubmitting(false);
+    setIsSubmitted(true);
   };
 
   // Reset form to fill another response
@@ -345,10 +342,10 @@ export default function SiteFormBlock({
   // Clear all submissions
   const handleClearResponses = () => {
     if (window.confirm("Are you sure you want to clear all form responses?")) {
-      try {
-        localStorage.removeItem(storageKey);
-        setResponses([]);
-      } catch {}
+      setResponses([]);
+      if (getStoredAccessToken() && siteId) {
+        apiDelete(`/api/forms/${encodeURIComponent(siteId)}/forms/${encodeURIComponent(block.id)}/submissions`).catch(() => {});
+      }
     }
   };
 
@@ -382,8 +379,6 @@ export default function SiteFormBlock({
                 type="button"
                 className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-600 text-xs font-medium flex items-center gap-1"
                 title="Choose form template preset"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
               >
                 <span>Templates</span>
                 <ChevronDown className="w-3 h-3 text-slate-400" />
@@ -620,8 +615,6 @@ export default function SiteFormBlock({
                         {field.required && (
                           <span
                             className="text-rose-500 ml-1"
-                            data-bs-toggle="tooltip"
-                            data-bs-placement="top"
                             title="This field is required"
                           >
                             *

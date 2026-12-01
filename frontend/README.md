@@ -47,3 +47,46 @@ sites-clone-app/
 
 - Icons are from [`lucide-react`](https://lucide.dev/).
 - This is a frontend-only recreation for visual/learning purposes — it is not affiliated with or built by Google. Search, buttons, and menus are UI-only; clicking **Blank site** adds a demo card to "Recent sites" to show the interaction pattern.
+
+changes 
+Summary of Changes
+Reverted Site Editor & Site Components Back to Normal:
+
+Reverted all alert(...) calls in CanvaEditor.jsx, 
+
+ToolkitImage.jsx
+, 
+
+SiteLogoUploadModal.jsx
+, 
+
+TajDiningTemplateBlocks.jsx
+, 
+
+SaffronTemplateBlocks.jsx
+, and 
+
+PrincessTemplateBlocks.jsx
+ to their original native browser alerts.
+Removed any window.alert global overrides so that standard alerts remain completely untouched inside the site editor and within site pages.
+Kept 
+
+Editor.jsx
+ and all editor tools entirely separate and isolated.
+Scoped goey-toast Exclusively to Super Admin & Site Management:
+
+Super Admin Panel (
+
+SettingsPage.jsx
+):
+Upgraded all admin notifications (configuration saves, user invitations & deletions, secret key generation, backup exports/restores, cache purges, session revocations) to use goey-toast (toast.success, toast.error, toast.warning).
+Sites Management Dashboard (
+
+Home.jsx
+):
+Upgraded site operations (renaming, trashing with animated Undo action button, restore, permanent delete, empty trash, favorite toggles) to use goey-toast.
+
+
+App.jsx
+:
+Mounted <GooeyToaster position="bottom-right" closeButton richColors /> to host the notifications without interfering with the site editor.

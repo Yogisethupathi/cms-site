@@ -1,0 +1,30 @@
+{
+  "balance": 25,
+  "points": 25,
+  "referralPrefix": "ZS-",
+  "referralHandle": "YOGI",
+  "discountEnabled": true,
+  "discountType": "percent",
+  "discountValue": 15,
+  "minOrderAmount": 0,
+  "maxDiscountAmount": 2000,
+  "referrerRewardPoints": 25,
+  "referrerRewardCash": 25,
+  "customCoupons": [],
+  "generatedReferrals": [],
+  "history": [
+    {
+      "id": "tx_1795775927281",
+      "date": "27 Nov 2026",
+      "type": "Website Order",
+      "code": "ZS-YOGI",
+      "siteName": "Your Order Cart",
+      "subtotal": 135276,
+      "discountAmount": 2000,
+      "points": 25,
+      "cashAmount": 25,
+      "description": "Code ZS-YOGI applied on Your Order Cart (₹2,000 off)"
+    }
+  ],
+  "updatedAt": "2026-11-27T10:38:47.398Z"
+}

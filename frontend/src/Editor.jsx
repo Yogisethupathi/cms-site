@@ -1,2398 +1,119 @@
-import { useCallback, useContext, useEffect, useRef, useState, createContext } from "react";
-import DraggableBox from "./components/DraggableBox.jsx";
+import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { gooeyToast } from "goey-toast";
 import SiteFooter from "./components/SiteFooter.jsx";
 import EditableSiteHeader, { HEADER_THEMES, HEADER_LAYOUTS } from "./components/EditableSiteHeader.jsx";
 import SiteHero, { HERO_THEMES, HERO_LAYOUTS, HERO_HEIGHTS } from "./components/SiteHero.jsx";
-import { HospitalDoctorsBlock, CafeMenuBoardBlock, HotelSuitesBlock, SaasCloudBlock } from "./components/SiteTemplateBlocks.jsx";
-import CustomColorButton from "./components/CustomColorButton.jsx";
+import ScrollReveal from "./components/ScrollReveal.jsx";
+import { validateSubdomain, slugifySubdomain, buildPublicUrls } from "@shared/utils/publishingService.js";
+import { editorStorage, hydrateEditorStorageFromServer, flushPendingEditorChanges } from "@shared/utils/editorRemoteStore.js";
+import { apiPost, apiGet, getStoredAccessToken } from "@shared/utils/apiClient.js";
+import { fetchBranding } from "./utils/brandingApi.js";
+import { RameshwaramSiteHeader } from "./components/SiteTemplateBlocks.jsx";
+import { TheobromaSiteHeader, TheobromaSiteFooter, TheobromaThemeButton, TheobromaTableBookingModal } from "./components/TheobromaTemplateBlocks.jsx";
+import { DaryaganjSiteHeader, DaryaganjSiteFooter } from "./components/DaryaganjTemplateBlocks.jsx";
+import { SaffronSiteHeader, SaffronSiteFooter } from "./components/SaffronTemplateBlocks.jsx";
+import { GeethamSiteHeader, GeethamSiteFooter } from "./components/GeethamVegTemplateBlocks.jsx";
+import { SwagathSiteHeader, SwagathSiteFooter } from "./components/SwagathTemplateBlocks.jsx";
+import { CafeThemeButton, OPENHOUSE_THEME, BAYLEAF_THEME, GRAND_THEME, ATELIER_THEME, CARE_THEME, DENTAL_THEME } from "./components/CafeThemeKit.jsx";
+import { AtelierSiteHeader, AtelierSiteFooter } from "./components/AtelierDiningTemplateBlocks.jsx";
+import { DentalSiteHeader, DentalSiteFooter } from "./components/DentalTemplateBlocks.jsx";
+import { CareSiteHeader, CareSiteFooter } from "./components/CareSpringHospitalBlocks.jsx";
+import { GrandSiteHeader, GrandSiteFooter } from "./components/GrandHotelTemplateBlocks.jsx";
+import { BayleafSiteHeader, BayleafSiteFooter } from "./components/BayleafCafeTemplateBlocks.jsx";
+import { OpenhouseSiteHeader, OpenhouseSiteFooter } from "./components/OpenhouseCafeTemplateBlocks.jsx";
+import { BigCupSiteHeader, BigCupSiteFooter } from "./components/BigCupTemplateBlocks.jsx";
+import { ZamZamSiteHeader, ZamZamSiteFooter, ZamZamThemeButton } from "./components/ZamZamTemplateBlocks.jsx";
+import { FinderSiteHeader, FinderSiteFooter } from "./components/GymFinderTemplateBlocks.jsx";
+import { GymSiteHeader, GymSiteFooter } from "./components/GymTemplateBlocks.jsx";
+import { MartSiteHeader, MartSiteFooter } from "./components/MartElectronicsTemplateBlocks.jsx";
+import { ElectroStoreSiteHeader, ElectroStoreSiteFooter } from "./components/ElectroStoreTemplateBlocks.jsx";
+import { SweetsSiteHeader, SweetsSiteFooter, SweetsThemeButton } from "./components/SweetsShopTemplateBlocks.jsx";
+import { CakeStudioSiteHeader, CakeStudioThemeButton, CakeStudioSiteFooter } from "./components/CakeStudioTemplateBlocks.jsx";
+import { PrincessSiteHeader, PrincessSiteFooter } from "./components/PrincessTemplateBlocks.jsx";
+import { PrincessThemeButton, usePrincessTheme } from "./components/PrincessThemeSelector.jsx";
+import { TajSiteHeader, TajSiteFooter } from "./components/TajDiningTemplateBlocks.jsx";
 import SiteOuterLayerBar from "./components/SiteOuterLayerBar.jsx";
-import ConnectDomainModal from "./components/ConnectDomainModal.jsx";
-import SectionBackgroundModal from "./components/SectionBackgroundModal.jsx";
-import SiteFormBlock, { FORM_PRESETS } from "./themed_form/ThemedSiteFormBlock.jsx";
-import SiteLogoUploadModal from "./components/SiteLogoUploadModal.jsx";
-import { FESTIVAL_THEMES, SAMPLE_BRAND_LOGOS } from "./festivalThemes.js";
+import { FORM_PRESETS } from "./components/SiteFormBlock.jsx";
+import SiteCartDrawer from "./components/SiteCartDrawer.jsx";
+import { getTypeContent } from "./typeTemplatesData.js";
+import { getCartItems, subscribeCart } from "./utils/cartStore.js";
+import { FESTIVAL_THEMES } from "./festivalThemes.js";
+import { MapPin, Undo2, Redo2, Link2, UserPlus, Pencil, Copy, Trash2, Type, Image as ImageIcon, ChevronUp, ChevronDown, X, Send, Clock, Eye, UtensilsCrossed, CalendarCheck, Images, Plus, GripVertical, ChevronsUpDown, List, GalleryHorizontal, RectangleHorizontal, Minus, Space, Share2, SquareDashedBottom, Frame, Youtube, Calendar, Instagram, Facebook, Move, RotateCcw, RotateCw, Sparkles, Globe, RefreshCw, Check, CaseUpper, Palette, Monitor, Tablet, Smartphone, CheckCircle2, Layers, ArrowRight, Tag, AlertCircle, ShieldCheck, Video, ClipboardList, Upload, LogOut, ShoppingBag, TextCursorInput, CodeXml, Clapperboard, FileSignature, Menu, Settings, Camera, MessageCircle, User, KeyRound, UserCheck, Crop, Building2 } from "lucide-react";
+import { getCurrentUser, isSuperAdmin, loginAsGuest, logoutAdmin, subscribeAdminAuth, GUEST_USER } from "./utils/adminAuth.js";
+import { STICKER_ICON_CATEGORIES, STICKERS_AND_ICONS_DATA, renderStickerOrIcon } from "./stickersAndIcons.jsx";
+import CanvasBlock from "./editor/CanvasBlock.jsx";
+import {
+  isBgColorLight,
+  isDarkColor,
+  THEME_FONTS,
+  TITLE_SIZE_PRESETS,
+  FONT_WEIGHT_OPTIONS,
+  BODY_SIZE_PRESETS,
+  probeImage,
+  WEBSITE_TEMPLATE_CONTENT,
+  WEBSITE_TEMPLATES,
+  HOME_TEMPLATE_TO_WEBSITE_TEMPLATE_IDS,
+  TEMPLATE_COLOR_OPTIONS,
+  TEMPLATE_TYPE_TABS,
+  getTemplateVariants,
+  BODY_SIZE_PX,
+  TEXT_COLOR_PRESETS,
+  TextColorIcon,
+  BLOCK_VARIANTS,
+  LAYOUT_DEFAULTS,
+  BlockThumb,
+  TopIconBtn,
+  slugify,
+  PromptContext,
+} from "./editor/editorPresetsData.jsx";
+import {
+  ReadOnlyPageSection,
+  getSiteSpecificMenuMeta,
+  slugifyPageName,
+  getPageSlug,
+  renderStaticPage,
+  buildDefaultPages,
+  RANDOM_SITE_BG_COLORS,
+  getRandomSiteBgColor,
+} from "./editor/editorPageHelpers.jsx";
+import { Modal, FloatingCanvasSticker } from "./editor/EditorModals.jsx";
+
+// Lazy-loaded heavy secondary modals for faster initial load & smaller chunks
+const PublishSuccessModal = lazy(() => import("./components/PublishSuccessModal.jsx"));
+const ConnectDomainModal = lazy(() => import("./components/ConnectDomainModal.jsx"));
+const SectionBackgroundModal = lazy(() => import("./components/SectionBackgroundModal.jsx"));
+const SiteLogoUploadModal = lazy(() => import("./components/SiteLogoUploadModal.jsx"));
+const IconsAndStickersModal = lazy(() =>
+  import("./editor/EditorModals.jsx").then((m) => ({ default: m.IconsAndStickersModal }))
+);
+const BulkEcommerceProductsModal = lazy(() => import("./components/BulkEcommerceProductsModal.jsx"));
+const ProductPricingModal = lazy(() => import("./components/ProductPricingModal.jsx"));
+const BusinessBrandingForm = lazy(() => import("./components/BusinessBrandingForm.jsx"));
+const LogoCropModal = lazy(() => import("./components/LogoCropModal.jsx"));
+
+// Re-export shared constants & context so existing consumers keep working seamlessly
+export {
+  PromptContext,
+  THEME_FONTS,
+  TITLE_SIZE_PRESETS,
+  FONT_WEIGHT_OPTIONS,
+  BODY_SIZE_PRESETS,
+  WEBSITE_TEMPLATE_CONTENT,
+  WEBSITE_TEMPLATES,
+  HOME_TEMPLATE_TO_WEBSITE_TEMPLATE_IDS,
+  TEMPLATE_COLOR_OPTIONS,
+  TEMPLATE_TYPE_TABS,
+  getTemplateVariants,
+  TEXT_COLOR_PRESETS,
+  TextColorIcon,
+  getSiteSpecificMenuMeta,
+  RANDOM_SITE_BG_COLORS,
+  getRandomSiteBgColor,
+};
 
 // Stable module-level toast timer — survives component re-renders.
 let _editorToastTimer = null;
-import {
-  Undo2, Redo2, MonitorSmartphone, Link2, UserPlus,
-  Pencil, Copy, Trash2, Type, Image as ImageIcon, Code2,
-  Triangle, ChevronUp, ChevronDown, X, Send, Clock, Eye,
-  UtensilsCrossed, CalendarCheck, Images, Plus, GripVertical,
-  ChevronsUpDown, List, GalleryHorizontal, RectangleHorizontal, Minus,
-  Space, Share2, SquareDashedBottom, Users, Frame, Youtube, Calendar,
-  ChevronLeft, ChevronRight, Instagram, Facebook, Twitter, Linkedin,
-  AlignLeft, AlignCenter, AlignRight, Move, RotateCcw, SlidersHorizontal,
-  Sparkles, Check, CaseUpper, Palette, Monitor, Tablet, Smartphone,
-  Cloud, CheckCircle2, Layers, Search, ArrowRight, Download, Tag, AlertCircle,
-  ShieldCheck, Dumbbell, Crown, Pin, Video, ClipboardList, FileText,
-  Upload, Lock, Unlock, Anchor, LogOut,
-  TextCursorInput, CodeXml, Clapperboard, FileSignature,
-  Menu, Maximize2, Settings, MoreVertical, Grid3x3, FileCog
-} from "lucide-react";
-import {
-  STICKER_ICON_CATEGORIES,
-  STICKERS_AND_ICONS_DATA,
-  renderStickerOrIcon
-} from "./stickersAndIcons.jsx";
-
-export const THEME_FONTS = [
-  {
-    id: "google-sans",
-    name: "Simple",
-    family: "'Google Sans', Roboto, sans-serif",
-    category: "Modern Sans",
-    preview: "Ag",
-    desc: "Clean & balanced default",
-  },
-  {
-    id: "playfair",
-    name: "Aristotle",
-    family: "'Playfair Display', Georgia, serif",
-    category: "Editorial Serif",
-    preview: "Ag",
-    desc: "Sophisticated luxury serif",
-  },
-  {
-    id: "poppins",
-    name: "Vision",
-    family: "'Poppins', sans-serif",
-    category: "Geometric Sans",
-    preview: "Ag",
-    desc: "Contemporary, crisp & rounded",
-  },
-  {
-    id: "montserrat",
-    name: "Impression",
-    family: "'Montserrat', sans-serif",
-    category: "Display Sans",
-    preview: "Ag",
-    desc: "Bold & confident display",
-  },
-  {
-    id: "lora",
-    name: "Level",
-    family: "'Lora', Georgia, serif",
-    category: "Warm Serif",
-    preview: "Ag",
-    desc: "Classic warm editorial",
-  },
-  {
-    id: "space-grotesk",
-    name: "Diplomat",
-    family: "'Space Grotesk', monospace, sans-serif",
-    category: "Tech Grotesk",
-    preview: "Ag",
-    desc: "Distinctive & technical",
-  },
-  {
-    id: "cinzel",
-    name: "Cinzel",
-    family: "'Cinzel', Georgia, serif",
-    category: "Grand Headline",
-    preview: "Ag",
-    desc: "Classical monument capitals",
-  },
-  {
-    id: "outfit",
-    name: "Outfit",
-    family: "'Outfit', sans-serif",
-    category: "Modern Clean",
-    preview: "Ag",
-    desc: "Trendy, sleek geometric",
-  },
-];
-
-export const TITLE_SIZE_PRESETS = [
-  { label: "Small", value: 38 },
-  { label: "Normal", value: 56 },
-  { label: "Large", value: 70 },
-  { label: "XL", value: 84 },
-];
-
-export const FONT_WEIGHT_OPTIONS = [
-  { label: "Light", value: "300" },
-  { label: "Regular", value: "400" },
-  { label: "Medium", value: "500" },
-  { label: "SemiBold", value: "600" },
-  { label: "Bold", value: "700" },
-];
-
-export const BODY_SIZE_PRESETS = [
-  { label: "Compact", value: "text-sm", desc: "14px" },
-  { label: "Standard", value: "text-base", desc: "16px" },
-  { label: "Relaxed", value: "text-lg", desc: "18px" },
-];
-
-// Map Tailwind body-size class → CSS pixel value for inline styles
-const BODY_SIZE_PX = {
-  "text-sm": "14px",
-  "text-base": "16px",
-  "text-lg": "18px",
-};
-
-export const TEXT_COLOR_PRESETS = [
-  "#000000",
-  "#1f2937",
-  "#475569",
-  "#ffffff",
-  "#2563eb",
-  "#0284c7",
-  "#059669",
-  "#16a34a",
-  "#d97706",
-  "#ea580c",
-  "#dc2626",
-  "#9333ea",
-];
-
-export function TextColorIcon({ className = "w-4 h-4" }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M3 9h18"></path>
-      <path d="m6 18 6-12 6 12"></path>
-      <path d="M8 14h8"></path>
-      <path d="M4 22h16"></path>
-    </svg>
-  );
-}
-
-const BLOCK_VARIANTS = [
-  "img-left-text-right", "img-img-row",
-  "img-img-col-left", "img-center",
-  "img-row-3", "img-2col-text",
-];
-
-// Starting content for each layout variant when it's inserted — real image
-// slots (empty, browsable) and real editable text, not just a preview.
-const LAYOUT_DEFAULTS = {
-  "img-left-text-right": {
-    images: [null],
-    texts: [{ heading: "Heading", body: "Add a short description of this section." }],
-  },
-  "img-img-row": { images: [null, null] },
-  "img-img-col-left": { images: [null, null, null] },
-  "img-center": { images: [null] },
-  "img-row-3": { images: [null, null, null] },
-  "img-2col-text": {
-    images: [null, null],
-    texts: [
-      { heading: "Heading", body: "Add a short description." },
-      { heading: "Heading", body: "Add a short description." },
-    ],
-  },
-};
-
-function BlockThumb({ variant }) {
-  const box = "bg-gray-100 border border-gray-200 rounded-sm flex items-center justify-center text-gray-400";
-  switch (variant) {
-    case "img-left-text-right":
-      return (
-        <div className="w-full h-full flex gap-2 p-3">
-          <div className={`${box} w-1/2 h-full`}><ImageIcon className="w-5 h-5" /></div>
-          <div className="w-1/2 flex flex-col justify-center gap-2">
-            <div className="h-1.5 bg-gray-300 rounded w-full" />
-            <div className="h-1.5 bg-gray-200 rounded w-4/5" />
-            <div className="h-1.5 bg-gray-200 rounded w-3/5" />
-          </div>
-        </div>
-      );
-    case "img-img-row":
-      return (
-        <div className="w-full h-full flex gap-2 p-3">
-          <div className={`${box} w-1/2 h-full`}><ImageIcon className="w-5 h-5" /></div>
-          <div className={`${box} w-1/2 h-full`}><ImageIcon className="w-5 h-5" /></div>
-        </div>
-      );
-    case "img-img-col-left":
-      return (
-        <div className="w-full h-full flex gap-2 p-3">
-          <div className="w-1/2 flex flex-col gap-2">
-            <div className={`${box} h-1/2`}><ImageIcon className="w-4 h-4" /></div>
-            <div className={`${box} h-1/2`}><ImageIcon className="w-4 h-4" /></div>
-          </div>
-          <div className={`${box} w-1/2 h-full`}><ImageIcon className="w-5 h-5" /></div>
-        </div>
-      );
-    case "img-center":
-      return (
-        <div className="w-full h-full flex items-center justify-center p-3">
-          <div className={`${box} w-2/3 h-full`}><ImageIcon className="w-5 h-5" /></div>
-        </div>
-      );
-    case "img-row-3":
-      return (
-        <div className="w-full h-full flex gap-2 p-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className={`${box} flex-1 h-full`}><ImageIcon className="w-4 h-4" /></div>
-          ))}
-        </div>
-      );
-    case "img-2col-text":
-      return (
-        <div className="w-full h-full flex gap-2 p-3">
-          {[0, 1].map((i) => (
-            <div key={i} className="w-1/2 flex flex-col gap-1.5">
-              <div className={`${box} h-2/3`}><ImageIcon className="w-4 h-4" /></div>
-              <div className="h-1.5 bg-gray-300 rounded w-4/5" />
-              <div className="h-1.5 bg-gray-200 rounded w-3/5" />
-            </div>
-          ))}
-        </div>
-      );
-    default:
-      return null;
-  }
-}
-
-function TopIconBtn({ children, title, onClick, active, badge }) {
-  return (
-    <button
-      title={title}
-      onClick={onClick}
-      className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-        active
-          ? "bg-slate-900 text-white shadow-xs"
-          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/90 active:scale-95"
-      }`}
-    >
-      {children}
-      {badge && (
-        <span className="absolute top-1 right-1 w-2 h-2 bg-blue-600 rounded-full ring-2 ring-white" />
-      )}
-    </button>
-  );
-}
-
-function slugify(str) {
-  return (str || "untitled-site")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "") || "untitled-site";
-}
-
-function hexToRgba(hex, alpha) {
-  const h = hex.replace("#", "");
-  const bigint = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
-  const r = (bigint >> 16) & 255, g = (bigint >> 8) & 255, b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-// Best-effort conversion of a pasted share link into an iframe-able embed
-// URL. Falls through to the raw URL for anything else (works for pages
-// that allow framing; sites that block it will show their own message).
-function toEmbeddable(url) {
-  try {
-    const u = new URL(url);
-    if ((u.hostname.includes("youtube.com")) && u.searchParams.get("v")) {
-      return `https://www.youtube.com/embed/${u.searchParams.get("v")}`;
-    }
-    if (u.hostname === "youtu.be") {
-      return `https://www.youtube.com/embed${u.pathname}`;
-    }
-    return url;
-  } catch {
-    return url;
-  }
-}
-
-// Block Toolbar: hover/active control panel with Move Up, Move Down, Duplicate, Text Alignment, and Delete
-function BlockToolbar({
-  onDelete,
-  onMoveUp,
-  onMoveDown,
-  onDuplicate,
-  isFirst,
-  isLast,
-  blockType,
-  block,
-  onUpdate,
-  onOpenSectionBg,
-}) {
-  const [showSizeMenu, setShowSizeMenu] = useState(false);
-
-  return (
-    <div className="absolute right-3 top-2 hidden group-hover:flex items-center gap-1 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl shadow-md shadow-slate-200/50 px-2 py-1 z-20 animate-in fade-in zoom-in-95 duration-150">
-      {/* Section Background (Colour & Image) */}
-      {onOpenSectionBg && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onOpenSectionBg?.(block); }}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-all active:scale-95"
-          title="Section background colour & image"
-        >
-          <Palette className="w-3.5 h-3.5" />
-        </button>
-      )}
-
-      {/* Alignment & Text Colour controls for Text Blocks */}
-      {(blockType === "text" || blockType === "menu" || blockType === "hours" || blockType === "collapsible") && (
-        <div className="flex items-center gap-0.5 pr-1.5 border-r border-slate-200">
-          {blockType === "text" && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onUpdate?.((b) => ({ ...b, align: "left" })); }}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                  (block?.align || "left") === "left" ? "bg-slate-900 text-white shadow-2xs font-bold" : "text-slate-600 hover:bg-slate-100"
-                }`}
-                title="Align text left"
-              >
-                <AlignLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onUpdate?.((b) => ({ ...b, align: "center" })); }}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                  block?.align === "center" ? "bg-slate-900 text-white shadow-2xs font-bold" : "text-slate-600 hover:bg-slate-100"
-                }`}
-                title="Align text center"
-              >
-                <AlignCenter className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onUpdate?.((b) => ({ ...b, align: "right" })); }}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                  block?.align === "right" ? "bg-slate-900 text-white shadow-2xs font-bold" : "text-slate-600 hover:bg-slate-100"
-                }`}
-                title="Align text right"
-              >
-                <AlignRight className="w-3.5 h-3.5" />
-              </button>
-            </>
-          )}
-          <CustomColorButton
-            color={block?.color}
-            onChange={(newCol) => onUpdate?.((b) => ({ ...b, color: newCol }))}
-            title="Custom text colour for this block"
-          />
-        </div>
-      )}
-
-      {/* Resize Option for Text & Image Blocks */}
-      {(blockType === "text" || blockType === "image") && (
-        <div className="relative">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowSizeMenu((prev) => !prev);
-            }}
-            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-              showSizeMenu || block?.fontSize || block?.imageWidth
-                ? "bg-blue-600 text-white shadow-2xs font-bold"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-            }`}
-            title="Resize size of this element"
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-          </button>
-
-          {showSizeMenu && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full mt-1.5 p-2.5 bg-white/98 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 z-50 w-48 text-xs animate-in fade-in zoom-in-95 duration-100"
-            >
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                {blockType === "text" ? "Font Size" : "Image Width"}
-              </div>
-
-              {blockType === "text" ? (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { label: "Small", val: "14px" },
-                    { label: "Medium", val: "18px" },
-                    { label: "Large", val: "26px" },
-                    { label: "Display", val: "40px" },
-                  ].map((s) => (
-                    <button
-                      key={s.val}
-                      type="button"
-                      onClick={() => {
-                        onUpdate?.((b) => ({ ...b, fontSize: s.val }));
-                        setShowSizeMenu(false);
-                      }}
-                      className={`p-1.5 rounded-lg text-center font-medium transition-colors ${
-                        (block?.fontSize || "18px") === s.val
-                          ? "bg-slate-900 text-white font-bold"
-                          : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      <div className="font-bold text-[11px]">{s.label}</div>
-                      <div className="text-[9px] opacity-75">{s.val}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { label: "Compact", val: "260px" },
-                    { label: "Medium", val: "440px" },
-                    { label: "Wide", val: "680px" },
-                    { label: "Full", val: "100%" },
-                  ].map((w) => (
-                    <button
-                      key={w.val}
-                      type="button"
-                      onClick={() => {
-                        onUpdate?.((b) => ({ ...b, imageWidth: w.val }));
-                        setShowSizeMenu(false);
-                      }}
-                      className={`p-1.5 rounded-lg text-center font-medium transition-colors ${
-                        (block?.imageWidth || "440px") === w.val
-                          ? "bg-slate-900 text-white font-bold"
-                          : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      <div className="font-bold text-[11px]">{w.label}</div>
-                      <div className="text-[9px] opacity-75">{w.val}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Move Up */}
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onMoveUp?.(); }}
-        disabled={isFirst}
-        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
-          isFirst ? "text-slate-300 cursor-not-allowed" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95"
-        }`}
-        title={isFirst ? "At top of page" : "Move block up"}
-      >
-        <ChevronUp className="w-4 h-4" />
-      </button>
-
-      {/* Move Down */}
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onMoveDown?.(); }}
-        disabled={isLast}
-        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
-          isLast ? "text-slate-300 cursor-not-allowed" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95"
-        }`}
-        title={isLast ? "At bottom of page" : "Move block down"}
-      >
-        <ChevronDown className="w-4 h-4" />
-      </button>
-
-      {/* Duplicate */}
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onDuplicate?.(); }}
-        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all active:scale-95"
-        title="Duplicate block"
-      >
-        <Copy className="w-3.5 h-3.5" />
-      </button>
-
-      <div className="w-px h-4 bg-slate-200 mx-0.5" />
-
-      {/* Delete / Remove */}
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
-        className="w-7 h-7 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all active:scale-95"
-        title="Delete block"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  );
-}
-
-// In-app replacement for window.prompt()/window.confirm() — instead of the
-// browser's native "localhost:5173 says" dialog, this shows a themed modal
-// that matches the rest of the editor. Any component can call
-// `useContext(PromptContext)` to get an async `requestPrompt(message, defaultValue)`
-// function that resolves to the entered string, or null if cancelled — same
-// contract as window.prompt(), just await it since it's a promise now.
-const PromptContext = createContext(async (message, defaultValue = "") => window.prompt(message, defaultValue));
-
-// One inserted content block on the canvas
-function CanvasBlock({
-  block,
-  onDelete,
-  onUpdate,
-  onBrowseImage,
-  pageBlocks,
-  onMoveUp,
-  onMoveDown,
-  onDuplicate,
-  isFirst,
-  isLast,
-  themeTextColor = "#000000",
-  previewMode = false,
-  siteId = null,
-  onOpenSectionBg = null,
-  siteBgColor = "",
-  heroData = null,
-}) {
-  const requestPrompt = useContext(PromptContext);
-  const toolbarProps = {
-    onDelete,
-    onMoveUp,
-    onMoveDown,
-    onDuplicate,
-    isFirst,
-    isLast,
-    blockType: block.type,
-    block,
-    onUpdate,
-    onOpenSectionBg,
-  };
-
-  // ── STICKER & DUOTONE ICON BLOCK ──
-  if (block.type === "sticker" || block.type === "icon") {
-    const size = block.size || "md";
-    const sizeMap = {
-      sm: { w: 76, h: 76 },
-      md: { w: 128, h: 128 },
-      lg: { w: 180, h: 180 },
-      xl: { w: 240, h: 240 },
-    };
-    const currentSize = sizeMap[size] || sizeMap.md;
-    const align = block.align || "center";
-    let alignClass = "justify-center";
-    if (align === "left") alignClass = "justify-start";
-    else if (align === "right") alignClass = "justify-end";
-
-    const tilt = block.tilt ?? -3;
-    const isPeeledSticker = block.subType && block.subType.startsWith("sticker-");
-
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {/* Floating Sticker Customization Controls */}
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-14 z-20 flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-xl shadow-md border border-slate-200">
-          {/* Size buttons */}
-          <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold text-slate-600">
-            {["sm", "md", "lg", "xl"].map((s) => (
-              <button
-                key={s}
-                onClick={() => onUpdate((b) => ({ ...b, size: s }))}
-                className={`px-1.5 py-0.5 rounded transition-colors ${size === s ? "bg-white text-blue-600 shadow-2xs font-black" : "hover:text-slate-900"}`}
-                title={`Size ${s.toUpperCase()}`}
-              >
-                {s.toUpperCase()}
-              </button>
-            ))}
-          </div>
-
-          <div className="w-px h-3.5 bg-slate-200" />
-
-          {/* Alignment */}
-          <div className="flex items-center gap-0.5 text-slate-500">
-            <button
-              onClick={() => onUpdate((b) => ({ ...b, align: "left" }))}
-              className={`p-1 rounded hover:bg-slate-100 ${align === "left" ? "text-blue-600 bg-slate-100" : ""}`}
-              title="Align Left"
-            >
-              <AlignLeft className="w-3 h-3" />
-            </button>
-            <button
-              onClick={() => onUpdate((b) => ({ ...b, align: "center" }))}
-              className={`p-1 rounded hover:bg-slate-100 ${align === "center" ? "text-blue-600 bg-slate-100" : ""}`}
-              title="Align Center"
-            >
-              <AlignCenter className="w-3 h-3" />
-            </button>
-            <button
-              onClick={() => onUpdate((b) => ({ ...b, align: "right" }))}
-              className={`p-1 rounded hover:bg-slate-100 ${align === "right" ? "text-blue-600 bg-slate-100" : ""}`}
-              title="Align Right"
-            >
-              <AlignRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="w-px h-3.5 bg-slate-200" />
-
-          {/* Playful Tilt angle */}
-          <button
-            onClick={() => onUpdate((b) => ({ ...b, tilt: ((b.tilt ?? -3) + 6 > 12 ? -12 : (b.tilt ?? -3) + 6) }))}
-            className="text-[10px] font-bold text-slate-600 hover:text-blue-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 flex items-center gap-1"
-            title="Tilt sticker angle"
-          >
-            <RotateCcw className="w-2.5 h-2.5" />
-            <span>{tilt}°</span>
-          </button>
-
-          <div className="w-px h-3.5 bg-slate-200" />
-
-          {/* Layer Z-Index Control */}
-          <div className="flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-600">
-            <span className="text-[9px] text-slate-400">Z</span>
-            <button
-              onClick={() => onUpdate((b) => ({ ...b, zIndex: Math.max(1, (b.zIndex || 20) - 5) }))}
-              className="hover:text-blue-600 px-0.5"
-              title="Decrease layer z-index"
-            >
-              -
-            </button>
-            <span className="font-mono text-teal-600">{block.zIndex || 20}</span>
-            <button
-              onClick={() => onUpdate((b) => ({ ...b, zIndex: Math.min(99, (b.zIndex || 20) + 5) }))}
-              className="hover:text-blue-600 px-0.5"
-              title="Increase layer z-index"
-            >
-              +
-            </button>
-          </div>
-
-          <div className="w-px h-3.5 bg-slate-200" />
-
-          {/* Switch to Floating Anywhere (Canva Style) */}
-          <button
-            onClick={() =>
-              onUpdate((b) => ({
-                ...b,
-                mode: "floating",
-                position: b.position || { x: 380, y: 220 },
-                zIndex: b.zIndex || 35,
-              }))
-            }
-            className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-700 text-[10px] font-bold flex items-center gap-1 transition-colors"
-            title="Switch to Canva-style free floating placement anywhere on page"
-          >
-            <Move className="w-2.5 h-2.5" />
-            <span>Float Anywhere</span>
-          </button>
-        </div>
-
-        {/* The Sticker / Icon Viewport */}
-        <div className={`w-full flex items-center ${alignClass}`}>
-          <div
-            style={{
-              width: `${currentSize.w}px`,
-              height: `${currentSize.h}px`,
-              transform: `rotate(${tilt}deg)`,
-              transition: "transform 0.15s ease-out, width 0.15s ease-out, height 0.15s ease-out",
-            }}
-            className="relative cursor-pointer group/sticker hover:scale-105"
-          >
-            {renderStickerOrIcon(block, {
-              fill: block.fill,
-              accent: block.accent,
-              stroke: block.stroke,
-              companyName: block.companyName,
-              slogan: block.slogan,
-              estYear: block.estYear,
-              subText: block.subText,
-              src: block.src,
-            })}
-
-            {/* In-place edit trigger for peeled stickers */}
-            {isPeeledSticker && (
-              <button
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  const nextName = await requestPrompt("Edit Sticker Title / Name", block.companyName || "COMPANY NAME");
-                  if (nextName !== null) {
-                    const nextSlogan = await requestPrompt("Edit Sticker Slogan / Tagline", block.slogan || "YOUR SLOGAN GOES HERE");
-                    const nextYear = await requestPrompt("Edit Sticker Badge / Year", block.estYear || "EST. 2026");
-                    onUpdate((b) => ({
-                      ...b,
-                      companyName: nextName.trim() || b.companyName,
-                      slogan: nextSlogan !== null ? nextSlogan.trim() : b.slogan,
-                      estYear: nextYear !== null ? nextYear.trim() : b.estYear,
-                    }));
-                  }
-                }}
-                className="opacity-0 group-hover/sticker:opacity-100 absolute -bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-[9px] font-semibold px-2.5 py-0.5 rounded-full shadow-lg transition-all whitespace-nowrap hover:bg-slate-900 flex items-center gap-1"
-              >
-                <Pencil className="w-2.5 h-2.5" />
-                <span>Edit Text</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "hospital-doctors") {
-    return (
-      <div className="relative group">
-        <HospitalDoctorsBlock block={block} onUpdate={onUpdate} previewMode={false} />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "cafe-menu") {
-    return (
-      <div className="relative group">
-        <CafeMenuBoardBlock block={block} onUpdate={onUpdate} previewMode={false} />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "hotel-suites") {
-    return (
-      <div className="relative group">
-        <HotelSuitesBlock block={block} onUpdate={onUpdate} previewMode={false} />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "saas-cloud") {
-    return (
-      <div className="relative group">
-        <SaasCloudBlock block={block} onUpdate={onUpdate} previewMode={false} />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "menu") {
-    const updateItem = (itemId, field, value) => {
-      onUpdate((b) => ({
-        ...b,
-        items: b.items.map((it) => (it.id === itemId ? { ...it, [field]: value } : it)),
-      }));
-    };
-
-    const titleLower = (block.title || "").toLowerCase();
-    let itemLabel = block.itemLabel;
-    if (!itemLabel) {
-      if (titleLower.includes("program") || titleLower.includes("training") || titleLower.includes("fitness") || titleLower.includes("athletic") || titleLower.includes("powerlifting")) itemLabel = "program";
-      else if (titleLower.includes("service") || titleLower.includes("clinical") || titleLower.includes("health") || titleLower.includes("doctor")) itemLabel = "service";
-      else if (titleLower.includes("suite") || titleLower.includes("resort") || titleLower.includes("hotel") || titleLower.includes("villa") || titleLower.includes("room")) itemLabel = "suite";
-      else if (titleLower.includes("work") || titleLower.includes("case") || titleLower.includes("project") || titleLower.includes("built") || titleLower.includes("design")) itemLabel = "project";
-      else if (titleLower.includes("plan") || titleLower.includes("tier") || titleLower.includes("cloud") || titleLower.includes("pricing")) itemLabel = "plan";
-      else if (titleLower.includes("dish") || titleLower.includes("menu") || titleLower.includes("food") || titleLower.includes("bake") || titleLower.includes("cafe") || titleLower.includes("roastery")) itemLabel = "dish";
-      else itemLabel = "item";
-    }
-
-    let SectionIcon = UtensilsCrossed;
-    if (titleLower.includes("program") || titleLower.includes("training") || titleLower.includes("fitness") || titleLower.includes("athletic") || titleLower.includes("powerlifting")) {
-      SectionIcon = Dumbbell;
-    } else if (titleLower.includes("service") || titleLower.includes("clinical") || titleLower.includes("health") || titleLower.includes("doctor")) {
-      SectionIcon = ShieldCheck;
-    } else if (titleLower.includes("suite") || titleLower.includes("resort") || titleLower.includes("hotel") || titleLower.includes("villa")) {
-      SectionIcon = Crown;
-    } else if (titleLower.includes("work") || titleLower.includes("case") || titleLower.includes("project") || titleLower.includes("built") || titleLower.includes("design")) {
-      SectionIcon = Layers;
-    } else if (titleLower.includes("cloud") || titleLower.includes("platform") || titleLower.includes("tier") || titleLower.includes("plan")) {
-      SectionIcon = Cloud;
-    } else if (!titleLower.includes("dish") && !titleLower.includes("menu") && !titleLower.includes("food") && !titleLower.includes("cafe") && !titleLower.includes("roastery")) {
-      SectionIcon = Sparkles;
-    }
-
-    const addItem = () => {
-      onUpdate((b) => ({
-        ...b,
-        items: [...b.items, { id: Date.now(), name: `New ${itemLabel}`, desc: "Description", price: "$0" }],
-      }));
-    };
-    const removeItem = (itemId) => {
-      onUpdate((b) => ({ ...b, items: b.items.filter((it) => it.id !== itemId) }));
-    };
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-5">
-          <SectionIcon className="w-5 h-5 text-gray-500" />
-          <div
-            contentEditable
-            suppressContentEditableWarning
-            onBlur={(e) => onUpdate((b) => ({ ...b, title: e.currentTarget.textContent }))}
-            className="outline-none text-2xl font-bold text-black"
-          >
-            {block.title}
-          </div>
-        </div>
-        <div className="space-y-4 max-w-2xl">
-          {block.items.map((item) => (
-            <div key={item.id} className="relative group/item flex items-start justify-between gap-4 pb-3 border-b border-dashed border-gray-200">
-              <div className="flex-1 min-w-0">
-                <div
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateItem(item.id, "name", e.currentTarget.textContent)}
-                  className="outline-none text-black font-semibold"
-                >
-                  {item.name}
-                </div>
-                <div
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateItem(item.id, "desc", e.currentTarget.textContent)}
-                  className="outline-none text-sm text-black/85 mt-0.5"
-                >
-                  {item.desc}
-                </div>
-              </div>
-              <div
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) => updateItem(item.id, "price", e.currentTarget.textContent)}
-                className="outline-none text-black font-bold shrink-0"
-              >
-                {item.price}
-              </div>
-              <button
-                onClick={() => removeItem(item.id)}
-                className="hidden group-hover/item:flex w-6 h-6 rounded hover:bg-red-50 hover:text-red-600 items-center justify-center text-gray-400 shrink-0 transition-colors"
-                title={`Remove ${itemLabel}`}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-          <button
-            onClick={addItem}
-            className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 pt-1 font-semibold"
-          >
-            <Plus className="w-4 h-4" /> Add {itemLabel}
-          </button>
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "hours") {
-    const updateRow = (idx, field, value) => {
-      onUpdate((b) => ({
-        ...b,
-        rows: b.rows.map((r, i) => (i === idx ? { ...r, [field]: value } : r)),
-      }));
-    };
-    const addRow = () => {
-      onUpdate((b) => ({ ...b, rows: [...b.rows, { day: "Day", time: "Hours" }] }));
-    };
-    const removeRow = (idx) => {
-      onUpdate((b) => ({ ...b, rows: b.rows.filter((_, i) => i !== idx) }));
-    };
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-4">
-          <Clock className="w-5 h-5 text-gray-500" />
-          <div className="text-2xl font-bold text-black">Hours</div>
-        </div>
-        <div className="max-w-md divide-y divide-gray-100">
-          {block.rows.map((row, idx) => (
-            <div key={idx} className="group/row flex items-center justify-between py-2.5 gap-4">
-              <div
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) => updateRow(idx, "day", e.currentTarget.textContent)}
-                className="outline-none text-black font-semibold"
-              >
-                {row.day}
-              </div>
-              <div className="flex items-center gap-2">
-                <div
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateRow(idx, "time", e.currentTarget.textContent)}
-                  className="outline-none text-black font-medium text-right"
-                >
-                  {row.time}
-                </div>
-                <button
-                  onClick={() => removeRow(idx)}
-                  className="hidden group-hover/row:flex w-5 h-5 rounded hover:bg-red-50 hover:text-red-600 items-center justify-center text-gray-400 shrink-0 transition-colors"
-                  title="Remove row"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <button onClick={addRow} className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 mt-3 font-semibold">
-          <Plus className="w-4 h-4" /> Add row
-        </button>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "reservation") {
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-5">
-          <CalendarCheck className="w-5 h-5 text-gray-400" />
-          <div className="text-2xl font-light text-gray-900">Reserve a table</div>
-        </div>
-        <ReservationForm />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "form") {
-    return (
-      <div className="relative group">
-        <SiteFormBlock
-          block={block}
-          onUpdate={onUpdate}
-          previewMode={previewMode}
-          siteId={siteId}
-          themeTextColor={themeTextColor}
-          siteBgColor={siteBgColor}
-          heroData={heroData}
-          onMoveUp={toolbarProps.onMoveUp}
-          onMoveDown={toolbarProps.onMoveDown}
-          onDuplicate={toolbarProps.onDuplicate}
-          onDelete={toolbarProps.onDelete}
-          isFirst={toolbarProps.isFirst}
-          isLast={toolbarProps.isLast}
-          onOpenSectionBg={toolbarProps.onOpenSectionBg}
-        />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "gallery") {
-    const images = block.images && block.images.length ? block.images : Array.from({ length: block.count || 3 }, () => null);
-    const setImageAt = (idx, url) => {
-      onUpdate((b) => {
-        const base = b.images && b.images.length ? [...b.images] : Array.from({ length: b.count || 3 }, () => null);
-        base[idx] = url;
-        return { images: base };
-      });
-    };
-    const removeImageAt = (idx) => {
-      onUpdate((b) => {
-        const base = b.images && b.images.length ? [...b.images] : Array.from({ length: b.count || 3 }, () => null);
-        if (base.length <= 1) {
-          base[idx] = null;
-          return { images: base };
-        }
-        const next = base.filter((_, i) => i !== idx);
-        return { images: next };
-      });
-    };
-    const addSlot = () => {
-      onBrowseImage((dataUrl) => {
-        onUpdate((b) => {
-          const base = b.images && b.images.length ? [...b.images] : Array.from({ length: b.count || 3 }, () => null);
-          return { images: [...base, dataUrl] };
-        });
-      });
-    };
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-4">
-          <Images className="w-5 h-5 text-gray-400" />
-          <div className="text-2xl font-light text-gray-900">Gallery</div>
-        </div>
-        <div className="flex gap-3 flex-wrap sm:flex-nowrap">
-          {images.map((url, i) =>
-            url ? (
-              <div key={i} className="relative group/tile flex-1 min-w-[120px] aspect-square rounded-xl overflow-hidden border border-gray-200 shadow-xs">
-                <img src={url} alt="" className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-black/0 group-hover/tile:bg-black/40 flex items-center justify-center gap-2 opacity-0 group-hover/tile:opacity-100 transition-all">
-                  <button
-                    onClick={() => onBrowseImage((dataUrl) => setImageAt(i, dataUrl))}
-                    className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-gray-800 flex items-center justify-center shadow"
-                    title="Replace photo"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => removeImageAt(i)}
-                    className="w-8 h-8 rounded-full bg-white/90 hover:bg-red-50 text-red-600 flex items-center justify-center shadow"
-                    title="Remove photo"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                key={i}
-                onClick={() => onBrowseImage((dataUrl) => setImageAt(i, dataUrl))}
-                className="flex-1 min-w-[120px] aspect-square bg-gray-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-1.5 text-gray-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/20 transition-all"
-              >
-                <ImageIcon className="w-6 h-6" />
-                <span className="text-[11px] font-medium">Browse photo</span>
-              </button>
-            )
-          )}
-        </div>
-        {images.length < 6 && (
-          <button onClick={addSlot} className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 mt-3 font-medium">
-            <Plus className="w-4 h-4" /> Add photo
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  // Text Box Block — with horizontal alignment, fluid moving, and rich typography
-  if (block.type === "text") {
-    const align = block.align || "left";
-    let alignClass = "text-left";
-    if (align === "center") alignClass = "text-center";
-    else if (align === "right") alignClass = "text-right";
-
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div
-          contentEditable
-          suppressContentEditableWarning
-          data-custom-color={block.color ? "true" : undefined}
-          onBlur={(e) => onUpdate(() => ({ content: e.currentTarget.textContent }))}
-          className={`outline-none text-lg rounded-xl px-3 py-2 -mx-3 -my-2 border border-transparent hover:border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 cursor-text transition-all ${alignClass}`}
-          style={{
-            fontSize: block.fontSize || undefined,
-            color: block.color || themeTextColor || "#000000",
-            "--custom-text-color": block.color || themeTextColor || "#000000",
-          }}
-        >
-          {block.content}
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "image") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.src ? (
-          <div
-            style={{ width: block.imageWidth || undefined, maxWidth: "100%" }}
-            className="relative inline-block max-w-md group/img rounded-xl overflow-hidden border border-gray-200"
-          >
-            <img src={block.src} alt="" className="max-w-full h-auto block object-cover" />
-            <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/35 flex items-center justify-center gap-2 opacity-0 group-hover/img:opacity-100 transition-all rounded">
-              <button
-                onClick={() => onBrowseImage((dataUrl) => onUpdate(() => ({ src: dataUrl })))}
-                className="flex items-center gap-1.5 bg-white/95 hover:bg-white px-3 py-1.5 rounded-full text-sm text-gray-800 shadow transition-colors"
-                title="Replace image"
-              >
-                <Pencil className="w-3.5 h-3.5" /> Replace
-              </button>
-              <button
-                onClick={() => onUpdate(() => ({ src: null }))}
-                className="flex items-center gap-1.5 bg-white/95 hover:bg-red-50 px-3 py-1.5 rounded-full text-sm text-red-600 shadow transition-colors"
-                title="Remove image"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => onBrowseImage((dataUrl) => onUpdate(() => ({ src: dataUrl })))}
-            className="aspect-video max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/20 transition-all"
-          >
-            <ImageIcon className="w-8 h-8" />
-            <span className="text-sm font-medium">Click to browse for an image</span>
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "video") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.src ? (
-          <div className="relative inline-block max-w-md group/vid rounded-xl overflow-hidden border border-gray-200 bg-black">
-            <video src={block.src} className="max-w-full h-auto block" controls muted loop playsInline />
-            <div className="absolute inset-0 bg-black/0 group-hover/vid:bg-black/35 flex items-center justify-center gap-2 opacity-0 group-hover/vid:opacity-100 transition-all rounded pointer-events-none">
-              <button
-                onClick={() => onBrowseImage((dataUrl) => onUpdate(() => ({ src: dataUrl })), "video/*")}
-                className="pointer-events-auto flex items-center gap-1.5 bg-white/95 hover:bg-white px-3 py-1.5 rounded-full text-sm text-gray-800 shadow transition-colors"
-                title="Replace video"
-              >
-                <Pencil className="w-3.5 h-3.5" /> Replace
-              </button>
-              <button
-                onClick={() => onUpdate(() => ({ src: null }))}
-                className="pointer-events-auto flex items-center gap-1.5 bg-white/95 hover:bg-red-50 px-3 py-1.5 rounded-full text-sm text-red-600 shadow transition-colors"
-                title="Remove video"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => onBrowseImage((dataUrl) => onUpdate(() => ({ src: dataUrl })), "video/*")}
-            className="aspect-video max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/20 transition-all"
-          >
-            <Video className="w-8 h-8" />
-            <span className="text-sm font-medium">Click to browse for a video</span>
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "embed") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.url ? (
-          <div className="max-w-2xl">
-            <div className="aspect-video w-full rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-xs">
-              <iframe src={toEmbeddable(block.url)} className="w-full h-full" title="Embedded content" />
-            </div>
-            <button
-              onClick={async () => {
-                const url = await requestPrompt("Change embed URL", block.url);
-                if (url && url.trim()) onUpdate(() => ({ url: url.trim() }));
-              }}
-              className="mt-2 flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium"
-            >
-              <Pencil className="w-3.5 h-3.5" /> Change embed
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={async () => {
-              const url = await requestPrompt("Paste a URL to embed (YouTube, Google Maps, etc.)");
-              if (url && url.trim()) onUpdate(() => ({ url: url.trim() }));
-            }}
-            className="max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 flex items-center gap-3 text-gray-500 hover:border-blue-400 hover:text-blue-500 transition-colors"
-          >
-            <Code2 className="w-5 h-5" /> Click to paste an embed URL
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "drive") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.url ? (
-          <a
-            href={block.url}
-            target="_blank"
-            rel="noreferrer"
-            className="max-w-md bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-center gap-3 text-gray-700 hover:border-blue-400 transition-colors shadow-xs"
-          >
-            <Triangle className="w-5 h-5 text-green-600 shrink-0" fill="#34A853" />
-            <span className="truncate font-medium">{block.name || "Drive file"}</span>
-          </a>
-        ) : (
-          <button
-            onClick={async () => {
-              const url = await requestPrompt("Paste a Google Drive file link");
-              if (!url || !url.trim()) return;
-              const name = (await requestPrompt("File name to display", "Drive file")) || "Drive file";
-              onUpdate(() => ({ url: url.trim(), name: name.trim() }));
-            }}
-            className="max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 flex items-center gap-3 text-gray-500 hover:border-blue-400 hover:text-blue-500 transition-colors"
-          >
-            <Triangle className="w-5 h-5 text-green-600" fill="#34A853" /> Click to attach a Drive file
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "layout") {
-    const images = block.images || [];
-    const texts = block.texts || [];
-
-    const setImageAt = (idx, url) => {
-      onUpdate((b) => {
-        const imgs = [...(b.images || [])];
-        imgs[idx] = url;
-        return { images: imgs };
-      });
-    };
-    const removeImageAt = (idx) => {
-      onUpdate((b) => {
-        const imgs = [...(b.images || [])];
-        imgs[idx] = null;
-        return { images: imgs };
-      });
-    };
-    const setTextAt = (idx, field, value) => {
-      onUpdate((b) => {
-        const t = (b.texts || []).map((x) => ({ ...x }));
-        t[idx] = { ...t[idx], [field]: value };
-        return { texts: t };
-      });
-    };
-
-    const ImgSlot = ({ idx, className = "" }) =>
-      images[idx] ? (
-        <div className={`relative group/img overflow-hidden rounded-xl border border-gray-200 shadow-xs ${className}`}>
-          <img src={images[idx]} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/35 flex items-center justify-center gap-2 opacity-0 group-hover/img:opacity-100 transition-all">
-            <button
-              onClick={() => onBrowseImage((dataUrl) => setImageAt(idx, dataUrl))}
-              className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-gray-800 flex items-center justify-center shadow"
-              title="Replace image"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => removeImageAt(idx)}
-              className="w-8 h-8 rounded-full bg-white/90 hover:bg-red-50 text-red-600 flex items-center justify-center shadow"
-              title="Remove image"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => onBrowseImage((dataUrl) => setImageAt(idx, dataUrl))}
-          className={`bg-gray-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-1.5 text-gray-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/20 transition-all ${className}`}
-        >
-          <ImageIcon className="w-6 h-6" />
-          <span className="text-xs font-medium">Click to browse</span>
-        </button>
-      );
-
-    const TextSlot = ({ idx, className = "" }) => (
-      <div className={className}>
-        <div
-          contentEditable
-          suppressContentEditableWarning
-          onBlur={(e) => setTextAt(idx, "heading", e.currentTarget.textContent)}
-          className="outline-none text-xl font-bold text-black rounded-lg px-2 -mx-2 py-0.5 -my-0.5 border border-transparent hover:border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 cursor-text transition-colors"
-        >
-          {texts[idx]?.heading}
-        </div>
-        <div
-          contentEditable
-          suppressContentEditableWarning
-          onBlur={(e) => setTextAt(idx, "body", e.currentTarget.textContent)}
-          className="outline-none text-sm text-black/90 mt-2 rounded-lg px-2 -mx-2 py-0.5 -my-0.5 border border-transparent hover:border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 cursor-text transition-colors leading-relaxed"
-        >
-          {texts[idx]?.body}
-        </div>
-      </div>
-    );
-
-    let content;
-    switch (block.variant) {
-      case "img-left-text-right":
-        content = (
-          <div className="flex gap-8 items-center">
-            <ImgSlot idx={0} className="w-1/2 aspect-[4/3]" />
-            <TextSlot idx={0} className="w-1/2" />
-          </div>
-        );
-        break;
-      case "img-img-row":
-        content = (
-          <div className="flex gap-4">
-            <ImgSlot idx={0} className="w-1/2 aspect-square" />
-            <ImgSlot idx={1} className="w-1/2 aspect-square" />
-          </div>
-        );
-        break;
-      case "img-img-col-left":
-        content = (
-          <div className="flex gap-4">
-            <div className="w-1/2 flex flex-col gap-4">
-              <ImgSlot idx={0} className="aspect-video" />
-              <ImgSlot idx={1} className="aspect-video" />
-            </div>
-            <ImgSlot idx={2} className="w-1/2" />
-          </div>
-        );
-        break;
-      case "img-center":
-        content = (
-          <div className="flex justify-center">
-            <ImgSlot idx={0} className="w-2/3 aspect-video" />
-          </div>
-        );
-        break;
-      case "img-row-3":
-        content = (
-          <div className="flex gap-4">
-            <ImgSlot idx={0} className="flex-1 aspect-square" />
-            <ImgSlot idx={1} className="flex-1 aspect-square" />
-            <ImgSlot idx={2} className="flex-1 aspect-square" />
-          </div>
-        );
-        break;
-      case "img-2col-text":
-        content = (
-          <div className="flex gap-8">
-            <div className="w-1/2 flex flex-col gap-3">
-              <ImgSlot idx={0} className="aspect-video" />
-              <TextSlot idx={0} />
-            </div>
-            <div className="w-1/2 flex flex-col gap-3">
-              <ImgSlot idx={1} className="aspect-video" />
-              <TextSlot idx={1} />
-            </div>
-          </div>
-        );
-        break;
-      default:
-        content = null;
-    }
-
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {content}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "collapsible") {
-    const expanded = block.expanded !== false;
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <button
-          onClick={() => onUpdate((b) => ({ expanded: !(b.expanded !== false) }))}
-          className="w-full flex items-center gap-2 text-left"
-        >
-          <ChevronsUpDown className={`w-4 h-4 text-gray-500 shrink-0 transition-transform ${expanded ? "" : "-rotate-90"}`} />
-          <div
-            contentEditable
-            suppressContentEditableWarning
-            onClick={(e) => e.stopPropagation()}
-            onBlur={(e) => onUpdate(() => ({ title: e.currentTarget.textContent }))}
-            className="outline-none text-lg font-bold text-black rounded px-1 -mx-1 hover:bg-gray-50 focus:ring-2 focus:ring-blue-100 flex-1"
-          >
-            {block.title}
-          </div>
-        </button>
-        {expanded && (
-          <div
-            contentEditable
-            suppressContentEditableWarning
-            onBlur={(e) => onUpdate(() => ({ content: e.currentTarget.textContent }))}
-            className="outline-none text-black text-sm mt-2 pl-6 rounded px-1 -mx-1 py-0.5 -my-0.5 border border-transparent hover:border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 cursor-text transition-colors"
-          >
-            {block.content}
-          </div>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "toc") {
-    const LABELERS = {
-      text: (b) => (b.content || "").slice(0, 40) || "Text",
-      menu: (b) => b.title || "Menu",
-      hours: () => "Hours",
-      reservation: () => "Reservations",
-      gallery: () => "Gallery",
-      image: () => "Photo",
-      embed: () => "Embedded content",
-      drive: (b) => b.name || "Drive file",
-      layout: (b) => (b.texts && b.texts[0] && b.texts[0].heading) || "Section",
-      collapsible: (b) => b.title || "Section",
-      button: (b) => b.label || "Button",
-      social: () => "Follow us",
-      youtube: () => "Video",
-      calendar: (b) => b.name || "Calendar",
-      carousel: () => "Photo carousel",
-    };
-    const entries = (pageBlocks || [])
-      .filter((b) => b.id !== block.id && LABELERS[b.type])
-      .map((b) => ({ id: b.id, label: LABELERS[b.type](b) }));
-
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-3">
-          <List className="w-5 h-5 text-gray-500" />
-          <div className="text-lg font-bold text-black">Table of contents</div>
-        </div>
-        {entries.length === 0 ? (
-          <p className="text-sm text-slate-600">Add more blocks to this page and they'll show up here.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {entries.map((e) => (
-              <li key={e.id}>
-                <button
-                  onClick={() => document.getElementById(`block-${e.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="text-sm text-blue-600 hover:underline text-left font-medium"
-                >
-                  {e.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "carousel") {
-    const images = block.images && block.images.length ? block.images : [null, null, null];
-    const index = Math.min(block.index || 0, images.length - 1);
-    const goTo = (i) => onUpdate(() => ({ index: (i + images.length) % images.length }));
-    const setImageAt = (idx, url) => {
-      onUpdate((b) => {
-        const imgs = [...(b.images && b.images.length ? b.images : [null, null, null])];
-        imgs[idx] = url;
-        return { images: imgs };
-      });
-    };
-    const removeSlide = (idx) => {
-      onUpdate((b) => {
-        const imgs = [...(b.images && b.images.length ? b.images : [null, null, null])];
-        if (imgs.length <= 1) return b;
-        imgs.splice(idx, 1);
-        const newIndex = Math.min(b.index || 0, imgs.length - 1);
-        return { images: imgs, index: newIndex };
-      });
-    };
-    const addSlide = () => onUpdate((b) => ({ images: [...(b.images || images), null] }));
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-2 mb-4">
-          <GalleryHorizontal className="w-5 h-5 text-gray-400" />
-          <div className="text-lg font-medium text-gray-900">Image carousel</div>
-        </div>
-        <div className="relative max-w-xl mx-auto">
-          {images[index] ? (
-            <div className="relative group/img aspect-video rounded-xl overflow-hidden border border-gray-200 shadow-xs">
-              <img src={images[index]} alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/30 flex items-center justify-center gap-2 opacity-0 group-hover/img:opacity-100 transition-all">
-                <button
-                  onClick={() => onBrowseImage((dataUrl) => setImageAt(index, dataUrl))}
-                  className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-gray-800 flex items-center justify-center shadow"
-                  title="Replace slide"
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                {images.length > 1 && (
-                  <button
-                    onClick={() => removeSlide(index)}
-                    className="w-8 h-8 rounded-full bg-white/90 hover:bg-red-50 text-red-600 flex items-center justify-center shadow"
-                    title="Delete slide"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => onBrowseImage((dataUrl) => setImageAt(index, dataUrl))}
-              className="w-full aspect-video bg-gray-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/20 transition-all"
-            >
-              <ImageIcon className="w-8 h-8" />
-              <span className="text-sm font-medium">Click to browse for a photo</span>
-            </button>
-          )}
-          {images.length > 1 && (
-            <>
-              <button
-                onClick={() => goTo(index - 1)}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-gray-700 hover:bg-white"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => goTo(index + 1)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-gray-700 hover:bg-white"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </>
-          )}
-        </div>
-        <div className="flex items-center justify-center gap-1.5 mt-3">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              className={`w-2 h-2 rounded-full transition-all ${i === index ? "bg-gray-800 scale-125" : "bg-gray-300 hover:bg-gray-400"}`}
-            />
-          ))}
-        </div>
-        {images.length < 6 && (
-          <div className="flex justify-center mt-3">
-            <button onClick={addSlide} className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium">
-              <Plus className="w-4 h-4" /> Add slide
-            </button>
-          </div>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "button") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="inline-flex items-center gap-2">
-          <div
-            contentEditable
-            suppressContentEditableWarning
-            onBlur={(e) => onUpdate(() => ({ label: e.currentTarget.textContent }))}
-            className="outline-none inline-block px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium cursor-text shadow-sm"
-          >
-            {block.label}
-          </div>
-          <button
-            onClick={async () => {
-              const url = await requestPrompt("Link this button to", block.url || "https://");
-              if (url && url.trim()) onUpdate(() => ({ url: url.trim() }));
-            }}
-            title={block.url ? `Linked to ${block.url}` : "Set link"}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <Link2 className="w-4 h-4" />
-          </button>
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "divider") {
-    return (
-      <div className="relative group px-10 py-4 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <hr className="border-t border-gray-300" />
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "spacer") {
-    const height = block.height || 56;
-    return (
-      <div className="relative group px-10 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div style={{ height }} className="flex items-center justify-center">
-          <div className="hidden group-hover:flex items-center gap-1.5 bg-gray-100 rounded-full px-1 py-1 shadow-xs">
-            {[24, 56, 120].map((h) => (
-              <button
-                key={h}
-                onClick={() => onUpdate(() => ({ height: h }))}
-                className={`px-2.5 py-1 rounded-full text-xs font-medium ${height === h ? "bg-gray-800 text-white" : "text-gray-500 hover:bg-gray-200"}`}
-              >
-                {h === 24 ? "S" : h === 56 ? "M" : "L"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "social") {
-    const PLATFORM_ICONS = { instagram: Instagram, facebook: Facebook, twitter: Twitter, linkedin: Linkedin };
-    const ALL_PLATFORMS = ["instagram", "facebook", "twitter", "linkedin"];
-    const links = block.links && block.links.length ? block.links : [{ platform: "instagram", url: "" }, { platform: "facebook", url: "" }, { platform: "twitter", url: "" }];
-    const setLink = async (idx) => {
-      const current = links[idx];
-      const url = await requestPrompt(`Link for ${current.platform}`, current.url || "https://");
-      if (url === null) return;
-      onUpdate((b) => {
-        const arr = [...(b.links && b.links.length ? b.links : links)];
-        arr[idx] = { ...arr[idx], url: url.trim() };
-        return { links: arr };
-      });
-    };
-    const removePlatform = (idx) => {
-      onUpdate((b) => {
-        const arr = (b.links && b.links.length ? b.links : links).filter((_, i) => i !== idx);
-        return { links: arr };
-      });
-    };
-    const addPlatform = () => {
-      const used = links.map((l) => l.platform);
-      const next = ALL_PLATFORMS.find((p) => !used.includes(p));
-      if (!next) return;
-      onUpdate((b) => ({ links: [...(b.links && b.links.length ? b.links : links), { platform: next, url: "" }] }));
-    };
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="flex items-center gap-3 flex-wrap">
-          {links.map((l, i) => {
-            const Icon = PLATFORM_ICONS[l.platform] || Users;
-            return (
-              <div key={i} className="relative group/social">
-                <button
-                  onClick={() => setLink(i)}
-                  title={l.url ? l.url : `Set ${l.platform} link`}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center border ${l.url ? "border-gray-300 text-gray-700 bg-white" : "border-dashed border-gray-300 text-gray-300"} hover:border-blue-400 hover:text-blue-500 transition-colors`}
-                >
-                  <Icon className="w-4 h-4" />
-                </button>
-                {links.length > 1 && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); removePlatform(i); }}
-                    className="hidden group-hover/social:flex absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-gray-600 hover:bg-red-500 text-white items-center justify-center shadow"
-                    title="Remove platform"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          {links.length < ALL_PLATFORMS.length && (
-            <button
-              onClick={addPlatform}
-              title="Add another platform"
-              className="w-9 h-9 rounded-full flex items-center justify-center border border-dashed border-gray-300 text-gray-300 hover:border-blue-400 hover:text-blue-500 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "placeholder") {
-    return (
-      <div className="relative group px-10 py-8 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        <div className="w-full aspect-[3/1] rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-300">
-          <Frame className="w-7 h-7" />
-          <span className="text-sm font-medium">Reserved space — swap this for your own content</span>
-        </div>
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "youtube") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.url ? (
-          <div className="max-w-2xl">
-            <div className="aspect-video w-full rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-xs">
-              <iframe src={toEmbeddable(block.url)} className="w-full h-full" title="YouTube video" allowFullScreen />
-            </div>
-            <button
-              onClick={async () => {
-                const url = await requestPrompt("Change YouTube URL", block.url);
-                if (url && url.trim()) onUpdate(() => ({ url: url.trim() }));
-              }}
-              className="mt-2 flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium"
-            >
-              <Pencil className="w-3.5 h-3.5" /> Change video
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={async () => {
-              const url = await requestPrompt("Paste a YouTube video URL");
-              if (url && url.trim()) onUpdate(() => ({ url: url.trim() }));
-            }}
-            className="max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 flex items-center gap-3 text-gray-500 hover:border-red-400 hover:text-red-500 transition-colors"
-          >
-            <Youtube className="w-5 h-5 text-red-500" /> Click to paste a YouTube URL
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  if (block.type === "calendar") {
-    return (
-      <div className="relative group px-10 py-6 border-b border-gray-100 hover:bg-slate-50/40 transition-colors">
-        {block.url ? (
-          <a
-            href={block.url}
-            target="_blank"
-            rel="noreferrer"
-            className="max-w-md bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-center gap-3 text-gray-700 hover:border-blue-400 transition-colors shadow-xs"
-          >
-            <Calendar className="w-5 h-5 text-blue-600 shrink-0" />
-            <span className="truncate font-medium">{block.name || "Calendar"}</span>
-          </a>
-        ) : (
-          <button
-            onClick={async () => {
-              const url = await requestPrompt("Paste a Google Calendar link");
-              if (!url || !url.trim()) return;
-              const name = (await requestPrompt("Calendar name to display", "Restaurant hours calendar")) || "Calendar";
-              onUpdate(() => ({ url: url.trim(), name: name.trim() }));
-            }}
-            className="max-w-md w-full bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 flex items-center gap-3 text-gray-500 hover:border-blue-400 hover:text-blue-500 transition-colors"
-          >
-            <Calendar className="w-5 h-5 text-blue-600" /> Click to attach a calendar
-          </button>
-        )}
-        <BlockToolbar {...toolbarProps} />
-      </div>
-    );
-  }
-
-  return null;
-}
-
-// Read-only rendering of another page's blocks for single-page mode, so
-// About/Services/etc. show up stacked in their section instead of behind a
-// separate nav click. Reuses CanvasBlock in preview mode (no drag/edit
-// controls) — click "this page" in the Pages tab to actually edit it.
-function ReadOnlyPageSection({ page, themeTextColor, siteId, siteBgColor, heroData, anchorId }) {
-  const visibleBlocks = (page.blocks || []).filter(
-    (b) => !((b.type === "sticker" || b.type === "icon") && b.mode === "floating")
-  );
-  if (!visibleBlocks.length) return null;
-  return (
-    <div id={anchorId} className="scroll-mt-20">
-      {visibleBlocks.map((block) => (
-        <div key={block.id} className="relative w-full overflow-hidden">
-          <CanvasBlock
-            block={block}
-            onUpdate={() => {}}
-            pageBlocks={page.blocks}
-            themeTextColor={themeTextColor}
-            previewMode
-            siteId={siteId}
-            siteBgColor={siteBgColor}
-            heroData={heroData}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Purely visual reservation form — inputs work locally, but nothing is
-// sent anywhere. Clicking the button just shows an inline confirmation.
-function ReservationForm() {
-  const [sent, setSent] = useState(false);
-
-  if (sent) {
-    return (
-      <div className="max-w-md bg-green-50 border border-green-200 rounded-xl p-6 text-green-800 text-sm animate-in fade-in duration-150">
-        Thanks! Your table request has been noted — we'll confirm by email.
-        <button onClick={() => setSent(false)} className="block mt-2 text-green-700 underline text-xs font-medium">
-          Make another request
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSent(true);
-      }}
-      className="max-w-md grid grid-cols-2 gap-3"
-    >
-      <input placeholder="Name" className="col-span-2 border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
-      <input type="date" className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 text-gray-600" />
-      <input type="time" className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 text-gray-600" />
-      <select defaultValue="2" className="col-span-2 border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 text-gray-600">
-        {[1, 2, 3, 4, 5, 6, "7+"].map((n) => (
-          <option key={n} value={n}>{n} guest{n === 1 ? "" : "s"}</option>
-        ))}
-      </select>
-      <button type="submit" className="col-span-2 mt-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-xs transition-colors">
-        Request a table
-      </button>
-    </form>
-  );
-}
-
-// Helper to get intelligent site-specific menu titles, item labels, and page names
-export function getSiteSpecificMenuMeta(siteName = "", pageTitle = "", initialTitle = "") {
-  const combined = `${siteName} ${pageTitle} ${initialTitle}`.toLowerCase();
-
-  if (
-    combined.includes("fitness") ||
-    combined.includes("ironcore") ||
-    combined.includes("gym") ||
-    combined.includes("athletic") ||
-    combined.includes("workout") ||
-    combined.includes("training") ||
-    combined.includes("powerlifting")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Signature Training Programs",
-      itemLabel: "program",
-      defaultName: "Elite Performance Program",
-      defaultDesc: "Custom programming, velocity training & recovery tracking",
-      defaultPrice: "$150/mo",
-      pageName: "Programs",
-      icon: "fitness",
-    };
-  }
-
-  if (
-    combined.includes("hospital") ||
-    combined.includes("auracare") ||
-    combined.includes("health") ||
-    combined.includes("medical") ||
-    combined.includes("doctor") ||
-    combined.includes("clinic")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Specialized Clinical Services",
-      itemLabel: "service",
-      defaultName: "Advanced Clinical Consultation",
-      defaultDesc: "Comprehensive specialist diagnostics & treatment plan",
-      defaultPrice: "Book Visit",
-      pageName: "Services",
-      icon: "medical",
-    };
-  }
-
-  if (
-    combined.includes("hotel") ||
-    combined.includes("azure") ||
-    combined.includes("resort") ||
-    combined.includes("villa") ||
-    combined.includes("hospitality") ||
-    combined.includes("suites")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Signature Suites & Experiences",
-      itemLabel: "suite",
-      defaultName: "Oceanfront Horizon Suite",
-      defaultDesc: "Panoramic ocean balcony, private plunge pool & butler service",
-      defaultPrice: "$450/nt",
-      pageName: "Suites",
-      icon: "hotel",
-    };
-  }
-
-  if (
-    combined.includes("saas") ||
-    combined.includes("nexus") ||
-    combined.includes("cloud") ||
-    combined.includes("tech") ||
-    combined.includes("ai") ||
-    combined.includes("software")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Platform Plans & Services",
-      itemLabel: "plan",
-      defaultName: "Enterprise Cloud Pro",
-      defaultDesc: "Unlimited neural compute clusters & 99.999% SLA",
-      defaultPrice: "$99/mo",
-      pageName: "Pricing",
-      icon: "tech",
-    };
-  }
-
-  if (
-    combined.includes("portfolio") ||
-    combined.includes("veloce") ||
-    combined.includes("studio") ||
-    combined.includes("design") ||
-    combined.includes("creative")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Selected Works & Case Studies",
-      itemLabel: "project",
-      defaultName: "Spatial Brand Identity",
-      defaultDesc: "Complete visual language, generative type & spatial signage",
-      defaultPrice: "Case Study",
-      pageName: "Portfolio",
-      icon: "creative",
-    };
-  }
-
-  if (
-    combined.includes("architecture") ||
-    combined.includes("kroma") ||
-    combined.includes("estate") ||
-    combined.includes("architect")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Featured Built Works",
-      itemLabel: "project",
-      defaultName: "Biophilic Timber Residence",
-      defaultDesc: "Passive zero-carbon design with integrated interior gardens",
-      defaultPrice: "Built 2024",
-      pageName: "Works",
-      icon: "architecture",
-    };
-  }
-
-  if (
-    combined.includes("shop") ||
-    combined.includes("store") ||
-    combined.includes("boutique") ||
-    combined.includes("verve") ||
-    combined.includes("retail") ||
-    combined.includes("ecommerce") ||
-    combined.includes("e-commerce")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Best Sellers",
-      itemLabel: "product",
-      defaultName: "Signature Product",
-      defaultDesc: "Thoughtfully made with premium materials",
-      defaultPrice: "$48",
-      pageName: "Shop",
-      icon: "ecommerce",
-    };
-  }
-
-  if (
-    combined.includes("cafe") ||
-    combined.includes("lumina") ||
-    combined.includes("coffee") ||
-    combined.includes("roastery") ||
-    combined.includes("restaurant") ||
-    combined.includes("dining") ||
-    combined.includes("bistro") ||
-    combined.includes("bakes")
-  ) {
-    return {
-      title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Popular Dishes & Specialty Bakes",
-      itemLabel: "dish",
-      defaultName: "Artisan Specialty",
-      defaultDesc: "Freshly prepared with seasonal and organic ingredients",
-      defaultPrice: "$14",
-      pageName: "Menu",
-      icon: "food",
-    };
-  }
-
-  return {
-    title: initialTitle && initialTitle !== "Popular Dishes" ? initialTitle : "Featured Offerings",
-    itemLabel: "item",
-    defaultName: "Featured Offering",
-    defaultDesc: "Handcrafted quality tailored to your requirements",
-    defaultPrice: "Inquire",
-    pageName: "Offerings",
-    icon: "default",
-  };
-}
-
-// Business-aware copy so pages built from a template (hospital, cafe, hotel, etc.)
-// don't inherit mismatched restaurant-style placeholder text.
-function getSiteContentCopy(icon) {
-  const map = {
-    medical: {
-      welcome: "Welcome — compassionate, board-certified care whenever you need it, day or night.",
-      aboutParagraphs: [
-        "Founded to close the gap between advanced clinical science and genuinely human care, our institute brings together specialist physicians, modern diagnostic technology, and a calm, patient-first environment — all under one roof.",
-        "What began as a single outpatient clinic has grown into a full-service medical center trusted by thousands of families across the region. Every department, from emergency medicine to long-term rehabilitation, is built around the same principle: listen first, treat precisely, and never rush a patient out the door.",
-        "Our care teams collaborate across specialties so nothing falls through the cracks — your primary physician, specialists, and support staff all work from the same treatment plan, with you at the center of every decision.",
-      ],
-      reservationsIntro: "Book an appointment below — our care coordinators will confirm your visit by email or phone within one business day.",
-      contactIntro: "Reach our front desk, request medical records, or find directions to any of our campuses — our team is here to help.",
-      hoursTitle: "Department Hours & Emergency",
-      galleryIntro: "A look inside our facilities — modern exam rooms, diagnostic labs, and recovery spaces designed around patient comfort.",
-    },
-    food: {
-      welcome: "Welcome — pull up a chair and see what we're all about.",
-      aboutParagraphs: [
-        "It started with a simple idea: seasonal ingredients, honest technique, and a room that feels like home. Every dish on our menu is built from that same starting point.",
-        "Our kitchen works directly with local farms and roasters to source what's freshest each week, which means the menu changes with the seasons — but the care behind every plate never does.",
-        "Whether you're stopping in for a quick coffee or settling in for a full evening, our team is here to make sure the experience feels unhurried, warm, and genuinely yours.",
-      ],
-      reservationsIntro: "Book a table below — we'll confirm by email.",
-      contactIntro: "Get in touch or stop by — we'd love to see you.",
-      hoursTitle: "Hours",
-      galleryIntro: "A peek inside the dining room, the kitchen, and a few of our favorite plates.",
-    },
-    hotel: {
-      welcome: "Welcome — where every stay is crafted around you.",
-      aboutParagraphs: [
-        "Set against the coastline, our resort was built on a simple belief: true luxury is measured in how well you're taken care of, not just how the room looks.",
-        "From private butler service to a curated wellness program, every detail — the linens, the light, the quiet — is considered. Our team knows the property inside and out, so nothing is ever left to guesswork.",
-        "Whether you're here for a weekend escape or an extended stay, we tailor the experience to you, from arrival to the moment you check out.",
-      ],
-      reservationsIntro: "Reserve your stay below — our concierge team will confirm within 24 hours.",
-      contactIntro: "Reach our concierge desk or find directions to the resort — we're here to help plan your stay.",
-      hoursTitle: "Resort Services & Concierge",
-      galleryIntro: "A glimpse of the property — suites, grounds, and a few of the views our guests love most.",
-    },
-    tech: {
-      welcome: "Welcome — the cloud platform built for teams that ship fast.",
-      aboutParagraphs: [
-        "We started this company because the tools available for deploying and scaling modern applications were either too rigid or too fragile. So we built the platform we wished existed.",
-        "Today, engineering teams around the world run their infrastructure on our platform — from single-service startups to multi-region enterprise deployments — because it scales with them instead of getting in their way.",
-        "We obsess over uptime, developer experience, and transparent pricing, because the best infrastructure is the kind your team barely has to think about.",
-      ],
-      reservationsIntro: "Book a demo below — our team will reach out within one business day to set up a walkthrough.",
-      contactIntro: "Questions about pricing, integrations, or enterprise plans? Reach out — we typically respond within a few hours.",
-      hoursTitle: "Support Hours",
-      galleryIntro: "A look at the platform — dashboards, integrations, and the tools your team will use every day.",
-    },
-    creative: {
-      welcome: "Welcome — creative direction with a point of view.",
-      aboutParagraphs: [
-        "We're a small studio that works on a small number of projects at a time, by design. That focus is what lets us go deep on every brand, space, and story we take on.",
-        "Our process starts with research, not templates — understanding who a brand is before we decide what it looks like. The result is work that feels considered, not decorative.",
-        "We've partnered with founders, cultural institutions, and established brands alike, always with the same goal: making something that still feels right five years from now.",
-      ],
-      reservationsIntro: "Schedule a consultation below — we'll follow up to find a time that works.",
-      contactIntro: "Have a project in mind? Tell us about it — we read every message.",
-      hoursTitle: "Studio Hours",
-      galleryIntro: "Selected visuals from recent projects — a closer look at the work.",
-    },
-    architecture: {
-      welcome: "Welcome — architecture rooted in place and material.",
-      aboutParagraphs: [
-        "Our practice is built around a simple conviction: buildings should respond to their site, their climate, and the people who live in them — not the other way around.",
-        "Every project begins with the land — its light, its materials, its constraints — and grows from there. That's why no two projects in our portfolio look alike, even though they share the same discipline.",
-        "From early feasibility studies through construction oversight, our team stays involved at every stage, so the built result matches the intent of the drawing.",
-      ],
-      reservationsIntro: "Schedule a feasibility consultation below — we'll follow up to confirm a time.",
-      contactIntro: "Reach our atelier to discuss a project or request a portfolio review.",
-      hoursTitle: "Atelier Practice & Consultations",
-      galleryIntro: "A closer look at built works — material, light, and site in practice.",
-    },
-    fitness: {
-      welcome: "Welcome — train with purpose, recover with intention.",
-      aboutParagraphs: [
-        "We built this club for people who take their training seriously, whether that means chasing a new personal record or simply showing up consistently, week after week.",
-        "Every program is built on the same foundation: sound coaching, real data, and a community that pushes you further than you'd go alone. Our coaches hold certifications across strength, conditioning, and recovery science.",
-        "From the training floor to the recovery lab, every part of this space was designed around one outcome — helping you get measurably better.",
-      ],
-      reservationsIntro: "Book a session below — our team will confirm within one business day.",
-      contactIntro: "Questions about membership or programming? Reach out — we're happy to help.",
-      hoursTitle: "Training Hours",
-      galleryIntro: "A look inside the club — training floor, equipment, and members putting in the work.",
-    },
-    ecommerce: {
-      welcome: "Welcome — new arrivals dropping weekly, shipped worldwide.",
-      aboutParagraphs: [
-        "We started this store because we were tired of choosing between quality and price. So we cut out the markup, worked directly with small-batch manufacturers, and passed the savings straight to you.",
-        "Every product goes through the same test before it makes the cut: would we actually use this ourselves, every day, for years? If the answer isn't an easy yes, it doesn't make it into the shop.",
-        "From the materials we source to the packaging we ship in, we're always looking for ways to do it better — kinder to you, kinder to the planet, and built to actually last.",
-      ],
-      reservationsIntro: "Need styling advice or help choosing a size? Book a quick chat below and we'll get back to you shortly.",
-      contactIntro: "Questions about an order, a return, or just want to say hi? Reach out — we typically reply within a few hours.",
-      hoursTitle: "Shipping & Customer Support",
-      galleryIntro: "A closer look at the products — materials, details, and how they're made.",
-    },
-    default: {
-      welcome: "Welcome — we're glad you're here.",
-      aboutParagraphs: [
-        "Tell your story here — how the business started, what problem it set out to solve, and what makes the way you work different.",
-        "Add a paragraph about your mission or values — what your customers can count on every time they work with you.",
-        "Close with what's next: new offerings, upcoming milestones, or an invitation to get in touch.",
-      ],
-      reservationsIntro: "Book below — we'll confirm shortly after you submit.",
-      contactIntro: "Get in touch — we'd love to hear from you.",
-      hoursTitle: "Hours",
-      galleryIntro: "A few photos to give visitors a better feel for what you do.",
-    },
-  };
-  return map[icon] || map.default;
-}
-
-// Template-specific showcase blocks (rich, business-appropriate content) that should
-// be preserved as real page content instead of being dropped in favor of generic text.
-const TEMPLATE_SHOWCASE_TYPES = ["hospital-doctors", "cafe-menu", "hotel-suites", "saas-cloud"];
-
-// Splits a template's flat block list into real, non-empty content for each default page
-// Turns a page name like "Reservations" into a URL-friendly slug like "reservations".
-// If two pages share the same slug (e.g. two pages both named "Menu"), later ones
-// get a "-2", "-3"... suffix so every page still resolves to a unique address.
-function slugifyPageName(name) {
-  return (
-    (name || "page")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-+|-+$)/g, "") || "page"
-  );
-}
-
-function getPageSlug(page, allPages) {
-  const base = slugifyPageName(page.name);
-  const sameBase = allPages.filter((p) => slugifyPageName(p.name) === base);
-  if (sameBase.length <= 1) return base;
-  const position = sameBase.findIndex((p) => p.id === page.id);
-  return position <= 0 ? base : `${base}-${position + 1}`;
-}
-
-// NOTE: This app now keeps every page inside the same running file/tab —
-// navigating between Home/About/Services/etc. just swaps `currentPageId`
-// in React state (see `goToPage` below), the same way the rest of the
-// editor already works. renderStaticPage()/openPageAsSeparateFile() are
-// kept below only in case you want a standalone HTML export later (e.g.
-// for a "Download site" feature); they are no longer used for in-app or
-// in-preview navigation.
-function renderStaticPage(payload, slug) {
-  function esc(str) {
-    return String(str == null ? "" : str).replace(/[&<>"']/g, (c) => (
-      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
-    ));
-  }
-
-  function blockHTML(block) {
-    if (block.type === "text") {
-      const align = block.align || "left";
-      return '<div class="block block-text" style="text-align:' + align + '">' +
-        esc(block.content || "").split("\n").map((line) => "<p>" + esc(line) + "</p>").join("") +
-        "</div>";
-    }
-    if (block.type === "menu") {
-      const items = (block.items || []).map((it) =>
-        '<li class="menu-item"><div class="menu-item-row"><span class="menu-item-name">' +
-        esc(it.name) + "</span>" + (it.price ? '<span class="menu-item-price">' + esc(it.price) + "</span>" : "") +
-        "</div>" + (it.desc ? '<p class="menu-item-desc">' + esc(it.desc) + "</p>" : "") + "</li>"
-      ).join("");
-      return '<div class="block block-menu"><h2>' + esc(block.title || "Menu") + '</h2><ul class="menu-list">' + items + "</ul></div>";
-    }
-    if (block.type === "gallery") {
-      const imgs = (block.images || []).filter(Boolean).map((src) =>
-        '<div class="gallery-item"><img src="' + esc(src) + '" alt="" loading="lazy" /></div>'
-      ).join("");
-      return '<div class="block block-gallery"><div class="gallery-grid">' + (imgs || '<p class="muted">No photos yet.</p>') + "</div></div>";
-    }
-    if (block.type === "hours") {
-      const rows = (block.rows || []).map((r) =>
-        "<tr><td>" + esc(r.day) + "</td><td>" + esc(r.time) + "</td></tr>"
-      ).join("");
-      return '<div class="block block-hours"><h2>Hours</h2><table class="hours-table"><tbody>' + rows + "</tbody></table></div>";
-    }
-    if (block.type === "reservation") {
-      return (
-        '<div class="block block-reservation"><h2>Make a Reservation</h2>' +
-        '<form class="reservation-form" onsubmit="alert(\'Thanks! This is a preview form — connect it to your booking system when you publish for real.\'); return false;">' +
-        '<input type="text" placeholder="Full name" required />' +
-        '<input type="email" placeholder="Email" required />' +
-        '<input type="tel" placeholder="Phone" />' +
-        '<input type="date" />' +
-        '<button type="submit">Request Reservation</button>' +
-        "</form></div>"
-      );
-    }
-    return "";
-  }
-
-  const pages = payload.pages || [];
-  const page = pages.find((p) => p.slug === slug) || pages[0];
-  const homeSlug = pages[0] ? pages[0].slug : slug;
-
-  const navLinks = pages.map((p) =>
-    '<a href="#" class="nav-link' + (p.slug === page.slug ? " active" : "") + '" onclick="__goto(' +
-    JSON.stringify(p.slug) + "); return false;\">" + esc(p.name) + "</a>"
-  ).join("");
-
-  const heroTitle = payload.siteName || page.name;
-  const hero = payload.showHero === false ? "" : (
-    '<section class="hero" style="' +
-    (payload.heroImage ? "background-image:url(" + JSON.stringify(payload.heroImage) + ");" : "background-color:" + esc(payload.heroColor || "#2f3b40") + ";") +
-    '">' +
-    '<div class="hero-overlay"></div>' +
-    '<div class="hero-inner">' +
-    (payload.heroData && payload.heroData.showBadge && payload.heroData.badgeText
-      ? '<span class="hero-badge">' + esc(payload.heroData.badgeText) + "</span>" : "") +
-    "<h1>" + esc(heroTitle) + "</h1>" +
-    (payload.heroData && payload.heroData.showSubtitle && payload.heroData.subtitle
-      ? "<p>" + esc(payload.heroData.subtitle) + "</p>" : "") +
-    "</div></section>"
-  );
-
-  const main = (page.blocks || []).map(blockHTML).join("");
-
-  const embeddedScript =
-    "window.__SITE_PAYLOAD__ = " + JSON.stringify(payload) + ";\n" +
-    renderStaticPage.toString() + "\n" +
-    "function __goto(targetSlug) {\n" +
-    "  var html = renderStaticPage(window.__SITE_PAYLOAD__, targetSlug);\n" +
-    "  var blob = new Blob([html], { type: 'text/html' });\n" +
-    "  var url = URL.createObjectURL(blob);\n" +
-    "  window.location.href = url;\n" +
-    "}\n";
-
-  return (
-    "<!DOCTYPE html><html><head><meta charset=\"utf-8\" />" +
-    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />" +
-    "<title>" + esc(page.name) + (payload.siteName ? " — " + esc(payload.siteName) : "") + "</title>" +
-    "<style>" +
-    "*{box-sizing:border-box;} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:" + esc(payload.themeTextColor || "#1a1a1a") + ";background:" + esc(payload.siteBgColor || "#ffffff") + ";}" +
-    "header{position:sticky;top:0;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;z-index:10;}" +
-    ".brand{font-weight:700;font-size:16px;}" +
-    "nav{display:flex;gap:22px;flex-wrap:wrap;}" +
-    ".nav-link{color:#333;text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;}" +
-    ".nav-link.active{color:#111;border-bottom:2px solid #111;padding-bottom:4px;}" +
-    ".hero{position:relative;background-size:cover;background-position:center;padding:90px 28px;color:#fff;background-repeat:no-repeat;}" +
-    ".hero-overlay{position:absolute;inset:0;background:rgba(0,0,0,.35);}" +
-    ".hero-inner{position:relative;max-width:760px;margin:0 auto;text-align:center;}" +
-    ".hero-inner h1{font-size:38px;margin:8px 0;}" +
-    ".hero-badge{display:inline-block;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:999px;font-size:12px;}" +
-    "main{max-width:760px;margin:0 auto;padding:48px 28px;}" +
-    ".block{margin-bottom:40px;}" +
-    ".block-text p{line-height:1.7;font-size:16px;margin:0 0 12px;}" +
-    ".menu-list{list-style:none;padding:0;margin:16px 0 0;}" +
-    ".menu-item{padding:14px 0;border-bottom:1px solid #eee;}" +
-    ".menu-item-row{display:flex;justify-content:space-between;font-weight:600;}" +
-    ".menu-item-desc{color:#666;font-size:14px;margin:4px 0 0;}" +
-    ".gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}" +
-    ".gallery-item img{width:100%;height:120px;object-fit:cover;border-radius:8px;}" +
-    ".hours-table{width:100%;border-collapse:collapse;margin-top:12px;}" +
-    ".hours-table td{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;}" +
-    ".reservation-form{display:flex;flex-direction:column;gap:10px;max-width:360px;margin-top:14px;}" +
-    ".reservation-form input{padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;}" +
-    ".reservation-form button{padding:10px 12px;border:none;border-radius:8px;background:#111;color:#fff;font-weight:600;cursor:pointer;}" +
-    ".muted{color:#999;font-size:14px;}" +
-    "footer{text-align:center;padding:24px;font-size:12px;color:#999;}" +
-    "footer a{color:#666;}" +
-    "</style></head><body>" +
-    "<header><span class=\"brand\">" + esc(payload.siteName || "Your Site") + "</span><nav>" + navLinks + "</nav></header>" +
-    hero +
-    "<main>" + main + "</main>" +
-    "<footer><a href=\"/\">&larr; Back to editor</a></footer>" +
-    "<script>" + embeddedScript + "<\/script>" +
-    "</body></html>"
-  );
-}
-
-function buildDefaultPages(initialBlocks, siteName = "", pageTitle = "") {
-  let uid = Date.now();
-  const nextId = () => uid++;
-
-  const cloneBlock = (block) => {
-    const cloned = { ...block, id: nextId() };
-    if (cloned.items) cloned.items = cloned.items.map((it) => ({ ...it, id: nextId() }));
-    if (cloned.rows) cloned.rows = cloned.rows.map((r) => ({ ...r }));
-    if (cloned.images) cloned.images = [...cloned.images];
-    return cloned;
-  };
-
-  const byType = (type) => initialBlocks.filter((b) => b.type === type);
-  const textBlocks = byType("text");
-  const menuBlocks = byType("menu");
-  const hoursBlocks = byType("hours");
-  const reservationBlocks = byType("reservation");
-  const galleryBlocks = byType("gallery");
-
-  const siteMenuMeta = getSiteSpecificMenuMeta(siteName, pageTitle, menuBlocks[0]?.title);
-  // Business-aware welcome/about/reservation/contact copy so a hospital, hotel,
-  // studio, etc. template doesn't inherit mismatched restaurant-style placeholder text.
-  const contentCopy = getSiteContentCopy(siteMenuMeta.icon);
-
-  const homeBlocks = [
-    textBlocks.length
-      ? cloneBlock(textBlocks[0])
-      : { id: nextId(), type: "text", content: contentCopy.welcome, align: "left" },
-  ];
-
-  if (menuBlocks.length) {
-    const topItems = menuBlocks[0].items.slice(0, 3).map((it) => ({ ...it, id: nextId() }));
-    homeBlocks.push({
-      id: nextId(),
-      type: "menu",
-      title: menuBlocks[0].title && menuBlocks[0].title !== "Popular Dishes" ? menuBlocks[0].title : siteMenuMeta.title,
-      itemLabel: menuBlocks[0].itemLabel || siteMenuMeta.itemLabel,
-      items: topItems,
-    });
-  }
-
-  if (galleryBlocks.length) {
-    const teaserImages = (galleryBlocks[0].images || []).filter(Boolean).slice(0, 3);
-    if (teaserImages.length) {
-      homeBlocks.push({ id: nextId(), type: "gallery", images: [...teaserImages] });
-    }
-  }
-
-  const aboutBlocks = [
-    ...contentCopy.aboutParagraphs.map((paragraph) => ({
-      id: nextId(),
-      type: "text",
-      content: paragraph,
-      align: "left",
-    })),
-    galleryBlocks.length ? cloneBlock(galleryBlocks[0]) : { id: nextId(), type: "gallery", images: [null, null, null] },
-  ];
-
-  const menuPageBlocks = menuBlocks.length
-    ? menuBlocks.map(cloneBlock)
-    : [
-        {
-          id: nextId(),
-          type: "menu",
-          title: siteMenuMeta.title,
-          itemLabel: siteMenuMeta.itemLabel,
-          items: [{ id: nextId(), name: siteMenuMeta.defaultName, desc: siteMenuMeta.defaultDesc, price: siteMenuMeta.defaultPrice }],
-        },
-      ];
-
-  const reservationsBlocks = [
-    { id: nextId(), type: "text", content: contentCopy.reservationsIntro, align: "left" },
-    reservationBlocks.length ? cloneBlock(reservationBlocks[0]) : { id: nextId(), type: "reservation" },
-  ];
-
-  const contactBlocks = [
-    { id: nextId(), type: "text", content: contentCopy.contactIntro, align: "left" },
-    hoursBlocks.length
-      ? cloneBlock(hoursBlocks[0])
-      : { id: nextId(), type: "hours", rows: [{ day: "Monday – Friday", time: "9:00 AM – 9:00 PM" }] },
-  ];
-
-  // A dedicated Gallery page so the header has another real nav link and every
-  // photo isn't crammed into the Home teaser strip.
-  const galleryImages = (galleryBlocks[0]?.images || []).filter(Boolean);
-  const galleryPageBlocks = [
-    { id: nextId(), type: "text", content: contentCopy.galleryIntro, align: "left" },
-    {
-      id: nextId(),
-      type: "gallery",
-      images: galleryImages.length ? galleryImages : [null, null, null, null, null, null],
-    },
-  ];
-
-  // Each page gets its own `pageTitle` (the Hero headline shown on that
-  // page) so navigating between pages visibly changes the Hero, not just
-  // the blocks underneath it.
-  return [
-    { id: nextId(), name: "Home", pageTitle: pageTitle || "Home", blocks: homeBlocks },
-    { id: nextId(), name: "About", pageTitle: "About", blocks: aboutBlocks },
-    { id: nextId(), name: siteMenuMeta.pageName || "Menu", pageTitle: siteMenuMeta.pageName || "Menu", blocks: menuPageBlocks },
-    { id: nextId(), name: "Gallery", pageTitle: "Gallery", blocks: galleryPageBlocks },
-    { id: nextId(), name: "Reservations", pageTitle: "Reservations", blocks: reservationsBlocks },
-    { id: nextId(), name: "Contact", pageTitle: "Contact", blocks: contactBlocks },
-  ];
-}
-
-export const RANDOM_SITE_BG_COLORS = [
-  "#ffffff", // Clean Pure White
-  "#0f172a", // Deep Midnight Slate
-  "#18181b", // Charcoal Zinc
-  "#042f2e", // Deep Teal Forest
-  "#1e140d", // Dark Roasted Espresso
-  "#0b132b", // Obsidian Navy
-  "#1a102f", // Royal Dark Plum
-  "#0c1a2e", // Deep Oceanic Sapphire
-  "#111827", // Gunmetal Black
-  "#1c1917", // Dark Smoked Stone
-  "#16202c", // Deep Cyber Dusk
-  "#1e293b", // Twilight Slate
-  "#132a22", // Deep Emerald Pine
-  "#26142c", // Midnight Mulberry
-  "#1b1f38", // Deep Indigo Abyss
-  "#1e1b4b", // Midnight Violet
-  "#2e1065", // Deep Purple Nebula
-];
-
-export function getRandomSiteBgColor() {
-  const nonWhite = RANDOM_SITE_BG_COLORS.filter((c) => c !== "#ffffff");
-  return nonWhite[Math.floor(Math.random() * nonWhite.length)];
-}
 
 export default function Editor({
   onBack,
@@ -2403,113 +124,370 @@ export default function Editor({
   initialHeroImage = null,
   initialHeroVideo = null,
   initialBlocks = [],
+  initialPages = null,
+  initialSiteMode = null,
+  initialLogo = undefined,
   initialSiteBgColor = null,
+  initialShowHeader = undefined,
+  initialHeaderData = null,
+  initialShowHero = undefined,
+  initialHeroData = null,
+  initialActiveTemplateId = null,
+  initialThemeFont = null,
+  initialTitleSize = undefined,
+  initialFontWeight = null,
+  initialFontStyle = null,
+  initialBodySize = null,
+  initialTextColor = null,
+  initialHeroPositions = null,
+  initialCartBgColor = "",
+  initialCartTextColor = "",
+  initialToastBgColor = "",
+  initialToastTextColor = "",
+  initialPageTitleAlign = "left",
+  initialPreviewMode = false,
+  onExitPreview = null,
+  // The business type id chosen on the Home page (e.g. "hospital"). Used to
+  // restrict the Theme tab's Website Templates gallery to only the look(s)
+  // matching that business type.
+  initialTemplateId = null,
+  isPublicView = false,
 }) {
+  const isPublicSite = isPublicView || (initialPreviewMode && !onBack);
   const currentSiteIdRef = useRef(siteId || Date.now());
   const sId = currentSiteIdRef.current;
+
+  useEffect(() => {
+    if (!isPublicSite) {
+      hydrateEditorStorageFromServer(sId);
+    }
+    return () => {
+      if (!isPublicSite) flushPendingEditorChanges();
+    };
+  }, [sId, isPublicSite]);
   const [siteName, setSiteName] = useState(initialSiteName === "Untitled site" ? "" : initialSiteName);
   // NOTE: pageTitle itself is NOT declared here — it's per-page (see the
   // "Multi-page navigation" section below, next to `pages`/`currentPageId`).
   // That's what makes each page's Hero headline actually change when you
   // navigate, instead of every page showing the exact same title.
-  const [pageTitleAlign, setPageTitleAlign] = useState("left"); // "left" | "center" | "right"
+  const [pageTitleAlign, setPageTitleAlign] = useState(initialPageTitleAlign || "left"); // "left" | "center" | "right"
+  const isRameshwaramInit =
+    initialTemplateId === "rameshwaram-cafe" ||
+    (initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram"));
+
   const [heroColor, setHeroColor] = useState(initialHeroColor);
   const [heroImage, setHeroImage] = useState(initialHeroImage);
-  const [heroVideo, setHeroVideo] = useState(initialHeroVideo);
+  const [heroVideo, setHeroVideo] = useState(
+    initialHeroVideo ||
+    (isRameshwaramInit
+      ? "https://therameshwaramcafe.org/wp-content/uploads/2026/01/Pudi-Dosa-and-idlee.mp4"
+      : null)
+  );
   const [logo, setLogo] = useState(() => {
+    if (isPublicSite && initialLogo !== undefined) return initialLogo;
     try {
-      return localStorage.getItem(`sites_clone_logo_${sId}`) || null;
+      const saved = editorStorage.getItem(`sites_clone_logo_${sId}`);
+      if (saved) {
+        if (
+          typeof saved === "string" &&
+          (saved.includes("punjab-grill-logo") || saved.includes("saffron-red") || saved.includes("saffron-white"))
+        ) {
+          editorStorage.removeItem(`sites_clone_logo_${sId}`);
+        } else {
+          return saved;
+        }
+      }
     } catch {
-      return null;
+      return initialLogo || null;
     }
+    if (initialLogo) return initialLogo;
+    if (
+      initialTemplateId === "rameshwaram-cafe" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram"))
+    ) {
+      return "https://therameshwaramcafe.org/wp-content/uploads/2025/10/Rameshwaram-Cafe-Logo.svg";
+    }
+    if (
+      initialTemplateId === "saravana-bhavan" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("saravana"))
+    ) {
+      return "/saravana-bhavan-logo.svg";
+    }
+    return null;
   });
 
   const updateLogo = (newLogo) => {
     setLogo(newLogo);
     try {
       if (newLogo) {
-        localStorage.setItem(`sites_clone_logo_${sId}`, newLogo);
+        editorStorage.setItem(`sites_clone_logo_${sId}`, newLogo);
       } else {
-        localStorage.removeItem(`sites_clone_logo_${sId}`);
+        editorStorage.removeItem(`sites_clone_logo_${sId}`);
       }
-    } catch {}
+    } catch { }
   };
 
+  useEffect(() => {
+    if (
+      logo &&
+      typeof logo === "string" &&
+      (logo.includes("punjab-grill-logo") || logo.includes("saffron-red") || logo.includes("saffron-white"))
+    ) {
+      updateLogo(null);
+    }
+  }, [logo]);
+
   const [siteLogoModalOpen, setSiteLogoModalOpen] = useState(false);
+  const [brandingModalOpen, setBrandingModalOpen] = useState(false);
+
+  // Show the Business Information & Branding Setup popup when entering the editor
+  // if branding hasn't been configured/dismissed for this site yet.
+  useEffect(() => {
+    if (isPublicSite || initialPreviewMode || !sId) return;
+    let cancelled = false;
+    const doneKey = `sites_clone_branding_done_${sId}`;
+    try {
+      if (editorStorage.getItem(doneKey) === "1") return;
+    } catch {}
+
+    if (getStoredAccessToken()) {
+      fetchBranding(sId)
+        .then((b) => {
+          if (cancelled) return;
+          if (b?.brandingConfigured) {
+            try { editorStorage.setItem(doneKey, "1"); } catch {}
+          } else {
+            setBrandingModalOpen(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setBrandingModalOpen(true);
+        });
+    } else {
+      setBrandingModalOpen(true);
+    }
+
+    return () => { cancelled = true; };
+  }, [sId, isPublicSite, initialPreviewMode]);
+
+  const [logoCropSrc, setLogoCropSrc] = useState(null);
+  const logoPickRef = useRef(null);
+  const pickLogoFile = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => setLogoCropSrc(ev.target.result);
+    reader.readAsDataURL(file);
+  };
+  const insertMap = () => pushBlock({ id: Date.now(), type: "map" });
+
   const [festivalFilter, setFestivalFilter] = useState("all"); // "all" | "india" | "world"
+
+  const [activeCartSiteId, setActiveCartSiteId] = useState(null);
+  const cartSiteId =
+    activeCartSiteId ||
+    (initialTemplateId === "rameshwaram-cafe" ||
+      (siteName && siteName.toLowerCase().includes("rameshwaram"))
+      ? "rameshwaram-cafe"
+      : initialTemplateId === "saravana-bhavan" ||
+        (siteName && siteName.toLowerCase().includes("saravana"))
+        ? "saravana-bhavan"
+        : initialTemplateId === "punjab-grill" ||
+          (siteName && siteName.toLowerCase().includes("punjab"))
+          ? "punjab-grill"
+          : initialTemplateId === "princess-jewelery" ||
+            (siteName && (siteName.toLowerCase().includes("princess") || siteName.toLowerCase().includes("jewel"))) ||
+            (initialBlocks && initialBlocks.some((b) => b.type && b.type.startsWith("princess-")))
+            ? "princess-jewelery"
+            : String(siteId || sId || "default"));
+
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [isTheobromaBookingOpen, setIsTheobromaBookingOpen] = useState(false);
+  const [cartItemCount, setCartItemCount] = useState(() => {
+    return getCartItems(cartSiteId).reduce((sum, it) => sum + (it.qty || 1), 0);
+  });
+  const [cartNotification, setCartNotification] = useState(null);
+
+  useEffect(() => {
+    const handleOpenCart = (e) => {
+      if (e?.detail?.siteId) {
+        setActiveCartSiteId(e.detail.siteId);
+      }
+      setIsCartDrawerOpen(true);
+    };
+    window.addEventListener("open_site_cart_drawer", handleOpenCart);
+    return () => window.removeEventListener("open_site_cart_drawer", handleOpenCart);
+  }, []);
+
+  useEffect(() => {
+    const updateCount = () => {
+      const items = getCartItems(cartSiteId);
+      setCartItemCount(items.reduce((sum, it) => sum + (it.qty || 1), 0));
+    };
+    updateCount();
+    const unsub = subscribeCart(cartSiteId, (items) => {
+      setCartItemCount(items.reduce((sum, it) => sum + (it.qty || 1), 0));
+    });
+    const handleCartNotif = (e) => {
+      if (e.detail?.message) {
+        setCartNotification(e.detail.message);
+        setTimeout(() => setCartNotification(null), 2500);
+      }
+    };
+    window.addEventListener("site_cart_notification", handleCartNotif);
+    return () => {
+      unsub();
+      window.removeEventListener("site_cart_notification", handleCartNotif);
+    };
+  }, [cartSiteId]);
 
   // Site background colour (defaults to white, supports all hues)
   const [siteBgColor, setSiteBgColor] = useState(() => {
-    try {
-      const saved = localStorage.getItem(`sites_clone_site_bg_${sId}`);
-      if (saved) return saved;
-    } catch {}
-    if (initialSiteBgColor) {
+    const isPunjabInit =
+      initialTemplateId === "punjab-grill" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("punjab"));
+    const isRameshwaramInit =
+      initialTemplateId === "rameshwaram-cafe" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram"));
+    if (isPublicSite && initialSiteBgColor) {
+      if (isPunjabInit && initialSiteBgColor === "#ffffff") return "#0e0e10";
+      if (isRameshwaramInit && initialSiteBgColor === "#ffffff") return "#FAF5EF";
       return initialSiteBgColor;
     }
-    return "#ffffff";
+    try {
+      const saved = editorStorage.getItem(`sites_clone_site_bg_${sId}`);
+      if (saved) {
+        if (isPunjabInit && saved === "#ffffff") return "#0e0e10";
+        if (isRameshwaramInit && saved === "#ffffff") return "#FAF5EF";
+        return saved;
+      }
+    } catch { }
+    if (initialSiteBgColor) {
+      if (isPunjabInit && initialSiteBgColor === "#ffffff") return "#0e0e10";
+      if (isRameshwaramInit && initialSiteBgColor === "#ffffff") return "#FAF5EF";
+      return initialSiteBgColor;
+    }
+    return isPunjabInit ? "#0e0e10" : isRameshwaramInit ? "#FAF5EF" : "#ffffff";
   });
 
   const updateSiteBgColor = (color) => {
     setSiteBgColor(color);
     try {
-      localStorage.setItem(`sites_clone_site_bg_${sId}`, color);
-    } catch {}
+      editorStorage.setItem(`sites_clone_site_bg_${sId}`, color);
+    } catch { }
   };
 
   // Default site footer state with social media embeds (Facebook, Instagram, YouTube)
-  const [footerData, setFooterData] = useState(() => ({
-    copyright: `© ${new Date().getFullYear()} ${initialSiteName || "Site"}. All rights reserved.`,
-    tagline: "Follow us on social media for daily specials and updates.",
-    theme: "light",
-    align: "center",
-    styleVariant: "brand",
-    socialLinks: [
-      { id: "fb", platform: "facebook", label: "Facebook", url: "https://facebook.com", active: true },
-      { id: "ig", platform: "instagram", label: "Instagram", url: "https://instagram.com", active: true },
-      { id: "yt", platform: "youtube", label: "YouTube", url: "https://youtube.com", active: true },
-    ],
-    embeddedVideoUrl: "",
-  }));
+  const [footerData, setFooterData] = useState(() => {
+    const isPunjab =
+      initialTemplateId === "punjab-grill" ||
+      (initialSiteName && (initialSiteName.toLowerCase().includes("punjab grill") || initialSiteName.toLowerCase().includes("indian grill")));
+    const isSaravana =
+      initialTemplateId === "saravana-bhavan" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("saravana"));
+    const isRameshwaram =
+      initialTemplateId === "rameshwaram-cafe" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram"));
+    return {
+      copyright: isRameshwaram
+        ? `© ${new Date().getFullYear()} The Rameshwaram Cafe. All Rights Reserved. A Taste of South Indian Soul.`
+        : isPunjab
+          ? `All rights reserved by Indian Grill Gourmet, a unit of Lite Bite Foods © ${new Date().getFullYear()}`
+          : isSaravana
+            ? `© 1981 - ${new Date().getFullYear()} Saravanaa Bhavan Global. All Rights Reserved. World's Favourite South Indian Veg.`
+            : `© ${new Date().getFullYear()} ${initialSiteName || "Site"}. All rights reserved.`,
+      tagline: isRameshwaram
+        ? "Pure cow ghee, hot podi idlis & aromatic degree filter kaapi · 6:30 AM to 1:00 AM non-stop service."
+        : isPunjab
+          ? "We are driven by uncompromising freshness, gracious royal hospitality, and culinary passion."
+          : isSaravana
+            ? "The World's Favourite South Indian Vegetarian Restaurant · Dedicated to the purity of vegetarian tradition since 1981."
+            : "Follow us on social media for daily specials and updates.",
+      theme: (isPunjab || isSaravana || isRameshwaram) ? "dark" : "light",
+      align: "center",
+      styleVariant: "brand",
+      socialLinks: isRameshwaram
+        ? [
+          { id: "ig", platform: "instagram", label: "Instagram", url: "https://www.instagram.com/therameshwaramcafe/", active: true },
+          { id: "fb", platform: "facebook", label: "Facebook", url: "https://www.facebook.com/therameshwaramcafe/", active: true },
+          { id: "yt", platform: "youtube", label: "YouTube", url: "https://www.youtube.com/@therameshwaramcafe", active: true },
+        ]
+        : isSaravana
+          ? [
+            { id: "fb", platform: "facebook", label: "Facebook", url: "https://www.facebook.com/saravanaabhavan/", active: true },
+            { id: "ig", platform: "instagram", label: "Instagram", url: "https://www.instagram.com/saravanaabhavan/", active: true },
+            { id: "yt", platform: "youtube", label: "YouTube", url: "https://www.youtube.com/@saravanaabhavan", active: true },
+          ]
+          : [
+            { id: "fb", platform: "facebook", label: "Facebook", url: "https://facebook.com/punjabgrill.official", active: true },
+            { id: "ig", platform: "instagram", label: "Instagram", url: "https://instagram.com/punjabgrillofficial", active: true },
+            { id: "yt", platform: "youtube", label: "YouTube", url: "https://youtube.com/punjabgrill", active: true },
+          ],
+      embeddedVideoUrl: "",
+    };
+  });
 
   // Header configuration state (per-site isolation)
   const [headerData, setHeaderData] = useState(() => {
+    const isPunjab =
+      initialTemplateId === "punjab-grill" ||
+      (initialSiteName && (initialSiteName.toLowerCase().includes("punjab grill") || initialSiteName.toLowerCase().includes("indian grill")));
+    const isSaravana =
+      initialTemplateId === "saravana-bhavan" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("saravana"));
+    const isRameshwaram =
+      initialTemplateId === "rameshwaram-cafe" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram"));
+    if (isPublicSite && initialHeaderData && typeof initialHeaderData === "object" && Object.keys(initialHeaderData).length > 0) {
+      return initialHeaderData;
+    }
     try {
-      const saved = localStorage.getItem(`sites_clone_header_data_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_header_data_${sId}`);
       return saved
         ? JSON.parse(saved)
         : {
-            theme: "minimal",
-            layout: "standard",
-            customBgColor: "#ffffff",
-            customTextColor: "#1e293b",
-            showTagline: false,
-            tagline: "Modern Dining & Experiences",
-            showSearch: true,
-            showCta: false,
-            ctaText: "Get in Touch",
-            ctaUrl: "#",
-            ctaStyle: "solid",
-            ctaColor: "#2563eb",
-            ctaTextColor: "#ffffff",
-            isSticky: false,
-          };
+          theme: isRameshwaram ? "amber" : isPunjab ? "amber" : isSaravana ? "emerald" : "minimal",
+          layout: "standard",
+          customBgColor: isRameshwaram ? "#121212" : isPunjab ? "#111111" : isSaravana ? "#0f3813" : "#ffffff",
+          customTextColor: (isRameshwaram || isPunjab || isSaravana) ? "#FAF5EF" : "#1e293b",
+          showTagline: isRameshwaram || isPunjab || isSaravana,
+          tagline: isRameshwaram
+            ? "A taste of south indian soul!"
+            : isPunjab
+              ? "The Grand Regal Taste of Frontier & Punjab"
+              : isSaravana
+                ? "World's Favourite South Indian Veg"
+                : "Modern Dining & Experiences",
+          showSearch: true,
+          showCta: true,
+          ctaText: isRameshwaram ? "Order Online" : isPunjab ? "Reserve Table" : isSaravana ? "Order Online" : "Get in Touch",
+          ctaUrl: "#",
+          ctaStyle: "solid",
+          ctaColor: isRameshwaram ? "#D97200" : isPunjab ? "#d97706" : isSaravana ? "#1e6621" : "#2563eb",
+          ctaTextColor: "#ffffff",
+          isSticky: true,
+        };
     } catch {
       return {
-        theme: "minimal",
+        theme: isRameshwaram ? "amber" : isPunjab ? "amber" : isSaravana ? "emerald" : "minimal",
         layout: "standard",
-        customBgColor: "#ffffff",
-        customTextColor: "#1e293b",
-        showTagline: false,
-        tagline: "Modern Dining & Experiences",
+        customBgColor: isRameshwaram ? "#121212" : isPunjab ? "#111111" : isSaravana ? "#0f3813" : "#ffffff",
+        customTextColor: (isRameshwaram || isPunjab || isSaravana) ? "#FAF5EF" : "#1e293b",
+        showTagline: isRameshwaram || isPunjab || isSaravana,
+        tagline: isRameshwaram
+          ? "A taste of south indian soul!"
+          : isPunjab
+            ? "The Grand Regal Taste of Frontier & Punjab"
+            : isSaravana
+              ? "World's Favourite South Indian Veg"
+              : "Modern Dining & Experiences",
         showSearch: true,
         showCta: true,
-        ctaText: "Get in Touch",
+        ctaText: isRameshwaram ? "Order Online" : isPunjab ? "Reserve Table" : isSaravana ? "Order Online" : "Get in Touch",
         ctaUrl: "#",
         ctaStyle: "solid",
-        ctaColor: "#2563eb",
+        ctaColor: isRameshwaram ? "#D97200" : isPunjab ? "#d97706" : isSaravana ? "#1e6621" : "#2563eb",
         ctaTextColor: "#ffffff",
-        isSticky: false,
+        isSticky: true,
       };
     }
   });
@@ -2518,16 +496,17 @@ export default function Editor({
     setHeaderData((prev) => {
       const next = typeof patchOrUpdater === "function" ? patchOrUpdater(prev) : { ...prev, ...patchOrUpdater };
       try {
-        localStorage.setItem(`sites_clone_header_data_${sId}`, JSON.stringify(next));
-      } catch {}
+        editorStorage.setItem(`sites_clone_header_data_${sId}`, JSON.stringify(next));
+      } catch { }
       return next;
     });
   };
 
   // Header section visibility state (per-site isolation)
   const [showSiteHeader, setShowSiteHeader] = useState(() => {
+    if (isPublicSite && initialShowHeader !== undefined) return Boolean(initialShowHeader);
     try {
-      const saved = localStorage.getItem(`sites_clone_show_header_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_show_header_${sId}`);
       return saved !== null ? saved === "true" : true;
     } catch {
       return true;
@@ -2537,40 +516,43 @@ export default function Editor({
   const updateShowSiteHeader = (val) => {
     setShowSiteHeader(val);
     try {
-      localStorage.setItem(`sites_clone_show_header_${sId}`, val.toString());
-    } catch {}
+      editorStorage.setItem(`sites_clone_show_header_${sId}`, val.toString());
+    } catch { }
   };
 
   // Hero configuration state (per-site isolation)
   const [heroData, setHeroData] = useState(() => {
+    if (isPublicSite && initialHeroData && typeof initialHeroData === "object" && Object.keys(initialHeroData).length > 0) {
+      return initialHeroData;
+    }
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_data_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_data_${sId}`);
       return saved
         ? JSON.parse(saved)
         : {
-            theme: "midnight",
-            layout: "center",
-            height: "medium",
-            showBadge: true,
-            badgeText: "✨ Handcrafted Experiences & Artisan Quality",
-            showSubtitle: true,
-            subtitle: "Discover exceptional dining, curated flavors, and unforgettable moments prepared fresh daily.",
-            showPrimaryBtn: true,
-            primaryBtnText: "Explore Offerings",
-            primaryBtnUrl: "#",
-            showSecondaryBtn: true,
-            secondaryBtnText: "Learn More",
-            secondaryBtnUrl: "#",
-            overlayOpacity: 60,
-            customBgColor: initialHeroColor || "#2f3b40",
-            showSpotlight: true,
-            spotlightTag: "Featured Spotlight",
-            spotlightTitle: initialSiteName || "",
-            spotlightDesc: "Curated culinary elegance, crafted with passion and precision.",
-            spotlightInfo: "Open Everyday",
-            spotlightAction: "Reserve Table →",
-            spotlightActionUrl: "#",
-          };
+          theme: "midnight",
+          layout: "center",
+          height: "medium",
+          showBadge: true,
+          badgeText: "✨ Handcrafted Experiences & Artisan Quality",
+          showSubtitle: true,
+          subtitle: "Discover exceptional dining, curated flavors, and unforgettable moments prepared fresh daily.",
+          showPrimaryBtn: true,
+          primaryBtnText: "Explore Offerings",
+          primaryBtnUrl: "#",
+          showSecondaryBtn: true,
+          secondaryBtnText: "Learn More",
+          secondaryBtnUrl: "#",
+          overlayOpacity: 60,
+          customBgColor: initialHeroColor || "#2f3b40",
+          showSpotlight: true,
+          spotlightTag: "Featured Spotlight",
+          spotlightTitle: initialSiteName || "",
+          spotlightDesc: "Curated culinary elegance, crafted with passion and precision.",
+          spotlightInfo: "Open Everyday",
+          spotlightAction: "Reserve Table →",
+          spotlightActionUrl: "#",
+        };
     } catch {
       return {
         theme: "midnight",
@@ -2603,65 +585,125 @@ export default function Editor({
     setHeroData((prev) => {
       const next = typeof patchOrUpdater === "function" ? patchOrUpdater(prev) : { ...prev, ...patchOrUpdater };
       try {
-        localStorage.setItem(`sites_clone_hero_data_${sId}`, JSON.stringify(next));
-      } catch {}
+        editorStorage.setItem(`sites_clone_hero_data_${sId}`, JSON.stringify(next));
+      } catch { }
       return next;
     });
   };
 
-  // Themes Sidebar SubTab: "all" | "header" | "hero" | "typography"
+  // The Website Templates gallery, restricted to the business type the site
+  // was created as (e.g. only "Medical & Healthcare" when created from the
+  // "hospital" card on Home). Falls back to the full list when the business
+  // type has no dedicated look mapped, so nothing is ever hidden by mistake.
+  const allowedWebsiteTemplateIds = initialTemplateId
+    ? HOME_TEMPLATE_TO_WEBSITE_TEMPLATE_IDS[initialTemplateId]
+    : null;
+  const visibleWebsiteTemplates =
+    allowedWebsiteTemplateIds && allowedWebsiteTemplateIds.length > 0
+      ? WEBSITE_TEMPLATES.filter((t) => allowedWebsiteTemplateIds.includes(t.id))
+      : WEBSITE_TEMPLATES;
+
+  // Themes Sidebar SubTab: "all" | "templates" | "header" | "hero" | "typography"
   const [themesSubTab, setThemesSubTab] = useState("all");
+  // When set to a WEBSITE_TEMPLATES id (e.g. "medical"), the Website Templates
+  // panel drills down to show only that category's photo/colour variants.
+  const [templateCategoryDrill, setTemplateCategoryDrill] = useState(null);
+  const [templateSwitcherOpen, setTemplateSwitcherOpen] = useState(false);
+  const [templateDietaryFilter, setTemplateDietaryFilter] = useState("all");
+  const [templateStyleType, setTemplateStyleType] = useState("all");
+  // Which photo/colour variant (within the drilled-down category) is applied.
+  const [activeTemplateVariantIndex, setActiveTemplateVariantIndex] = useState(0);
+  // Which full-look Website Template (if any) was last applied, for highlighting in the gallery
+  const [activeWebsiteTemplateId, setActiveWebsiteTemplateId] = useState(() => {
+    if (isPublicSite && initialActiveTemplateId) return initialActiveTemplateId;
+    try {
+      return editorStorage.getItem(`sites_clone_active_template_${sId}`) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [imagesLibrarySubTab, setImagesLibrarySubTab] = useState("images"); // "images" | "designs"
+  const [imageSearchQuery, setImageSearchQuery] = useState("");
 
   // Theme Typography & Text Size State (per-site isolation)
   const [themeFont, setThemeFont] = useState(() => {
+    if (isPublicSite && initialThemeFont) return initialThemeFont;
     try {
-      return localStorage.getItem(`sites_clone_theme_font_${sId}`) || "google-sans";
+      return editorStorage.getItem(`sites_clone_theme_font_${sId}`) || "google-sans";
     } catch {
       return "google-sans";
     }
   });
   const [themeTitleSize, setThemeTitleSize] = useState(() => {
+    if (isPublicSite && initialTitleSize !== undefined) return Number(initialTitleSize) || 56;
     try {
-      const saved = localStorage.getItem(`sites_clone_title_size_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_title_size_${sId}`);
       return saved ? parseInt(saved, 10) : 56;
     } catch {
       return 56;
     }
   });
   const [themeFontWeight, setThemeFontWeight] = useState(() => {
+    if (isPublicSite && initialFontWeight) return initialFontWeight;
     try {
-      return localStorage.getItem(`sites_clone_font_weight_${sId}`) || "300";
+      return editorStorage.getItem(`sites_clone_font_weight_${sId}`) || "300";
     } catch {
       return "300";
     }
   });
   const [themeFontStyle, setThemeFontStyle] = useState(() => {
+    if (isPublicSite && initialFontStyle) return initialFontStyle;
     try {
-      return localStorage.getItem(`sites_clone_font_style_${sId}`) || "normal";
+      return editorStorage.getItem(`sites_clone_font_style_${sId}`) || "normal";
     } catch {
       return "normal";
     }
   });
   const [themeBodySize, setThemeBodySize] = useState(() => {
+    if (isPublicSite && initialBodySize) return initialBodySize;
     try {
-      return localStorage.getItem(`sites_clone_body_size_${sId}`) || "text-base";
+      return editorStorage.getItem(`sites_clone_body_size_${sId}`) || "text-base";
     } catch {
       return "text-base";
     }
   });
   const [themeTextColor, setThemeTextColor] = useState(() => {
+    if (isPublicSite && initialTextColor) return initialTextColor;
+    const isPunjabInit =
+      initialTemplateId === "punjab-grill" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("punjab"));
+    const isSaffronInit =
+      initialTemplateId === "saffron" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("saffron"));
+    const isDaryaganjInit =
+      initialTemplateId === "daryaganj" ||
+      (initialSiteName && initialSiteName.toLowerCase().includes("daryaganj"));
     try {
-      return localStorage.getItem(`sites_clone_text_color_${sId}`) || "#000000";
+      const saved = editorStorage.getItem(`sites_clone_text_color_${sId}`);
+      if (saved) {
+        if (isPunjabInit && (saved === "#000000" || saved === "#0f172a" || saved === "#1e293b" || saved === "#111827")) {
+          return "#ffffff";
+        }
+        if (isSaffronInit && (saved === "#ffffff" || saved === "#f8fafc" || saved === "#f1f5f9" || saved === "#fff")) {
+          return "#000000";
+        }
+        if (isDaryaganjInit && (saved === "#ffffff" || saved === "#f8fafc" || saved === "#f1f5f9" || saved === "#ffffff")) {
+          return "#700D21";
+        }
+        return saved;
+      }
+      return isPunjabInit ? "#ffffff" : isDaryaganjInit ? "#700D21" : "#000000";
     } catch {
-      return "#000000";
+      return isPunjabInit ? "#ffffff" : isDaryaganjInit ? "#700D21" : "#000000";
     }
   });
   const [showTextColorPicker, setShowTextColorPicker] = useState(false);
 
   // Hero section visibility (allows deleting / hiding and restoring the hero)
   const [showHero, setShowHero] = useState(() => {
+    if (isPublicSite && initialShowHero !== undefined) return Boolean(initialShowHero);
     try {
-      const saved = localStorage.getItem(`sites_clone_show_hero_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_show_hero_${sId}`);
       return saved !== null ? saved === "true" : true;
     } catch {
       return true;
@@ -2671,15 +713,16 @@ export default function Editor({
   const updateShowHero = (val) => {
     setShowHero(val);
     try {
-      localStorage.setItem(`sites_clone_show_hero_${sId}`, val.toString());
-    } catch {}
+      editorStorage.setItem(`sites_clone_show_hero_${sId}`, val.toString());
+    } catch { }
   };
 
   // Selected element & Draggable position states for each hero element
   const [selectedElementId, setSelectedElementId] = useState(null);
   const [heroTitlePos, setHeroTitlePos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.title) return initialHeroPositions.title;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_title_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_title_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2687,8 +730,9 @@ export default function Editor({
   });
 
   const [heroSubtitlePos, setHeroSubtitlePos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.subtitle) return initialHeroPositions.subtitle;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_subtitle_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_subtitle_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2696,8 +740,9 @@ export default function Editor({
   });
 
   const [heroBadgePos, setHeroBadgePos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.badge) return initialHeroPositions.badge;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_badge_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_badge_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2705,8 +750,9 @@ export default function Editor({
   });
 
   const [heroButtonsPos, setHeroButtonsPos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.buttons) return initialHeroPositions.buttons;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_buttons_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_buttons_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2714,8 +760,9 @@ export default function Editor({
   });
 
   const [heroSiteNamePos, setHeroSiteNamePos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.siteName) return initialHeroPositions.siteName;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_sitename_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_sitename_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2723,8 +770,9 @@ export default function Editor({
   });
 
   const [heroSpotlightPos, setHeroSpotlightPos] = useState(() => {
+    if (isPublicSite && initialHeroPositions?.spotlight) return initialHeroPositions.spotlight;
     try {
-      const saved = localStorage.getItem(`sites_clone_hero_spotlight_pos_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_hero_spotlight_pos_${sId}`);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -2734,7 +782,7 @@ export default function Editor({
   // Custom domain connection scoped per site
   const [customDomain, setCustomDomain] = useState(() => {
     try {
-      return localStorage.getItem(`sites_clone_custom_domain_${sId}`) || "";
+      return editorStorage.getItem(`sites_clone_custom_domain_${sId}`) || "";
     } catch {
       return "";
     }
@@ -2744,19 +792,116 @@ export default function Editor({
   // Free subdomain used to publish the site — required before publishing
   const [subdomain, setSubdomain] = useState(() => {
     try {
-      return localStorage.getItem(`sites_clone_subdomain_${sId}`) || slugify(siteName);
+      return editorStorage.getItem(`sites_clone_subdomain_${sId}`) || slugify(siteName);
     } catch {
       return slugify(siteName);
     }
   });
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [publishSuccessOpen, setPublishSuccessOpen] = useState(false);
+  const [lastPublishedUrl, setLastPublishedUrl] = useState(() => {
+    try {
+      const sub = editorStorage.getItem(`sites_clone_subdomain_${sId}`) || slugify(siteName);
+      const cust = editorStorage.getItem(`sites_clone_custom_domain_${sId}`);
+      const urls = buildPublicUrls(sub, cust || null);
+      return urls.primaryUrl || urls.subdomainUrl || "";
+    } catch {
+      return "";
+    }
+  });
+  const [publishedDirectUrl, setPublishedDirectUrl] = useState(() => {
+    try {
+      const sub = editorStorage.getItem(`sites_clone_subdomain_${sId}`) || slugify(siteName);
+      const cust = editorStorage.getItem(`sites_clone_custom_domain_${sId}`);
+      const urls = buildPublicUrls(sub, cust || null);
+      return urls.directUrl || urls.primaryUrl || "";
+    } catch {
+      return "";
+    }
+  });
+  const [publishedVersion, setPublishedVersion] = useState(() => {
+    try {
+      const v = editorStorage.getItem(`sites_clone_published_version_${sId}`);
+      return v ? parseInt(v, 10) : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [publishedAtDate, setPublishedAtDate] = useState(() => {
+    try {
+      return editorStorage.getItem(`sites_clone_published_at_${sId}`) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [subdomainChecking, setSubdomainChecking] = useState(false);
+  const [subdomainAvailable, setSubdomainAvailable] = useState(true);
+  const [subdomainCheckMsg, setSubdomainCheckMsg] = useState("");
+  const lastWarnedSubdomainRef = useRef("");
+  const [suggestedSubdomain, setSuggestedSubdomain] = useState(null);
+  const [isPublishingInProgress, setIsPublishingInProgress] = useState(false);
   const [publishError, setPublishError] = useState("");
+
+  // Verify subdomain availability against backend MongoDB database in real time
+  useEffect(() => {
+    if (!publishModalOpen) {
+      setSubdomainChecking(false);
+      return;
+    }
+
+    const clean = slugifySubdomain(subdomain || "");
+    if (!clean || clean.length < 3) {
+      setSubdomainAvailable(true);
+      setSubdomainChecking(false);
+      setSubdomainCheckMsg(clean.length > 0 ? "Subdomain must be at least 3 characters" : "");
+      return;
+    }
+
+    let isMounted = true;
+    setSubdomainChecking(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const querySiteId = sId ? `?siteId=${encodeURIComponent(sId)}` : "";
+        const res = await apiGet(`/api/publish/subdomain/${encodeURIComponent(clean)}/available${querySiteId}`);
+        if (!isMounted) return;
+
+        if (res && res.available === false) {
+          setSubdomainAvailable(false);
+          const reason = res.reason || `Subdomain "${clean}" is already taken`;
+          setSubdomainCheckMsg(reason);
+          // Show warning gooey toast notification
+          if (lastWarnedSubdomainRef.current !== clean) {
+            lastWarnedSubdomainRef.current = clean;
+            gooeyToast.warning("Subdomain Already Exists", {
+              description: `"${clean}.sitesapp.io" is already in use by another website. Please choose another name.`,
+              preset: "smooth",
+            });
+          }
+        } else {
+          setSubdomainAvailable(true);
+          setSubdomainCheckMsg("");
+          lastWarnedSubdomainRef.current = "";
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        console.warn("[subdomain check error]", err);
+      } finally {
+        if (isMounted) setSubdomainChecking(false);
+      }
+    }, 350);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [subdomain, publishModalOpen, sId]);
 
   const handleSaveDomain = (domain) => {
     setCustomDomain(domain);
     try {
-      localStorage.setItem(`sites_clone_custom_domain_${sId}`, domain);
-    } catch {}
+      editorStorage.setItem(`sites_clone_custom_domain_${sId}`, domain);
+    } catch { }
     if (domain) {
       showToast(`Domain "${domain}" connected successfully!`);
     } else {
@@ -2772,11 +917,126 @@ export default function Editor({
   // Helper for active font configuration
   const activeFontObj = THEME_FONTS.find((f) => f.id === themeFont) || THEME_FONTS[0];
 
+  // Apply a full "Website Template" preset: header theme, hero theme, font,
+  // weight, sizing, text colour & site background in one shot.
+  const applyWebsiteTemplate = (tpl) => {
+    clearThemeStickers();
+    updateHeaderData({ theme: tpl.headerTheme });
+    updateHeroData({ theme: tpl.heroTheme });
+    updateThemeFont(tpl.font);
+    updateThemeTitleSize(tpl.titleSize);
+    updateThemeFontWeight(tpl.fontWeight);
+    updateThemeBodySize(tpl.bodySize);
+    updateThemeTextColor(tpl.textColor);
+    updateSiteBgColor(tpl.siteBgColor);
+    setActiveWebsiteTemplateId(tpl.id);
+    try {
+      editorStorage.setItem(`sites_clone_active_template_${sId}`, tpl.id);
+    } catch { }
+    // Swap the hero copy & page content for topic-specific content, so only
+    // material related to THIS template is shown.
+    const c = getTypeContent(tpl.id, tpl.typeId) || WEBSITE_TEMPLATE_CONTENT[tpl.id];
+    if (c) {
+      updateHeroData({
+        showBadge: true,
+        badgeText: c.badgeText,
+        showSubtitle: true,
+        subtitle: c.subtitle,
+        showPrimaryBtn: true,
+        primaryBtnText: c.primaryBtnText,
+        showSecondaryBtn: true,
+        secondaryBtnText: c.secondaryBtnText,
+        spotlightTag: c.spotlightTag,
+        spotlightTitle: c.spotlightTitle,
+        spotlightDesc: c.spotlightDesc,
+        spotlightInfo: c.spotlightInfo,
+        spotlightAction: c.spotlightAction,
+      });
+      setPageTitle(c.pageTitle);
+      historyRef.current.push(blocks);
+      redoRef.current = [];
+      const t0 = Date.now();
+      setBlocks((bs) => [
+        // keep floating stickers / icons, replace everything else
+        ...bs.filter((b) => b.type === "sticker" || b.type === "icon"),
+        { id: t0 + 1, type: "text", content: c.welcome, align: "left" },
+        ...(c.menuItems
+          ? [{
+            id: t0 + 2,
+            type: "menu",
+            title: c.menuTitle || "Menu",
+            itemLabel: c.itemLabel,
+            items: c.menuItems.map((mi, i) => ({ id: t0 + 20 + i, ...mi })),
+          }]
+          : c.showcase
+            ? [{ id: t0 + 2, type: c.showcase }]
+            : []),
+        { id: t0 + 3, type: "hours", title: c.hoursTitle, rows: c.hours },
+      ]);
+    }
+    showToast(`"${tpl.name}" template applied`);
+
+    // Put the template's real photography INSIDE the site: hero background +
+    // a photo gallery section. Only photos that actually load are used.
+    (async () => {
+      const heroUrl = (tpl.image || "").replace(/w=640/, "w=1600");
+      const [heroOk, ...galOk] = await Promise.all([
+        heroUrl ? probeImage(heroUrl) : Promise.resolve(false),
+        ...(tpl.gallery || []).map((u) => probeImage(u)),
+      ]);
+      if (heroOk) {
+        setHeroVideo(null);
+        setHeroImage(heroUrl);
+      }
+      const goodGallery = (tpl.gallery || []).filter((_, i) => galOk[i]);
+      if (goodGallery.length) {
+        setBlocks((bs) => [
+          // drop a gallery added by a previously applied template
+          ...bs.filter((b) => !b.templateGallery),
+          { id: Date.now() + 1000, type: "gallery", images: goodGallery, templateGallery: true },
+        ]);
+      }
+      if (heroOk || goodGallery.length) showToast(`"${tpl.name}" photos added to your site`);
+    })();
+  };
+
+  // Small default photos shown in the hero corners. Uses the applied Website
+  // Template's photos, otherwise picks a template by the site's name/topic.
+  const heroCornerPhotos = (() => {
+    const byId = (id) => WEBSITE_TEMPLATES.find((t) => t.id === id);
+    let tpl = activeWebsiteTemplateId ? byId(activeWebsiteTemplateId) : null;
+    if (!tpl && allowedWebsiteTemplateIds && allowedWebsiteTemplateIds.length === 1) {
+      tpl = byId(allowedWebsiteTemplateIds[0]);
+    }
+    if (!tpl) {
+      const text = `${siteName} ${initialSiteName} ${initialPageTitle}`.toLowerCase();
+      const rules = [
+        [/bake|patisserie|pastr|brownie|cake|bread|theobroma|bakingo|zam.?zam|sweets/, "bakery"],
+        [/care|health|medic|hospital|clinic|dental|doctor/, "medical"],
+        [/cafe|café|coffee|restaurant|dine|dining|darbar|kitchen|bistro|food/, "restaurant"],
+        [/gym|fitness|athletic|training|sport/, "fitness"],
+        [/estate|property|architect|realty|homes/, "real-estate"],
+        [/spa|beauty|salon|wellness|resort|hotel/, "beauty-spa"],
+        [/law|legal|attorney/, "law"],
+        [/school|academy|education|college|learn/, "education"],
+        [/charity|nonprofit|foundation|donate/, "nonprofit"],
+        [/boutique|fashion|retail|store|shop|verve/, "fashion"],
+        [/saas|cloud|\bai\b|tech|software|nexus/, "saas"],
+        [/portfolio|studio|creative|design/, "portfolio"],
+      ];
+      const hit = rules.find(([re]) => re.test(text));
+      tpl = byId(hit ? hit[1] : "agency");
+    }
+    const g = (tpl.gallery || []).map((u) => u.replace(/w=900/, "w=320"));
+    if (!g.length) return [];
+    return [g[0], g[1] || g[0], g[2] || g[0], g[0]];
+  })();
+
   const updateThemeFont = (fontId) => {
     setThemeFont(fontId);
     try {
-      localStorage.setItem(`sites_clone_theme_font_${sId}`, fontId);
-    } catch {}
+      editorStorage.setItem(`sites_clone_theme_font_${sId}`, fontId);
+    } catch { }
     const fontObj = THEME_FONTS.find((f) => f.id === fontId);
     showToast(`Font style "${fontObj?.name}" applied`);
   };
@@ -2785,36 +1045,36 @@ export default function Editor({
     const numSize = typeof size === "number" ? size : parseInt(size, 10);
     setThemeTitleSize(numSize);
     try {
-      localStorage.setItem(`sites_clone_title_size_${sId}`, numSize.toString());
-    } catch {}
+      editorStorage.setItem(`sites_clone_title_size_${sId}`, numSize.toString());
+    } catch { }
   };
 
   const updateThemeFontWeight = (weight) => {
     setThemeFontWeight(weight);
     try {
-      localStorage.setItem(`sites_clone_font_weight_${sId}`, weight);
-    } catch {}
+      editorStorage.setItem(`sites_clone_font_weight_${sId}`, weight);
+    } catch { }
   };
 
   const updateThemeFontStyle = (style) => {
     setThemeFontStyle(style);
     try {
-      localStorage.setItem(`sites_clone_font_style_${sId}`, style);
-    } catch {}
+      editorStorage.setItem(`sites_clone_font_style_${sId}`, style);
+    } catch { }
   };
 
   const updateThemeBodySize = (size) => {
     setThemeBodySize(size);
     try {
-      localStorage.setItem(`sites_clone_body_size_${sId}`, size);
-    } catch {}
+      editorStorage.setItem(`sites_clone_body_size_${sId}`, size);
+    } catch { }
   };
 
   const updateThemeTextColor = (color) => {
     setThemeTextColor(color);
     try {
-      localStorage.setItem(`sites_clone_text_color_${sId}`, color);
-    } catch {}
+      editorStorage.setItem(`sites_clone_text_color_${sId}`, color);
+    } catch { }
     updateHeaderData((prev) => ({ ...prev, textColor: color, customTextColor: color }));
     updateHeroData((prev) => ({ ...prev, textColor: color }));
     showToast(`Text color updated to ${color}`);
@@ -2823,75 +1083,75 @@ export default function Editor({
   const updateHeroTitlePos = (pos) => {
     setHeroTitlePos(pos);
     try {
-      localStorage.setItem(`sites_clone_hero_title_pos_${sId}`, JSON.stringify(pos));
-    } catch {}
+      editorStorage.setItem(`sites_clone_hero_title_pos_${sId}`, JSON.stringify(pos));
+    } catch { }
   };
 
   const resetHeroTitlePos = () => {
     setHeroTitlePos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_title_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_title_pos_${sId}`);
+    } catch { }
     showToast("Title position reset to default flow");
   };
 
   const updateHeroSubtitlePos = (pos) => {
     setHeroSubtitlePos(pos);
     try {
-      localStorage.setItem(`sites_clone_hero_subtitle_pos_${sId}`, JSON.stringify(pos));
-    } catch {}
+      editorStorage.setItem(`sites_clone_hero_subtitle_pos_${sId}`, JSON.stringify(pos));
+    } catch { }
   };
 
   const resetHeroSubtitlePos = () => {
     setHeroSubtitlePos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_subtitle_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_subtitle_pos_${sId}`);
+    } catch { }
     showToast("Subtitle position reset to default flow");
   };
 
   const updateHeroBadgePos = (pos) => {
     setHeroBadgePos(pos);
     try {
-      localStorage.setItem(`sites_clone_hero_badge_pos_${sId}`, JSON.stringify(pos));
-    } catch {}
+      editorStorage.setItem(`sites_clone_hero_badge_pos_${sId}`, JSON.stringify(pos));
+    } catch { }
   };
 
   const resetHeroBadgePos = () => {
     setHeroBadgePos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_badge_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_badge_pos_${sId}`);
+    } catch { }
     showToast("Badge position reset to default flow");
   };
 
   const updateHeroButtonsPos = (pos) => {
     setHeroButtonsPos(pos);
     try {
-      localStorage.setItem(`sites_clone_hero_buttons_pos_${sId}`, JSON.stringify(pos));
-    } catch {}
+      editorStorage.setItem(`sites_clone_hero_buttons_pos_${sId}`, JSON.stringify(pos));
+    } catch { }
   };
 
   const resetHeroButtonsPos = () => {
     setHeroButtonsPos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_buttons_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_buttons_pos_${sId}`);
+    } catch { }
     showToast("Buttons position reset to default flow");
   };
 
   const updateHeroSiteNamePos = (pos) => {
     setHeroSiteNamePos(pos);
     try {
-      localStorage.setItem(`sites_clone_hero_sitename_pos_${sId}`, JSON.stringify(pos));
-    } catch {}
+      editorStorage.setItem(`sites_clone_hero_sitename_pos_${sId}`, JSON.stringify(pos));
+    } catch { }
   };
 
   const resetHeroSiteNamePos = () => {
     setHeroSiteNamePos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_sitename_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_sitename_pos_${sId}`);
+    } catch { }
     showToast("Site name position reset to default flow");
   };
 
@@ -2899,52 +1159,64 @@ export default function Editor({
     setHeroSpotlightPos(pos);
     try {
       if (pos) {
-        localStorage.setItem(`sites_clone_hero_spotlight_pos_${sId}`, JSON.stringify(pos));
+        editorStorage.setItem(`sites_clone_hero_spotlight_pos_${sId}`, JSON.stringify(pos));
       } else {
-        localStorage.removeItem(`sites_clone_hero_spotlight_pos_${sId}`);
+        editorStorage.removeItem(`sites_clone_hero_spotlight_pos_${sId}`);
       }
-    } catch {}
+    } catch { }
   };
 
   const resetHeroSpotlightPos = () => {
     setHeroSpotlightPos(null);
     try {
-      localStorage.removeItem(`sites_clone_hero_spotlight_pos_${sId}`);
-    } catch {}
+      editorStorage.removeItem(`sites_clone_hero_spotlight_pos_${sId}`);
+    } catch { }
     showToast("Spotlight card position reset to default flow");
   };
 
   // Multi-page navigation. Pages are persisted to localStorage (same pattern as
   // the rest of the editor's data) so a fresh page/file always has the content.
   const [pages, setPages] = useState(() => {
+    if (isPublicSite && Array.isArray(initialPages) && initialPages.length > 0) return initialPages;
     try {
-      const saved = localStorage.getItem(`sites_clone_pages_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_pages_${sId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
-    } catch {}
-    return buildDefaultPages(initialBlocks, initialSiteName, initialPageTitle);
+      // Check current editor site cache
+      const curr = editorStorage.getItem("sites_clone_current_editor_site");
+      if (curr) {
+        const parsedCurr = JSON.parse(curr);
+        if (parsedCurr && parsedCurr.pages && Array.isArray(parsedCurr.pages) && parsedCurr.pages.length) {
+          return parsedCurr.pages;
+        }
+      }
+    } catch { }
+    return buildDefaultPages(initialBlocks, initialSiteName, initialPageTitle, initialTemplateId);
   });
   useEffect(() => {
+    if (isPublicSite) return;
     try {
-      localStorage.setItem(`sites_clone_pages_${sId}`, JSON.stringify(pages));
-    } catch {}
-  }, [pages, sId]);
+      editorStorage.setItem(`sites_clone_pages_${sId}`, JSON.stringify(pages));
+    } catch { }
+  }, [pages, sId, isPublicSite]);
 
   // Whether this site is locked to a single page or allowed to have many.
-  // null = not decided yet (user will be asked the first time they try to add a page).
+  // Defaults to "multi" when nothing is saved yet — no forced picker dialog;
+  // the choice is always changeable later from the rounded toggle in the Pages tab.
   const [siteMode, setSiteMode] = useState(() => {
+    if (isPublicSite && (initialSiteMode === "single" || initialSiteMode === "multi")) return initialSiteMode;
     try {
-      const saved = localStorage.getItem(`sites_clone_mode_${sId}`);
+      const saved = editorStorage.getItem(`sites_clone_mode_${sId}`);
       if (saved === "single" || saved === "multi") return saved;
-    } catch {}
-    return pages.length > 1 ? "multi" : null;
+    } catch { }
+    return "multi"; // no saved choice yet — default straight into multi-page editing
   });
   useEffect(() => {
     try {
-      if (siteMode) localStorage.setItem(`sites_clone_mode_${sId}`, siteMode);
-    } catch {}
+      if (siteMode) editorStorage.setItem(`sites_clone_mode_${sId}`, siteMode);
+    } catch { }
   }, [siteMode, sId]);
 
   const [currentPageId, setCurrentPageId] = useState(() => {
@@ -2954,7 +1226,7 @@ export default function Editor({
         const matched = pages.find((p) => getPageSlug(p, pages) === hash);
         if (matched) return matched.id;
       }
-    } catch {}
+    } catch { }
     return pages[0].id;
   });
   const currentPageIndex = Math.max(0, pages.findIndex((p) => p.id === currentPageId));
@@ -2969,6 +1241,200 @@ export default function Editor({
   const pagesBeforeCurrent = isSinglePageSite ? pages.slice(0, currentPageIndex) : [];
   const pagesAfterCurrent = isSinglePageSite ? pages.slice(currentPageIndex + 1) : [];
   const pageSectionAnchorId = (page) => `page-section-${getPageSlug(page, pages)}`;
+
+  const isTheobroma =
+    initialTemplateId === "theobroma" ||
+    Boolean(siteName && siteName.toLowerCase().includes("theobroma")) ||
+    blocks.some((b) => b.type && b.type.startsWith("theobroma-"));
+
+  const isDaryaganj =
+    initialTemplateId === "daryaganj" ||
+    activeWebsiteTemplateId === "daryaganj" ||
+    Boolean(siteName && siteName.toLowerCase().includes("daryaganj")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("daryaganj")) ||
+    blocks.some((b) => b.type && b.type.startsWith("daryaganj-"));
+
+  const isPunjab =
+    initialTemplateId === "punjab-grill" ||
+    activeWebsiteTemplateId === "punjab-grill" ||
+    Boolean(siteName && (siteName.toLowerCase().includes("punjab") || siteName.toLowerCase().includes("indian grill"))) ||
+    Boolean(initialSiteName && (initialSiteName.toLowerCase().includes("punjab") || initialSiteName.toLowerCase().includes("indian grill"))) ||
+    blocks.some((b) => b.type && b.type.startsWith("punjab-grill-"));
+
+  const isRameshwaram =
+    initialTemplateId === "rameshwaram-cafe" ||
+    activeWebsiteTemplateId === "rameshwaram-cafe" ||
+    Boolean(siteName && siteName.toLowerCase().includes("rameshwaram")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("rameshwaram")) ||
+    blocks.some((b) => b.type && b.type.startsWith("rameshwaram-"));
+
+  const isSaffron =
+    initialTemplateId === "saffron" ||
+    activeWebsiteTemplateId === "saffron" ||
+    Boolean(siteName && siteName.toLowerCase().includes("saffron")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("saffron")) ||
+    blocks.some((b) => b.type && b.type.startsWith("saffron-"));
+
+  const isGeetham =
+    initialTemplateId === "geetham-veg" ||
+    activeWebsiteTemplateId === "geetham-veg" ||
+    Boolean(siteName && siteName.toLowerCase().includes("geetham")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("geetham")) ||
+    blocks.some((b) => b.type && b.type.startsWith("geetham-"));
+
+  const isSwagath =
+    initialTemplateId === "swagath" ||
+    activeWebsiteTemplateId === "swagath" ||
+    Boolean(siteName && siteName.toLowerCase().includes("swagath")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("swagath")) ||
+    blocks.some((b) => b.type && b.type.startsWith("swagath-"));
+
+  const isPrincess =
+    initialTemplateId === "princess-jewelery" ||
+    activeWebsiteTemplateId === "princess-jewelery" ||
+    Boolean(siteName && siteName.toLowerCase().includes("princess")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("princess")) ||
+    blocks.some((b) => b.type && b.type.startsWith("princess-"));
+
+  usePrincessTheme(headerData, isPrincess);
+
+
+  const isCakeStudio =
+    initialTemplateId === "cake-studio" ||
+    blocks.some((b) => b.type && b.type.startsWith("cakestudio-"));
+
+  const isSweetsShop =
+    initialTemplateId === "sweets-shop" ||
+    blocks.some((b) => b.type && b.type.startsWith("sweets-"));
+
+  const isElectro =
+    initialTemplateId === "electro-store" ||
+    initialTemplateId === "electronics" ||
+    blocks.some((b) => b.type && b.type.startsWith("electro-"));
+
+  const isMart =
+    initialTemplateId === "mart-electronics" ||
+    blocks.some((b) => b.type && b.type.startsWith("mart-"));
+
+  const isEcommerceSite = Boolean(
+    isElectro || isMart || initialTemplateId === "ecommerce"
+  );
+  const [bulkProductsModalOpen, setBulkProductsModalOpen] = useState(false);
+  const [bulkPricingModalOpen, setBulkPricingModalOpen] = useState(false);
+  const bulkPromptedSiteRef = useRef(null);
+
+  useEffect(() => {
+    if (isPublicSite || initialPreviewMode || !isEcommerceSite) return;
+    if (bulkPromptedSiteRef.current === sId) return;
+    bulkPromptedSiteRef.current = sId;
+    setBulkProductsModalOpen(true);
+  }, [isPublicSite, initialPreviewMode, isEcommerceSite, sId]);
+
+  useEffect(() => {
+    if (isPublicSite) return undefined;
+    const handleOpenBulk = () => setBulkProductsModalOpen(true);
+    window.addEventListener("mq:open-bulk-products", handleOpenBulk);
+    return () => window.removeEventListener("mq:open-bulk-products", handleOpenBulk);
+  }, [isPublicSite]);
+
+  const isGym =
+    initialTemplateId === "gym-club" ||
+    initialTemplateId === "fitness" ||
+    blocks.some((b) => b.type && b.type.startsWith("gym-"));
+
+  const isFinder =
+    initialTemplateId === "gym-finder" ||
+    blocks.some((b) => b.type && b.type.startsWith("finder-"));
+
+  const isZamZam =
+    initialTemplateId === "zam-zam-sweets" ||
+    blocks.some((b) => b.type && b.type.startsWith("zamzam-"));
+
+  const isBigCup =
+    initialTemplateId === "big-cup-cafe" ||
+    blocks.some((b) => b.type && b.type.startsWith("bigcup-"));
+
+  const isOpenhouse =
+    initialTemplateId === "open-house-cafe" ||
+    blocks.some((b) => b.type && b.type.startsWith("openhouse-"));
+
+  const isBayleaf =
+    initialTemplateId === "bay-leaf-cafe" ||
+    blocks.some((b) => b.type && b.type.startsWith("bayleaf-"));
+
+  const isGrand =
+    initialTemplateId === "grand-hotel" ||
+    initialTemplateId === "hotel" ||
+    blocks.some((b) => b.type && b.type.startsWith("grand-"));
+
+  const isCare =
+    initialTemplateId === "carespring-hospital" ||
+    initialTemplateId === "hospital" ||
+    blocks.some((b) => b.type && b.type.startsWith("care-"));
+
+  const isDental =
+    initialTemplateId === "brightsmile-dental" ||
+    blocks.some((b) => b.type && (b.type.startsWith("dn-") || b.type.startsWith("dental-")));
+
+  const isAtelier =
+    initialTemplateId === "alinea" ||
+    initialTemplateId === "atelier-dining" ||
+    blocks.some((b) => b.type && b.type.startsWith("atelier-"));
+
+  const isTaj =
+    initialTemplateId === "taj-dining" ||
+    activeWebsiteTemplateId === "taj-dining" ||
+    Boolean(siteName && siteName.toLowerCase().includes("taj")) ||
+    Boolean(initialSiteName && initialSiteName.toLowerCase().includes("taj")) ||
+    blocks.some((b) => b.type && b.type.startsWith("taj-"));
+
+  const isRestaurantOrBakery =
+    isAtelier ||
+    isDental ||
+    isCare ||
+    isGrand ||
+    isBayleaf ||
+    isOpenhouse ||
+    isBigCup ||
+    isZamZam ||
+    isFinder ||
+    isGym ||
+    isMart ||
+    isElectro ||
+    isSweetsShop ||
+    isCakeStudio ||
+    isTheobroma ||
+    isDaryaganj ||
+    isSaffron ||
+    isGeetham ||
+    isSwagath ||
+    isPrincess ||
+    isTaj ||
+    initialTemplateId === "taj-dining" ||
+    initialTemplateId === "princess-jewelery" ||
+    initialTemplateId === "swagath" ||
+    initialTemplateId === "geetham-veg" ||
+    initialTemplateId === "saffron" ||
+    initialTemplateId === "daryaganj" ||
+    initialTemplateId === "rameshwaram-cafe" ||
+    initialTemplateId === "saravana-bhavan" ||
+    initialTemplateId === "punjab-grill" ||
+    initialTemplateId === "restaurant" ||
+    initialTemplateId === "bakery" ||
+    initialTemplateId === "cafe" ||
+    (siteName && (
+      siteName.toLowerCase().includes("rameshwaram") ||
+      siteName.toLowerCase().includes("saravana") ||
+      siteName.toLowerCase().includes("restaurant") ||
+      siteName.toLowerCase().includes("baker") ||
+      siteName.toLowerCase().includes("bakery") ||
+      siteName.toLowerCase().includes("cafe") ||
+      siteName.toLowerCase().includes("grill") ||
+      siteName.toLowerCase().includes("diner") ||
+      siteName.toLowerCase().includes("bistro")
+    )) ||
+    Boolean(headerData?.showCart) ||
+    blocks.some((b) => b.type === "rameshwaram-menu" || b.type === "saravana-bhavan-menu" || b.type === "punjab-grill-menu" || b.type === "cafe-menu" || b.type === "menu" || b.type === "cart");
 
   // The Hero headline is PER PAGE (not a single shared value) — this is what
   // makes navigating to About/Services/etc. actually look and feel like a
@@ -3034,7 +1500,7 @@ export default function Editor({
       try {
         const el = document.getElementById(pageSectionAnchorId(page));
         el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch {}
+      } catch { }
       return;
     }
     setCurrentPageId(pageId);
@@ -3042,7 +1508,7 @@ export default function Editor({
       const slug = getPageSlug(page, pages);
       const newUrl = `${window.location.pathname}${window.location.search}#${slug}`;
       window.history.pushState({ pageId }, "", newUrl);
-    } catch {}
+    } catch { }
   };
 
   // Support the browser's Back/Forward buttons so they move between pages
@@ -3054,7 +1520,7 @@ export default function Editor({
         const matched = pages.find((p) => getPageSlug(p, pages) === hash);
         if (matched) setCurrentPageId(matched.id);
         else if (!hash) setCurrentPageId(pages[0].id);
-      } catch {}
+      } catch { }
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -3065,8 +1531,24 @@ export default function Editor({
   // see it — still the same file, same tab, same component.
   const enterPreview = () => {
     setPreviewMode(true);
+    gooeyToast.success('Changes saved', {
+      description: 'Your changes have been saved and synced successfully.',
+      preset: 'smooth',
+      showProgress: true,
+      timing: {
+        displayDuration: 6500,
+      },
+    });
   };
   const exitPreview = () => {
+    // If this editor was opened purely to preview a template (see Home.jsx's
+    // openTemplate startInPreview flow), exiting preview should take the
+    // person back to the Home page instead of dropping them into the normal
+    // edit canvas, since editing was never the intent.
+    if (onExitPreview) {
+      onExitPreview();
+      return;
+    }
     setPreviewMode(false);
   };
 
@@ -3261,7 +1743,7 @@ export default function Editor({
       const slug = slugifyPageName(name.trim());
       const newUrl = `${window.location.pathname}${window.location.search}#${slug}`;
       window.history.pushState({ pageId: id }, "", newUrl);
-    } catch {}
+    } catch { }
     showToast(`Page "${name.trim()}" created`);
   };
 
@@ -3297,10 +1779,6 @@ export default function Editor({
   };
 
   const removePage = (id) => {
-    if (siteMode === "single") {
-      showToast("This site is set to a single page — switch to \"Multiple pages\" to delete sections.");
-      return;
-    }
     if (pages.length <= 1) {
       showToast("Cannot delete the only page");
       return;
@@ -3326,6 +1804,12 @@ export default function Editor({
       fileInputRef.current.accept = accept;
       fileInputRef.current.value = "";
       fileInputRef.current.click();
+    } else {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = accept;
+      input.onchange = (e) => handleFileChange(e);
+      input.click();
     }
   };
 
@@ -3337,22 +1821,74 @@ export default function Editor({
     if (file.type.startsWith("video/") && file.size > MAX_VIDEO_SIZE_MB * 1024 * 1024) {
       showToast(`Video is too large (max ${MAX_VIDEO_SIZE_MB}MB). Please choose a shorter/smaller clip.`);
       fileCallbackRef.current = null;
+      e.target.value = "";
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (fileCallbackRef.current) fileCallbackRef.current(reader.result);
+      if (fileCallbackRef.current) fileCallbackRef.current(reader.result, file);
       fileCallbackRef.current = null;
     };
     reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleDirectMediaUpload = (e, forcedType = null) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const isVideo = forcedType === "video" || (!forcedType && file.type.startsWith("video/"));
+
+    if (isVideo && file.size > MAX_VIDEO_SIZE_MB * 1024 * 1024) {
+      showToast(`Video is too large (max ${MAX_VIDEO_SIZE_MB}MB). Please choose a shorter/smaller clip.`);
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      const newBlockId = Date.now();
+      if (isVideo) {
+        pushBlock({ id: newBlockId, type: "video", src: dataUrl, name: file.name || "Video" });
+        showToast("Video uploaded & added to page");
+      } else {
+        pushBlock({ id: newBlockId, type: "image", src: dataUrl, name: file.name || "Image" });
+        showToast("Image uploaded & added to page");
+      }
+      setTimeout(() => {
+        const el = document.getElementById(`block-${newBlockId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (siteContentScrollRef.current) {
+          siteContentScrollRef.current.scrollTo({
+            top: siteContentScrollRef.current.scrollHeight,
+            behavior: "smooth",
+          });
+        }
+      }, 150);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   const [tab, setTab] = useState("insert");
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
+  const [showUploadTypePicker, setShowUploadTypePicker] = useState(false);
   const [blocksOpen, setBlocksOpen] = useState(true);
-  const [previewMode, setPreviewMode] = useState(false);
+  const [previewMode, setPreviewMode] = useState(initialPreviewMode);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const [deviceMode, setDeviceMode] = useState("desktop"); // "desktop" | "tablet" | "mobile"
+
+  const [canvasReloadKey, setCanvasReloadKey] = useState(0);
+
+  const handleReloadPreview = () => {
+    if (siteCanvasRef.current) {
+      siteCanvasRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    setCanvasReloadKey((k) => k + 1);
+    toast.info("Viewport reloaded");
+  };
   const [modal, setModal] = useState(null); // null | "share" | "settings" | "history"
 
   // In-app replacement for window.prompt(): resolves the promise handed out
@@ -3370,16 +1906,36 @@ export default function Editor({
     setPromptState(null);
   };
   const [toast, setToast] = useState(null); // { message: string, onUndo?: () => void } | null
-  const [published, setPublished] = useState(false);
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
+  const editorHasLoadedRef = useRef(false);
+  const [published, setPublished] = useState(() => {
+    try {
+      if (editorStorage.getItem(`sites_clone_published_${sId}`) === "true") return true;
+      const saved = editorStorage.getItem("sites_clone_recent_sites");
+      if (saved) {
+        const list = JSON.parse(saved);
+        const match = Array.isArray(list) && list.find((s) => s.id === sId);
+        if (match && (match.isPublished || match.status === "Published")) return true;
+      }
+    } catch { }
+    return false;
+  });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState("signup");
+
+  useEffect(() => {
+    return subscribeAdminAuth((user) => {
+      setCurrentUser(user || GUEST_USER);
+    });
+  }, []);
   const [collaborators, setCollaborators] = useState([]); // [{ email, role: "Editor" | "Viewer" }]
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("Editor");
   const [visibility, setVisibility] = useState("Restricted");
   const [linkAccessRole, setLinkAccessRole] = useState("Viewer");
-  const [moreOpen, setMoreOpen] = useState(false);
-const [appsOpen, setAppsOpen] = useState(false);
-const [iconsModalOpen, setIconsModalOpen] = useState(false);
+  const [iconsModalOpen, setIconsModalOpen] = useState(false);
   const [selectedStickerCat, setSelectedStickerCat] = useState("stickers");
   const [modalSearchQuery, setModalSearchQuery] = useState("");
   const [modalActiveItem, setModalActiveItem] = useState(() => STICKERS_AND_ICONS_DATA[0]);
@@ -3390,6 +1946,96 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
     window.clearTimeout(_editorToastTimer);
     _editorToastTimer = window.setTimeout(() => setToast(null), 3500);
   }, []);  // stable — only created once
+
+  // Cart & Drawer Color Customization State (per-site isolation)
+  const [cartBgColor, setCartBgColor] = useState(() => {
+    if (initialCartBgColor) return initialCartBgColor;
+    try {
+      const saved = editorStorage.getItem(`sites_clone_cart_bg_${sId}`);
+      if (saved) return saved;
+      const curr = editorStorage.getItem("sites_clone_current_editor_site");
+      if (curr) {
+        const parsed = JSON.parse(curr);
+        if (parsed?.cartBg || parsed?.cartBgColor) return parsed.cartBg || parsed.cartBgColor;
+      }
+    } catch { }
+    return "";
+  });
+
+  useEffect(() => {
+    if (initialCartBgColor) setCartBgColor(initialCartBgColor);
+  }, [initialCartBgColor]);
+
+  const updateCartBgColor = (color) => {
+    setCartBgColor(color);
+    try {
+      if (color) editorStorage.setItem(`sites_clone_cart_bg_${sId}`, color);
+      else editorStorage.removeItem(`sites_clone_cart_bg_${sId}`);
+    } catch { }
+    showToast(color ? `Cart background set to ${color}` : "Cart background reset to default");
+  };
+
+  const [cartTextColor, setCartTextColor] = useState(() => {
+    if (initialCartTextColor) return initialCartTextColor;
+    try {
+      const saved = editorStorage.getItem(`sites_clone_cart_text_${sId}`);
+      if (saved) return saved;
+      const curr = editorStorage.getItem("sites_clone_current_editor_site");
+      if (curr) {
+        const parsed = JSON.parse(curr);
+        if (parsed?.cartText || parsed?.cartTextColor) return parsed.cartText || parsed.cartTextColor;
+      }
+    } catch { }
+    return "";
+  });
+
+  useEffect(() => {
+    if (initialCartTextColor) setCartTextColor(initialCartTextColor);
+  }, [initialCartTextColor]);
+
+  const updateCartTextColor = (color) => {
+    setCartTextColor(color);
+    try {
+      if (color) editorStorage.setItem(`sites_clone_cart_text_${sId}`, color);
+      else editorStorage.removeItem(`sites_clone_cart_text_${sId}`);
+    } catch { }
+    showToast(color ? `Cart text color set to ${color}` : "Cart text color reset to default");
+  };
+
+  // Toast Notification Color Customization State (per-site isolation)
+  const [toastBgColor, setToastBgColor] = useState(() => {
+    if (initialToastBgColor) return initialToastBgColor;
+    try {
+      return editorStorage.getItem(`sites_clone_toast_bg_${sId}`) || "#0f172a";
+    } catch {
+      return "#0f172a";
+    }
+  });
+
+  const updateToastBgColor = (color) => {
+    setToastBgColor(color);
+    try {
+      editorStorage.setItem(`sites_clone_toast_bg_${sId}`, color);
+    } catch { }
+    showToast(`Toast background set to ${color}`);
+  };
+
+  const [toastTextColor, setToastTextColor] = useState(() => {
+    if (initialToastTextColor) return initialToastTextColor;
+    try {
+      return editorStorage.getItem(`sites_clone_toast_text_${sId}`) || "#ffffff";
+    } catch {
+      return "#ffffff";
+    }
+  });
+
+  const updateToastTextColor = (color) => {
+    setToastTextColor(color);
+    try {
+      editorStorage.setItem(`sites_clone_toast_text_${sId}`, color);
+    } catch { }
+    showToast(`Toast text color set to ${color}`);
+  };
 
   const pushBlock = (block) => {
     historyRef.current.push(blocks);
@@ -3416,7 +2062,13 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
   };
 
   const updateBlock = (id, updater) => {
-    setBlocks((b) => b.map((blk) => (blk.id === id ? { ...blk, ...updater(blk) } : blk)));
+    setBlocks((b) =>
+      b.map((blk) => {
+        if (blk.id !== id) return blk;
+        const patch = typeof updater === "function" ? updater(blk) : updater;
+        return { ...blk, ...patch };
+      })
+    );
   };
 
   // Drag-and-drop reordering with visual drop indicators.
@@ -3565,13 +2217,31 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
 
   const insertText = () => pushBlock({ id: Date.now(), type: "text", content: "New text block — click to edit", align: "left" });
   const insertImage = () => {
-    openFileBrowser((dataUrl) => {
-      pushBlock({ id: Date.now(), type: "image", src: dataUrl });
-    });
+    openFileBrowser((dataUrl, file) => {
+      const newBlockId = Date.now();
+      pushBlock({ id: newBlockId, type: "image", src: dataUrl, name: file?.name || "Image" });
+      showToast("Image added to page");
+      setTimeout(() => {
+        const el = document.getElementById(`block-${newBlockId}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        else if (siteContentScrollRef.current) {
+          siteContentScrollRef.current.scrollTo({ top: siteContentScrollRef.current.scrollHeight, behavior: "smooth" });
+        }
+      }, 150);
+    }, "image/*");
   };
   const insertVideo = () => {
-    openFileBrowser((dataUrl) => {
-      pushBlock({ id: Date.now(), type: "video", src: dataUrl });
+    openFileBrowser((dataUrl, file) => {
+      const newBlockId = Date.now();
+      pushBlock({ id: newBlockId, type: "video", src: dataUrl, name: file?.name || "Video" });
+      showToast("Video added to page");
+      setTimeout(() => {
+        const el = document.getElementById(`block-${newBlockId}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        else if (siteContentScrollRef.current) {
+          siteContentScrollRef.current.scrollTo({ top: siteContentScrollRef.current.scrollHeight, behavior: "smooth" });
+        }
+      }, 150);
     }, "video/*");
   };
   const insertEmbed = async () => {
@@ -3585,6 +2255,28 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
     const name = (await requestPrompt("File name to display", "Drive file")) || "Drive file";
     pushBlock({ id: Date.now(), type: "drive", url: url.trim(), name: name.trim() });
   };
+
+  const handleUploadLogo = () => {
+    openFileBrowser((dataUrl) => {
+      setLogoCropSrc(dataUrl);
+    }, "image/*");
+  };
+
+  const insertWhatsApp = async () => {
+    const number = await requestPrompt("Enter WhatsApp phone number with country code (e.g. +91 98765 43210):", "+91 98765 43210");
+    if (!number || !number.trim()) return;
+    pushBlock({
+      id: Date.now(),
+      type: "whatsapp",
+      phone: number.trim(),
+      message: "Hello! I am reaching out from your website.",
+      title: "Chat with Us on WhatsApp",
+      subtitle: "Have questions or need instant support? Message our team directly on WhatsApp.",
+      buttonText: "Message on WhatsApp",
+    });
+    showToast("WhatsApp integration added to page");
+  };
+
   const insertLayout = (variant) => {
     const defaults = LAYOUT_DEFAULTS[variant] || {};
     pushBlock({
@@ -3606,16 +2298,28 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
       items: [{ id: uid + 1, name: meta.defaultName, desc: meta.defaultDesc, price: meta.defaultPrice }],
     });
   };
+  const insertBakeryAbout = () => pushBlock({ id: Date.now(), type: "bakery-about" });
   const insertHours = () =>
     pushBlock({ id: Date.now(), type: "hours", rows: [{ day: "Monday – Friday", time: "9:00 AM – 9:00 PM" }] });
   const insertReservation = () => pushBlock({ id: Date.now(), type: "reservation" });
   const insertGallery = () => pushBlock({ id: Date.now(), type: "gallery", count: 3 });
+  const insertCart = () => {
+    pushBlock({
+      id: Date.now(),
+      type: "cart",
+      title: "Your Selected Delicacies",
+      subtitle: "Review your authentic selections before placing your order"
+    });
+    updateHeaderData({ showCart: true });
+    setIsCartDrawerOpen(true);
+    showToast("Cart function activated: Navbar Cart button added & Menu ordering enabled");
+  };
 
   const insertSticker = (preset, overrides = {}) => {
     const newId = Date.now();
-    const fallbackLogo = headerData?.logo || (typeof festivalTheme !== "undefined" ? festivalTheme?.logoUrl : null) || SAMPLE_BRAND_LOGOS[0]?.src || SAMPLE_BRAND_LOGOS[0]?.svg;
+    const fallbackLogo = headerData?.logo || (typeof festivalTheme !== "undefined" ? festivalTheme?.logoUrl : null);
     const resolvedLogo = overrides.logoSrc || preset.logoSrc || (preset.subType === "logo-sticker" ? fallbackLogo : undefined);
-    
+
     // Position relative to current content viewport scroll so it appears directly where the user is looking
     const isScreenLocked = overrides.lockMode === "screen";
     const currentScrollY = isScreenLocked ? 0 : (siteContentScrollRef.current?.scrollTop || 0);
@@ -3650,7 +2354,7 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
   };
 
   const insertLogoSticker = (customLogoUrl = null) => {
-    const fallbackLogo = headerData?.logo || (typeof festivalTheme !== "undefined" ? festivalTheme?.logoUrl : null) || SAMPLE_BRAND_LOGOS[0]?.src || SAMPLE_BRAND_LOGOS[0]?.svg;
+    const fallbackLogo = headerData?.logo || (typeof festivalTheme !== "undefined" ? festivalTheme?.logoUrl : null);
     const defaultLogo = customLogoUrl || fallbackLogo;
     const currentScrollY = siteContentScrollRef.current?.scrollTop || 0;
     insertSticker({
@@ -3672,6 +2376,20 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
       zIndex: 50,
       tilt: 0,
     });
+  };
+
+  // Add a picked image (from the Images library or uploaded by the user) onto the current site page
+  const insertImageOnSite = (imageUrl, imageName = "Image") => {
+    insertSticker(
+      {
+        id: `image-${Date.now()}`,
+        name: imageName,
+        subType: "image-sticker",
+        category: "images",
+        src: imageUrl,
+      },
+      { size: "lg", lockMode: "page" }
+    );
   };
 
   const insertCollapsible = () =>
@@ -3710,31 +2428,215 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
     setMoreOpen(false);
   };
 
-  const handlePublish = () => {
-    setPublishError("");
-    setPublishModalOpen(true);
-  };
-
-  const confirmPublish = (e) => {
-    e?.preventDefault();
-    const cleanSubdomain = slugify((subdomain || "").trim());
-    if (!cleanSubdomain) {
-      setPublishError("A subdomain is required to publish your site.");
+  const handlePublish = async () => {
+    if (published && !hasUnpublishedChanges) {
+      setPublishSuccessOpen(true);
       return;
     }
-    setSubdomain(cleanSubdomain);
-    try {
-      localStorage.setItem(`sites_clone_subdomain_${sId}`, cleanSubdomain);
-    } catch {}
-    if (customDomain) {
-      try {
-        localStorage.setItem(`sites_clone_custom_domain_${sId}`, customDomain);
-      } catch {}
+    if (!published) {
+      setPublishError("");
+      setPublishModalOpen(true);
+      return;
     }
+    await confirmPublish();
+  };
+
+  const confirmPublish = async (e) => {
+    e?.preventDefault();
+    if (!subdomainAvailable) {
+      gooeyToast.warning("Subdomain Already Exists", {
+        description: subdomainCheckMsg || "This subdomain is already in use by another website. Please pick a different name.",
+        preset: "smooth",
+      });
+      setPublishError(subdomainCheckMsg || "This subdomain is already taken.");
+      return;
+    }
+
+    const cleanSubdomain = slugifySubdomain(subdomain || siteName || "site");
+    const subValidationErr = validateSubdomain(cleanSubdomain);
+    if (subValidationErr) {
+      setPublishError(subValidationErr);
+      return;
+    }
+
+    try {
+      const checkRes = await apiGet(`/api/publish/subdomain/${encodeURIComponent(cleanSubdomain)}/available?siteId=${encodeURIComponent(sId || "")}`);
+      if (checkRes && checkRes.available === false) {
+        setSubdomainAvailable(false);
+        const reason = checkRes.reason || `Subdomain "${cleanSubdomain}" is already taken`;
+        setSubdomainCheckMsg(reason);
+        gooeyToast.warning("Subdomain Already Exists", {
+          description: `"${cleanSubdomain}.sitesapp.io" is already in use. Please choose another name.`,
+          preset: "smooth",
+        });
+        setPublishError(reason);
+        return;
+      }
+    } catch {}
+
+    setSubdomain(cleanSubdomain);
+    setIsPublishingInProgress(true);
+
+    const now = new Date();
+    const newVersion = (publishedVersion || 1) + (published ? 1 : 0);
+    const urls = buildPublicUrls(cleanSubdomain, customDomain || null);
+    const primaryLiveUrl = urls.primaryUrl || (customDomain ? `https://${customDomain}` : `http://localhost:5173/?site=${cleanSubdomain}`);
+
+    try {
+      editorStorage.setItem(`sites_clone_subdomain_${sId}`, cleanSubdomain);
+      if (customDomain) {
+        editorStorage.setItem(`sites_clone_custom_domain_${sId}`, customDomain);
+      }
+      editorStorage.setItem(`sites_clone_published_${sId}`, "true");
+      editorStorage.setItem(`sites_clone_published_version_${sId}`, String(newVersion));
+      editorStorage.setItem(`sites_clone_published_at_${sId}`, now.toISOString());
+    } catch { }
+
     setPublished(true);
+    setPublishedVersion(newVersion);
+    setPublishedAtDate(now.toISOString());
+    setLastPublishedUrl(urls.primaryUrl || urls.subdomainUrl);
+    setPublishedDirectUrl(urls.directUrl || urls.primaryUrl);
+
+    const snapshot = {
+      siteName: siteName || "Published Website",
+      title: siteName || "Published Website",
+      pageTitle: pageTitle || "",
+      pageTitleAlign: pageTitleAlign || "left",
+      logo: logo || null,
+      blocks: blocks || [],
+      pages: pages || [],
+      siteMode: siteMode || "multi",
+      heroColor: heroColor || "#2f3b40",
+      heroImage: heroImage || null,
+      heroVideo: heroVideo || null,
+      siteBgColor: siteBgColor || "#ffffff",
+      showHeader: showSiteHeader !== false,
+      headerData: headerData || {},
+      showHero: showHero !== false,
+      heroData: heroData || {},
+      activeTemplate: activeWebsiteTemplateId || null,
+      themeFont: themeFont || "google-sans",
+      titleSize: Number(themeTitleSize) || 56,
+      fontWeight: themeFontWeight || "300",
+      fontStyle: themeFontStyle || "normal",
+      bodySize: themeBodySize || "text-base",
+      textColor: themeTextColor || "#000000",
+      heroPositions: {
+        title: heroTitlePos || null,
+        subtitle: heroSubtitlePos || null,
+        badge: heroBadgePos || null,
+        buttons: heroButtonsPos || null,
+        siteName: heroSiteNamePos || null,
+        spotlight: heroSpotlightPos || null,
+      },
+      cartBg: cartBgColor || null,
+      cartText: cartTextColor || null,
+      toastBg: toastBgColor || null,
+      toastText: toastTextColor || null,
+      templateId: initialTemplateId || null,
+      subdomain: cleanSubdomain,
+      customDomain: customDomain || null,
+    };
+
+    try {
+      editorStorage.setItem(`sites_clone_published_snapshot_${cleanSubdomain.toLowerCase()}`, JSON.stringify(snapshot));
+      editorStorage.setItem(`sites_clone_pages_${sId}`, JSON.stringify(pages));
+      editorStorage.setItem("sites_clone_current_editor_site", JSON.stringify({
+        id: sId,
+        siteName: siteName || "Untitled Website",
+        title: siteName || "Untitled Website",
+        pageTitle: pageTitle || "",
+        blocks,
+        pages,
+        heroColor,
+        heroImage,
+        heroVideo,
+        siteBgColor,
+        cartBg: cartBgColor || null,
+        cartText: cartTextColor || null,
+        toastBg: toastBgColor || null,
+        toastText: toastTextColor || null,
+        templateId: initialTemplateId,
+        subdomain: cleanSubdomain,
+        customDomain,
+        isPublished: true,
+        status: "Published",
+      }));
+      const saved = editorStorage.getItem("sites_clone_recent_sites");
+      let list = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(list)) {
+        const idx = list.findIndex((s) => String(s.id) === String(sId));
+        const siteRecord = {
+          id: sId,
+          siteName: siteName || "Untitled Website",
+          title: siteName || "Untitled Website",
+          pageTitle: pageTitle || "",
+          blocks,
+          pages,
+          heroColor,
+          heroImage,
+          siteBgColor,
+          cartBg: cartBgColor || null,
+          cartText: cartTextColor || null,
+          toastBg: toastBgColor || null,
+          toastText: toastTextColor || null,
+          initialSiteBgColor: siteBgColor,
+          templateId: initialTemplateId,
+          isPublished: true,
+          status: "Published",
+          domain: primaryLiveUrl,
+          subdomain: cleanSubdomain,
+          customDomain: customDomain || null,
+          publishedVersion: newVersion,
+          opened: "Published just now",
+        };
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...siteRecord };
+        } else {
+          list.unshift(siteRecord);
+        }
+        editorStorage.setItem("sites_clone_recent_sites", JSON.stringify(list));
+        editorStorage.setItem("sites_clone_current_editor_site", JSON.stringify(siteRecord));
+      }
+    } catch { }
+
+    await flushPendingEditorChanges().catch(() => { });
+
+    try {
+      await apiPost(`/api/publish/${encodeURIComponent(sId)}`, {
+        projectName: siteName,
+        subdomain: cleanSubdomain,
+        customDomain: customDomain || null,
+        cartBg: cartBgColor || null,
+        cartText: cartTextColor || null,
+        toastBg: toastBgColor || null,
+        toastText: toastTextColor || null,
+        snapshot,
+      });
+    } catch (err) {
+      setPublished(false);
+      try {
+        editorStorage.removeItem(`sites_clone_published_${sId}`);
+      } catch {}
+      setIsPublishingInProgress(false);
+      const errMsg = err?.message || "Failed to publish website.";
+      setPublishError(errMsg);
+      gooeyToast.error("Publish Blocked", {
+        description: errMsg,
+        preset: "smooth",
+      });
+      return;
+    }
+
+    setIsPublishingInProgress(false);
+    setHasUnpublishedChanges(false);
     setPublishModalOpen(false);
-    const liveUrl = customDomain || `${cleanSubdomain}.sitesapp.io`;
-    showToast(`Published! Live at ${liveUrl}`);
+    showToast(`Published! Live at ${urls.directUrl || urls.primaryUrl}`);
+    if (typeof window !== "undefined") {
+      const adminUrl = `${window.location.protocol}//${window.location.hostname}:5174/?websiteId=${encodeURIComponent(sId)}`;
+      window.location.href = adminUrl;
+    }
   };
 
   const sendInvite = () => {
@@ -3746,389 +2648,822 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
 
   // Auto-sync working site back to recent sites in localStorage
   const syncWorkingSiteToRecent = useCallback(() => {
+    // If opened purely in template preview mode and user hasn't switched to edit, do not save
+    if (initialPreviewMode && previewMode) return;
+    if (editorHasLoadedRef.current && published) {
+      setHasUnpublishedChanges(true);
+    }
+    editorHasLoadedRef.current = true;
     try {
-      const saved = localStorage.getItem("sites_clone_recent_sites");
+      const saved = editorStorage.getItem("sites_clone_recent_sites");
       let list = saved ? JSON.parse(saved) : [];
       if (!Array.isArray(list)) list = [];
       const currentId = currentSiteIdRef.current;
       const existingIdx = list.findIndex((s) => s.id === currentId);
+      const isSitePublished =
+        published ||
+        (() => {
+          try {
+            if (editorStorage.getItem(`sites_clone_published_${currentId}`) === "true") return true;
+            if (existingIdx >= 0 && (list[existingIdx].isPublished || list[existingIdx].status === "Published")) return true;
+          } catch { }
+          return false;
+        })();
+      const resolvedDomain = customDomain || (subdomain ? `${subdomain}.sitesapp.io` : (existingIdx >= 0 ? list[existingIdx].domain : null));
+      const resolvedSubdomain = subdomain || (existingIdx >= 0 ? list[existingIdx].subdomain : null);
       const siteObj = {
         id: currentId,
         title: siteName || initialSiteName || "Untitled site",
         opened: "Edited just now",
-        thumb: "blank",
+        thumb: initialTemplateId || "blank",
         pageTitle: pageTitle || "",
         heroColor: heroColor || "#2f3b40",
         heroImage: heroImage || null,
         // Background video is intentionally left out of the lightweight "recent sites"
         // snapshot — as a base64 data URL it can easily blow past localStorage's quota.
         blocks: blocks || [],
+        siteBgColor: siteBgColor || "#ffffff",
+        cartBg: cartBgColor || null,
+        cartText: cartTextColor || null,
+        toastBg: toastBgColor || null,
+        toastText: toastTextColor || null,
+        templateId: initialTemplateId || null,
+        isPublished: isSitePublished,
+        status: isSitePublished ? "Published" : "Draft",
+        domain: resolvedDomain,
+        subdomain: resolvedSubdomain,
       };
       if (existingIdx >= 0) {
         list[existingIdx] = { ...list[existingIdx], ...siteObj };
       } else {
         list.unshift(siteObj);
       }
-      localStorage.setItem("sites_clone_recent_sites", JSON.stringify(list));
+      editorStorage.setItem("sites_clone_recent_sites", JSON.stringify(list));
+      editorStorage.setItem("sites_clone_current_editor_site", JSON.stringify(siteObj));
+
+      if (isSitePublished && resolvedSubdomain) {
+        try {
+          editorStorage.setItem(
+            `sites_clone_published_snapshot_${resolvedSubdomain.toLowerCase()}`,
+            JSON.stringify({
+              siteName: siteName || siteObj.title,
+              title: siteName || siteObj.title,
+              pageTitle: pageTitle || "",
+              blocks: blocks || [],
+              pages: pages || [],
+              heroColor: heroColor || "#2f3b40",
+              heroImage: heroImage || null,
+              siteBgColor: siteBgColor || "#ffffff",
+              cartBg: cartBgColor || null,
+              cartText: cartTextColor || null,
+              toastBg: toastBgColor || null,
+              toastText: toastTextColor || null,
+              templateId: initialTemplateId || null,
+              subdomain: resolvedSubdomain,
+              customDomain: customDomain || null,
+            })
+          );
+          fetch(`/api/publish/${encodeURIComponent(currentId)}/sync`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              projectName: siteName || siteObj.title,
+              subdomain: resolvedSubdomain,
+              customDomain: customDomain || null,
+              cartBg: cartBgColor || null,
+              cartText: cartTextColor || null,
+              snapshot: {
+                siteName: siteName || siteObj.title,
+                title: siteName || siteObj.title,
+                pageTitle: pageTitle || "",
+                blocks: blocks || [],
+                pages: pages || [],
+                heroColor: heroColor || "#2f3b40",
+                heroImage: heroImage || null,
+                siteBgColor: siteBgColor || "#ffffff",
+                cartBg: cartBgColor || null,
+                cartText: cartTextColor || null,
+                toastBg: toastBgColor || null,
+                toastText: toastTextColor || null,
+                templateId: initialTemplateId || null,
+                subdomain: resolvedSubdomain,
+                customDomain: customDomain || null,
+              },
+            }),
+          }).catch(() => { });
+        } catch { }
+      }
     } catch (e) {
       console.error("Failed to save site to recent:", e);
     }
-  }, [siteName, initialSiteName, pageTitle, heroColor, heroImage, blocks]);
+  }, [initialPreviewMode, previewMode, siteName, initialSiteName, initialTemplateId, pageTitle, heroColor, heroImage, blocks, pages, siteBgColor, cartBgColor, cartTextColor, published, customDomain, subdomain]);
 
   useEffect(() => {
     syncWorkingSiteToRecent();
   }, [syncWorkingSiteToRecent]);
 
   const handleBack = () => {
-    syncWorkingSiteToRecent();
+    if (!(initialPreviewMode && previewMode)) {
+      syncWorkingSiteToRecent();
+    }
     if (onBack) onBack();
   };
 
   return (
     <PromptContext.Provider value={requestPrompt}>
-    <div className="w-full h-screen flex flex-col bg-white font-sans text-gray-900 overflow-hidden select-none sm:select-auto">
-      {/* Hidden native file picker shared by every "browse for an image" action */}
-      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-
-      {/* Top bar */}
-      <div className="h-14 sm:h-16 flex items-center px-2 sm:px-4 gap-1.5 sm:gap-3 border-b border-slate-200/90 shrink-0 bg-white/95 backdrop-blur-md z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <button onClick={handleBack} title="Back to Marqwon Sites" className="shrink-0 transition-transform active:scale-95 group flex items-center gap-2">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-600 to-indigo-700 flex items-center justify-center shadow-xs group-hover:shadow-md transition-all">
-            <svg viewBox="0 0 24 24" className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="18" height="18" x="3" y="3" rx="2" />
-              <path d="M3 9h18" />
-              <path d="M9 21V9" />
-            </svg>
+      <div className={`w-full flex flex-col bg-white font-sans text-gray-900 ${previewMode ? "min-h-screen overflow-y-auto select-auto" : "h-screen overflow-hidden select-none sm:select-auto"}`}>
+        {previewMode && !isPublicSite && (
+          <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+            <button onClick={exitPreview} className="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white text-xs font-bold shadow-2xl backdrop-blur-md border border-white/20 transition-all active:scale-95 cursor-pointer">
+              <X className="w-3.5 h-3.5" />
+              <span>Exit Preview</span>
+            </button>
           </div>
-        </button>
-        <div className="flex items-center gap-1 min-w-0">
-          <input
-            value={siteName}
-            onChange={(e) => setSiteName(e.target.value)}
-            placeholder="Untitled site"
-            className="text-xs sm:text-base font-semibold text-slate-800 outline-none bg-transparent hover:bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-slate-300 px-1.5 sm:px-2.5 py-1 rounded-lg border border-transparent hover:border-slate-200 transition-all w-24 xs:w-36 sm:w-56 truncate placeholder:text-slate-400"
-          />
-        </div>
+        )}
+        {/* Hidden native file picker shared by every "browse for an image" action */}
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
-        <div className="flex-1" />
-
-        {/* Center: Device Viewport Switcher (hidden on mobile, available on desktop/tablet) */}
-        <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => setDeviceMode("desktop")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
-              deviceMode === "desktop"
-                ? "bg-white text-slate-900 shadow-xs font-semibold"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-            title="Desktop View"
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Desktop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeviceMode("tablet")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
-              deviceMode === "tablet"
-                ? "bg-white text-slate-900 shadow-xs font-semibold"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-            title="Tablet View"
-          >
-            <Tablet className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Tablet</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeviceMode("mobile")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
-              deviceMode === "mobile"
-                ? "bg-white text-slate-900 shadow-xs font-semibold"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-            title="Mobile View"
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Mobile</span>
-          </button>
-        </div>
-
-        <div className="flex-1" />
-
+        {/* Top bar */}
         {!previewMode && (
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100/90 px-2.5 py-1 rounded-full border border-slate-200/70 mr-1">
-              <Cloud className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="font-medium">Saved</span>
-            </div>
-            
-            <TopIconBtn title="Undo" onClick={undo}><Undo2 className="w-4 h-4" /></TopIconBtn>
-            <TopIconBtn title="Redo" onClick={redo}><Redo2 className="w-4 h-4" /></TopIconBtn>
-
-            {/* Desktop Direct Action Icons */}
-            <div className="hidden lg:flex items-center gap-1">
-              <TopIconBtn title="Preview" active={previewMode} onClick={() => setPreviewMode(true)}>
-                <Eye className="w-4 h-4" />
-              </TopIconBtn>
-              <TopIconBtn title="Copy link" onClick={copyLink}><Link2 className="w-4 h-4" /></TopIconBtn>
-              <TopIconBtn title="Share" onClick={() => setModal("share")}><UserPlus className="w-4 h-4" /></TopIconBtn>
-              <TopIconBtn title="Settings" onClick={() => setModal("settings")}><Settings className="w-4 h-4" /></TopIconBtn>
-            </div>
-
-            {/* More menu (visible across all screen sizes, enriched for mobile) */}
-            <div className="relative">
-              <TopIconBtn
-                title="More options"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMoreOpen((o) => !o);
-                }}
-              >
-                <MoreVertical className="w-4 h-4" />
-              </TopIconBtn>
-              {moreOpen && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-11 w-56 bg-white rounded-xl shadow-xl border border-slate-200/90 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
-                >
-                  <div className="lg:hidden border-b border-slate-100 pb-1 mb-1">
-                    <button
-                      onClick={() => { setPreviewMode(true); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                    >
-                      <Eye className="w-4 h-4 text-slate-500" /> Preview site
-                    </button>
-                    <button
-                      onClick={() => { copyLink(); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                    >
-                      <Link2 className="w-4 h-4 text-slate-500" /> Copy site link
-                    </button>
-                    <button
-                      onClick={() => { setModal("share"); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                    >
-                      <UserPlus className="w-4 h-4 text-slate-500" /> Share with people
-                    </button>
-                    <button
-                      onClick={() => { setAppsOpen(true); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                    >
-                      <Grid3x3 className="w-4 h-4 text-slate-500" /> Google Workspace
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => { setModal("history"); setMoreOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                  >
-                    <Clock className="w-4 h-4 text-slate-500" /> Version history
-                  </button>
-                  <button
-                    onClick={() => { setModal("settings"); setMoreOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 text-left transition-colors"
-                  >
-                    <FileCog className="w-4 h-4 text-slate-500" /> Page settings
-                  </button>
+          <div className="h-14 sm:h-16 flex items-center px-2 sm:px-4 gap-1.5 sm:gap-3 border-b border-slate-200/90 shrink-0 bg-white relative z-40 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <button onClick={handleBack} className="shrink-0 transition-transform active:scale-95 group flex items-center gap-2">
+              {logo ? (
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white border border-slate-200 p-0.5 flex items-center justify-center overflow-hidden shadow-xs group-hover:shadow-md transition-all">
+                  <img src={logo} alt="Site logo" className="w-full h-full object-contain" draggable={false} />
+                </div>
+              ) : (
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-600 to-indigo-700 flex items-center justify-center shadow-xs group-hover:shadow-md transition-all">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M3 9h18" />
+                    <path d="M9 21V9" />
+                  </svg>
                 </div>
               )}
+            </button>
+            <div className="flex items-center gap-1 min-w-0">
+              <input
+                value={siteName}
+                onChange={(e) => setSiteName(e.target.value)}
+                placeholder="Untitled site"
+                className="text-xs sm:text-base font-semibold text-slate-800 outline-none bg-transparent hover:bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-slate-300 px-1.5 sm:px-2.5 py-1 rounded-lg border border-transparent hover:border-slate-200 transition-all w-24 xs:w-36 sm:w-56 truncate placeholder:text-slate-400"
+              />
             </div>
 
-            {/* Google Apps Launcher (3x3 grid) - Desktop only */}
-            <div className="relative hidden lg:block">
-              <TopIconBtn
-                title="Google apps"
-                active={appsOpen}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAppsOpen((o) => !o);
-                }}
-              >
-                <Grid3x3 className="w-4 h-4" />
-              </TopIconBtn>
-              {appsOpen && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-11 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
-                >
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 px-1">
-                    Google Workspace
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {GOOGLE_APPS.map((app) => (
-                      <button
-                        key={app.name}
-                        onClick={() => {
-                          setAppsOpen(false);
-                          showToast(`Opening Google ${app.name}...`);
-                        }}
-                        className="flex flex-col items-center justify-center p-2.5 rounded-xl hover:bg-slate-100 transition-all group"
-                      >
-                        <span className="text-2xl mb-1 group-hover:scale-110 transition-transform">
-                          {app.icon}
-                        </span>
-                        <span className="text-xs text-slate-700 group-hover:text-slate-900 font-medium">
-                          {app.name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <div className="flex-1" />
 
-            {/* Publish Button */}
-            <button
-              onClick={enterPreview}
-              title="Preview"
-              className="ml-1.5 px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold tracking-tight transition-all shadow-xs flex items-center gap-1.5 active:scale-95 bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/15"
-            >
-              <Eye className="w-4 h-4 text-emerald-400" />
-              <span>Preview</span>
-            </button>
-            <button
-              onClick={handlePublish}
-              className={`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold tracking-tight transition-all shadow-xs flex items-center gap-1.5 active:scale-95 shrink-0 ${
-                published
-                  ? "bg-emerald-600 text-white shadow-emerald-600/20"
-                  : "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/15"
-              }`}
-            >
-              {published ? <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />}
-              <span className="hidden xs:inline">{published ? "Published" : "Publish"}</span>
-            </button>
-            <div className="relative ml-1">
+            {/* Center: Device Viewport Switcher (hidden on mobile, available on desktop/tablet) */}
+            <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs">
               <button
                 type="button"
-                onClick={() => setAccountMenuOpen((v) => !v)}
-                className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-800 to-slate-700 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs border border-slate-600 hover:ring-2 hover:ring-blue-300 transition-all"
-                title="Account"
+                onClick={() => setDeviceMode("desktop")}
+                className={`p-1.5 rounded-lg text-xs font-medium flex items-center justify-center transition-all cursor-pointer ${deviceMode === "desktop"
+                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  : "text-slate-500 hover:text-slate-900"
+                  }`}
+                title="Desktop View"
+                aria-label="Desktop View"
               >
-                H
+                <Monitor className="w-3.5 h-3.5" />
               </button>
-
-              {accountMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
-                  <div className="absolute right-0 top-11 w-72 sm:w-80 bg-white rounded-3xl shadow-2xl border border-gray-100 p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-slate-900">
-                    <div className="flex flex-col items-center text-center pb-4 border-b border-gray-100">
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-slate-800 to-slate-700 text-white flex items-center justify-center text-2xl font-bold shadow-md mb-2">
-                        H
-                      </div>
-                      <h3 className="font-semibold text-gray-900 text-base">Admin</h3>
-                      <button
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="mt-3 px-4 py-1.5 text-xs font-medium text-blue-700 border border-gray-300 rounded-full hover:bg-blue-50 transition-colors"
-                      >
-                        Manage your Account
-                      </button>
-                    </div>
-
-                    <div className="py-2 space-y-1">
-                      <button
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-xl transition-colors text-left"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-gray-500" />
-                        <span>Permissions</span>
-                      </button>
-                      <button
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-xl transition-colors text-left"
-                      >
-                        <LogOut className="w-4 h-4 text-red-500" />
-                        <span>Sign out</span>
-                      </button>
-                    </div>
-
-                    <div className="pt-2 border-t border-gray-100 flex items-center justify-center gap-3 text-[11px] text-gray-400">
-                      <span className="hover:underline cursor-pointer">Privacy Policy</span>
-                      <span>•</span>
-                      <span className="hover:underline cursor-pointer">Terms of Service</span>
-                    </div>
-                  </div>
-                </>
-              )}
+              <button
+                type="button"
+                onClick={() => setDeviceMode("tablet")}
+                className={`p-1.5 rounded-lg text-xs font-medium flex items-center justify-center transition-all cursor-pointer ${deviceMode === "tablet"
+                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  : "text-slate-500 hover:text-slate-900"
+                  }`}
+                title="Tablet View"
+                aria-label="Tablet View"
+              >
+                <Tablet className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeviceMode("mobile")}
+                className={`p-1.5 rounded-lg text-xs font-medium flex items-center justify-center transition-all cursor-pointer ${deviceMode === "mobile"
+                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  : "text-slate-500 hover:text-slate-900"
+                  }`}
+                title="Mobile View"
+                aria-label="Mobile View"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
             </div>
+
+            {/* Single page / Multiple page toggle, next to the device switcher */}
+            <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs ml-2">
+              <button
+                type="button"
+                onClick={() => setSiteModeChoice("single")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all whitespace-nowrap ${siteMode === "single"
+                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  : "text-slate-500 hover:text-slate-900"
+                  }`}
+                title="Single page website"
+              >
+                <RectangleHorizontal className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">Single page</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSiteModeChoice("multi")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all whitespace-nowrap ${siteMode !== "single"
+                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  : "text-slate-500 hover:text-slate-900"
+                  }`}
+                title="Multiple page website"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">Multiple pages</span>
+              </button>
+            </div>
+
+            <div className="flex-1" />
+
+            {!previewMode && (
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                <TopIconBtn title="Undo" onClick={undo}><Undo2 className="w-4 h-4" /></TopIconBtn>
+                <TopIconBtn title="Redo" onClick={redo}><Redo2 className="w-4 h-4" /></TopIconBtn>
+
+                {/* Desktop Direct Action Icons */}
+                <div className="hidden lg:flex items-center gap-1">
+                  <TopIconBtn title="Copy link" onClick={copyLink}><Link2 className="w-4 h-4" /></TopIconBtn>
+                  <TopIconBtn title="Share" onClick={() => setModal("share")}><UserPlus className="w-4 h-4" /></TopIconBtn>
+                </div>
+
+                {isEcommerceSite && (
+                  <button
+                    type="button"
+                    onClick={() => setBulkProductsModalOpen(true)}
+                    title="Bulk Add Products (Table Form)"
+                    className="button-name ml-1 gap-1.5"
+                  >
+                    <ClipboardList className="w-4 h-4 text-emerald-700" />
+                    <span className="hidden md:inline">Bulk Products</span>
+                  </button>
+                )}
+
+                {/* Preview & Publish Buttons (From Uiverse.io by TCdesign-dev) */}
+                <button
+                  onClick={enterPreview}
+                  title="Preview"
+                  role="button"
+                  className="button-name ml-1.5 gap-1.5"
+                >
+                  <Eye className="w-4 h-4 text-emerald-600" />
+                  <span>Preview</span>
+                </button>
+                <button
+                  onClick={handlePublish}
+                  role="button"
+                  title={hasUnpublishedChanges ? "Publish latest changes to your live website" : published ? "Published (click to view live site)" : "Publish to live website"}
+                  className={`button-name gap-1.5 shrink-0 ${hasUnpublishedChanges ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-sm font-semibold" : ""}`}
+                >
+                  {hasUnpublishedChanges ? (
+                    <RefreshCw className="w-4 h-4 text-white" />
+                  ) : published ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <Globe className="w-4 h-4 text-blue-600" />
+                  )}
+                  <span>{hasUnpublishedChanges ? "Publish Updates" : published ? "Published" : "Publish"}</span>
+                </button>
+                <div className="relative ml-1">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((v) => !v)}
+                    className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-transform cursor-pointer ${currentUser.isGuest
+                      ? "clay-bubble bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 text-slate-700 border-2 border-white hover:scale-105 active:scale-95 shadow-[0_3px_8px_-1px_rgba(15,23,42,0.1),inset_1.5px_1.5px_2.5px_rgba(255,255,255,0.9),inset_-1.5px_-1.5px_2.5px_rgba(15,23,42,0.08)]"
+                      : "clay-bubble bg-gradient-to-tr from-amber-600 to-amber-400 text-white border-2 border-white/80 hover:scale-105 active:scale-95 shadow-[0_3px_8px_-1px_rgba(245,158,11,0.35),inset_1.5px_1.5px_2.5px_rgba(255,255,255,0.5),inset_-1.5px_-1.5px_2.5px_rgba(0,0,0,0.2)]"
+                      }`}
+                    title={currentUser.isGuest ? "Guest Mode — Click to Sign In or Sign Up" : `Account: ${currentUser.name} (${currentUser.role})`}
+                  >
+                    {currentUser.isGuest ? (
+                      <User className="w-4 h-4 text-slate-600" />
+                    ) : (
+                      currentUser.initials || "SA"
+                    )}
+                    {currentUser.isGuest && (
+                      <span className="clay-pill absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-amber-500 border-2 border-white rounded-full shadow-xs" title="Guest" />
+                    )}
+                  </button>
+
+                  {accountMenuOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
+                      <div className="clay-dropdown absolute right-0 top-11 w-[340px] sm:w-[350px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-80px)] overflow-y-auto overflow-x-hidden p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-slate-800 shadow-2xl">
+                        <div className="flex flex-col items-center text-center pb-3 border-b border-slate-100/80">
+                          {/* Avatar Bubble */}
+                          <div
+                            className={`clay-avatar w-14 h-14 flex items-center justify-center text-lg font-bold mb-2 transition-transform hover:scale-105 ${currentUser.isGuest
+                              ? "bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 text-slate-600"
+                              : "bg-gradient-to-tr from-amber-500 via-amber-600 to-amber-700 text-white"
+                              }`}
+                          >
+                            {currentUser.isGuest ? (
+                              <User className="w-6 h-6 text-slate-500 drop-shadow-xs" />
+                            ) : (
+                              <span className="tracking-tight drop-shadow-xs">{currentUser.initials || "SA"}</span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="font-extrabold text-slate-800 text-base tracking-tight truncate max-w-[190px]">
+                              {currentUser.name || (currentUser.isGuest ? "Guest User" : "Super Admin")}
+                            </h3>
+                            <span
+                              className={`clay-pill text-[10px] font-extrabold uppercase px-2 py-0.5 border shrink-0 ${currentUser.isGuest
+                                ? "bg-slate-100 text-slate-700 border-white"
+                                : currentUser.role === "Super Admin"
+                                  ? "bg-amber-100 text-amber-900 border-amber-200/70"
+                                  : "bg-indigo-100 text-indigo-900 border-indigo-200/70"
+                                }`}
+                            >
+                              {currentUser.isGuest ? "Guest" : currentUser.role === "Super Admin" ? "Root" : currentUser.role}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 font-medium mt-0.5 truncate max-w-full">
+                            {currentUser.isGuest ? "Browsing in Guest Preview Mode" : currentUser.email}
+                          </p>
+
+                          {currentUser.isGuest ? (
+                            <div className="mt-3 w-full space-y-2">
+                              {/* Button Colours: Tactile Emerald Green for Sign In & Sunset Rose/Coral for Sign Up */}
+                              <div className="grid grid-cols-2 gap-2 w-full">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAccountMenuOpen(false);
+                                    setAuthModalTab("signin");
+                                    setAuthModalOpen(true);
+                                  }}
+                                  className="clay-btn-emerald py-2 px-3 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                >
+                                  <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Sign In</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAccountMenuOpen(false);
+                                    setAuthModalTab("signup");
+                                    setAuthModalOpen(true);
+                                  }}
+                                  className="clay-btn-rose py-2 px-3 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Sign Up</span>
+                                </button>
+                              </div>
+
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                setAccountMenuOpen(false);
+                                if (typeof window !== "undefined") window.location.hash = "#settings";
+                              }}
+                              className="clay-card-interactive mt-3 px-4 py-1.5 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl shadow-[0_3px_8px_-2px_rgba(15,23,42,0.06),inset_1.5px_1.5px_2px_rgba(255,255,255,0.9)] transition-all cursor-pointer whitespace-nowrap"
+                            >
+                              Manage Account & Settings
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Tactile Clay List Items */}
+                        <div className="py-2 space-y-1.5">
+                          {!currentUser.isGuest ? (
+                            <>
+                              {isSuperAdmin(currentUser) && (
+                                <button
+                                  onClick={() => {
+                                    setAccountMenuOpen(false);
+                                    if (typeof window !== "undefined") window.location.href = "http://localhost:5175/";
+                                  }}
+                                  className="clay-list-item w-full flex items-center justify-between p-2 group cursor-pointer text-left hover:border-amber-200 hover:bg-amber-50/30"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-600 shrink-0 shadow-[inset_1.5px_1.5px_2.5px_rgba(255,255,255,0.95)]">
+                                      <ShieldCheck className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-800 group-hover:text-amber-800 transition-colors truncate">
+                                      Super Admin Console
+                                    </span>
+                                  </div>
+                                  <span className="clay-pill text-[10px] font-bold uppercase bg-amber-100 text-amber-900 border border-amber-200/50 px-2 py-0.5 shrink-0 whitespace-nowrap ml-2">
+                                    Root
+                                  </span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  loginAsGuest();
+                                  setAccountMenuOpen(false);
+                                  showToast("Switched to Guest mode.");
+                                }}
+                                className="clay-list-item w-full flex items-center gap-2.5 p-2 group cursor-pointer text-left"
+                              >
+                                <span className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200/60 flex items-center justify-center text-slate-500 shrink-0 shadow-[inset_1.5px_1.5px_2px_rgba(255,255,255,0.95)]">
+                                  <User className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="text-xs font-semibold text-slate-700 group-hover:text-slate-900 transition-colors truncate">
+                                  Switch to Guest Mode
+                                </span>
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  setAccountMenuOpen(false);
+                                  logoutAdmin();
+                                  showToast("Signed out. Switched to Guest mode.");
+                                }}
+                                className="clay-list-item w-full flex items-center gap-2.5 p-2 group cursor-pointer text-left hover:border-red-200 hover:bg-red-50/30"
+                              >
+                                <span className="w-7 h-7 rounded-lg bg-red-50 border border-red-200/60 flex items-center justify-center text-red-500 shrink-0 shadow-[inset_1.5px_1.5px_2.5px_rgba(255,255,255,0.95)]">
+                                  <LogOut className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="text-xs font-bold text-red-600 transition-colors truncate">
+                                  Sign out
+                                </span>
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAccountMenuOpen(false);
+                                setAuthModalTab("signup");
+                                setAuthModalOpen(true);
+                              }}
+                              className="clay-list-item w-full flex items-center gap-2.5 p-2 group cursor-pointer text-left hover:border-rose-200 hover:bg-rose-50/30"
+                            >
+                              <span className="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200/60 flex items-center justify-center text-rose-500 shrink-0 shadow-[inset_1.5px_1.5px_2.5px_rgba(255,255,255,0.95)]">
+                                <UserCheck className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="text-xs font-bold text-rose-600 group-hover:text-rose-700 transition-colors truncate">
+                                Create Free Account (Sign Up)
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-2 text-[11px] text-slate-400 font-medium whitespace-nowrap">
+                          <span className="hover:text-slate-600 hover:underline cursor-pointer transition-colors">Privacy Policy</span>
+                          <span>•</span>
+                          <span className="hover:text-slate-600 hover:underline cursor-pointer transition-colors">Terms of Service</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
           </div>
         )}
 
-        {previewMode && (
-          <div className="flex items-center gap-3">
-            <button
-              onClick={exitPreview}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 shadow-md transition-all active:scale-95"
-            >
-              <X className="w-4 h-4" /> Exit preview
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Body: canvas + right panel */}
-      <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Canvas */}
-        <div
-          onClick={(e) => {
-            if (!e.target.closest("[data-dragbox]") && !e.target.closest("[data-hero-container]")) {
-              setSelectedElementId(null);
-            }
-          }}
-          className="flex-1 overflow-auto bg-[#0a0a0c] p-1.5 sm:p-6 transition-all min-h-0 flex justify-center"
-        >
+        {/* Body: canvas + right panel */}
+        <div className="flex-1 flex overflow-hidden min-h-0">
+          {/* Canvas */}
           <div
-            id="site-canvas-container"
-            ref={siteCanvasRef}
-            data-site-canvas="true"
-            data-device-mode={deviceMode}
-            className={`relative mx-auto flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.5),0_1px_4px_rgba(255,255,255,0.05)] rounded-2xl overflow-hidden border border-slate-800/80 transition-all duration-300 ease-in-out h-full w-full ${
-              deviceMode === "mobile"
-                ? "max-w-[390px] min-h-[720px] my-1 sm:my-3 ring-4 sm:ring-8 ring-slate-900/5 rounded-2xl sm:rounded-3xl"
-                : deviceMode === "tablet"
-                ? "max-w-[768px] min-h-[640px] my-2 ring-4 ring-slate-900/5 rounded-2xl"
-                : "max-w-5xl"
-            }`}
-            style={{
-              background: siteBgColor,
-              backgroundColor: siteBgColor?.startsWith("#") ? siteBgColor : undefined,
-              fontFamily: activeFontObj.family,
-              fontSize: deviceMode === "mobile" ? "13.5px" : (BODY_SIZE_PX[themeBodySize] || "16px"),
-              fontWeight: themeFontWeight,
-              fontStyle: themeFontStyle,
-              color: themeTextColor,
+            onClick={(e) => {
+              if (!e.target.closest("[data-dragbox]") && !e.target.closest("[data-hero-container]")) {
+                setSelectedElementId(null);
+              }
             }}
+            className={`flex-1 overflow-auto transition-all min-h-0 flex justify-center ${previewMode ? "p-0 bg-transparent w-full min-h-screen" : "bg-[#0a0a0c] p-2 sm:py-3 sm:px-6"}`}
           >
-            <style>{`
-              /* Global canvas text colour enforcement (excluding modals, popups, form cards & edit toolbars) */
-              #site-canvas-container:not([data-modal="true"]):not([data-header-modal="true"]):not([data-hero-modal="true"]):not([data-form-card="true"]),
-              #site-canvas-container h1:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container h2:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container h3:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container h4:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container h5:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container h6:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container p:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container [contenteditable="true"]:not([data-custom-color="true"]):not([data-custom-color="true"] *),
+            {/* Responsive Device Outline Frame (iPhone / iPad Chassis) */}
+            <div
+              className={`relative mx-auto transition-all duration-300 ease-in-out ${previewMode
+                ? "w-full max-w-none"
+                : deviceMode === "mobile"
+                  ? "bg-[#c0c4cc] border-[8px] border-[#c0c4cc] shadow-[0_20px_55px_rgba(0,0,0,0.85),0_0_0_1.5px_rgba(148,163,184,0.65),inset_0_0_0_1px_rgba(255,255,255,0.45)] flex flex-col overflow-hidden ring-1 ring-slate-400/50 my-auto shrink-0"
+                  : deviceMode === "tablet"
+                    ? "w-[800px] max-w-[96vw] h-[980px] sm:h-[1040px] max-h-[calc(100vh-40px)] min-h-[780px] bg-[#c0c4cc] border-[16px] border-[#c0c4cc] rounded-[38px] shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_0_1.5px_rgba(148,163,184,0.65),inset_0_0_0_1px_rgba(255,255,255,0.45)] flex flex-col overflow-hidden ring-1 ring-slate-400/50 my-1 sm:my-2 shrink-0"
+                    : "w-full max-w-5xl my-0 min-h-[calc(100vh-80px)]"
+                }`}
+              style={
+                !previewMode && deviceMode === "mobile"
+                  ? {
+                    width: "336px",
+                    maxWidth: "92vw",
+                    height: "580px",
+                    maxHeight: "calc(100vh - 96px)",
+                    minHeight: "360px",
+                    borderRadius: "32px",
+                  }
+                  : undefined
+              }
+            >
+              {/* Top Device Notch / Camera Chrome */}
+              {!previewMode && deviceMode === "tablet" && (
+                <div className="absolute top-1.5 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-2.5 h-2.5 rounded-full bg-[#0c121e] border border-slate-700/60 shadow-inner" />
+              )}
+
+              <div
+                id="site-canvas-container"
+                ref={siteCanvasRef}
+                key={canvasReloadKey}
+                data-site-canvas="true"
+                data-device-mode={deviceMode}
+                className={`relative mx-auto flex flex-col transition-all duration-300 ease-in-out w-full ${previewMode
+                  ? "max-w-none rounded-none border-none shadow-none min-h-screen"
+                  : deviceMode === "mobile"
+                    ? "h-full overflow-y-auto overflow-x-hidden pb-16"
+                    : deviceMode === "tablet"
+                      ? "h-full overflow-y-auto overflow-x-hidden rounded-[22px] pb-24"
+                      : "shadow-[0_20px_50px_rgba(0,0,0,0.5),0_1px_4px_rgba(255,255,255,0.05)] rounded-2xl overflow-hidden border border-slate-800/80 h-full min-h-[calc(100vh-80px)] max-w-5xl"
+                  } ${isPrincess ? "princess-theme-wrapper" : ""}`}
+                style={{
+                  borderRadius: !previewMode && deviceMode === "mobile" ? "24px" : undefined,
+                  zoom: !previewMode && deviceMode === "mobile" ? 0.76 : undefined,
+                  background: isPrincess ? "var(--pj-bg, #FFF9F0)" : (isPunjab && siteBgColor === "#ffffff" ? "#0e0e10" : siteBgColor),
+                  backgroundColor: isPrincess ? "var(--pj-bg, #FFF9F0)" : (isPunjab && siteBgColor === "#ffffff" ? "#0e0e10" : (siteBgColor?.startsWith("#") ? siteBgColor : undefined)),
+                  fontFamily: activeFontObj.family,
+                  fontSize: deviceMode === "mobile" ? "13px" : (BODY_SIZE_PX[themeBodySize] || "16px"),
+                  fontWeight: themeFontWeight,
+                  fontStyle: themeFontStyle,
+                  color: isPunjab ? "#ffffff" : isSaffron ? "#000000" : isPrincess ? "var(--pj-text, #242020)" : themeTextColor,
+                  "--theme-font": activeFontObj.family,
+                  "--theme-title-size": `${themeTitleSize}px`,
+                  "--theme-font-weight": themeFontWeight,
+                  "--theme-font-style": themeFontStyle,
+                  "--theme-text-color": isPunjab ? "#ffffff" : isSaffron ? "#000000" : isPrincess ? "var(--pj-text, #242020)" : themeTextColor,
+                  "--theme-body-size": deviceMode === "mobile" ? "13px" : (BODY_SIZE_PX[themeBodySize] || "16px"),
+                }}
+              >
+                <style>{`
+              /* Typography & Font Theme Enforcement across all canvas sections */
+              #site-canvas-container {
+                --theme-font: ${activeFontObj.family};
+                --theme-title-size: ${themeTitleSize}px;
+                --theme-font-weight: ${themeFontWeight};
+                --theme-font-style: ${themeFontStyle};
+                --theme-text-color: ${isPunjab ? "#ffffff" : isSaffron ? "#000000" : isPrincess ? "var(--pj-text, #242020)" : themeTextColor};
+                --theme-body-size: ${deviceMode === "mobile" ? "13px" : (BODY_SIZE_PX[themeBodySize] || "16px")};
+                font-family: var(--theme-font);
+              }
+
+              #site-canvas-container,
+              #site-canvas-container [data-block-type],
+              #site-canvas-container section:not([data-block-type^="punjab-grill-"]):not([data-block-type^="daryaganj-"]):not([data-block-type^="saffron-"]):not([data-block-type^="swagath-"]):not([data-block-type^="geetham-"]),
+              #site-canvas-container [data-block-type^="electro-"],
+              #site-canvas-container [data-block-type^="mart-"],
+              #site-canvas-container [data-block-type^="sweets-"] {
+                font-family: var(--theme-font) !important;
+              }
+
+              #site-canvas-container h1,
+              #site-canvas-container h2,
+              #site-canvas-container h3,
+              #site-canvas-container h4,
+              #site-canvas-container [data-hero-title],
+              #site-canvas-container .section-title,
+              #site-canvas-container .electro-section-title {
+                font-family: var(--theme-font) !important;
+                font-style: var(--theme-font-style, normal);
+              }
+
+              #site-canvas-container .electro-section-title,
+              #site-canvas-container #electro-deals h2,
+              #site-canvas-container #electro-launches h2,
+              #site-canvas-container #electro-categories h2,
+              #site-canvas-container #electro-curated h2,
+              #site-canvas-container [data-block-type^="electro-"] h2:not([data-hero-slide-title]) {
+                font-size: clamp(20px, calc(var(--theme-title-size, 56px) * 0.48), 54px) !important;
+                font-family: var(--theme-font) !important;
+                font-weight: var(--theme-font-weight, 600) !important;
+                font-style: var(--theme-font-style, normal) !important;
+                line-height: 1.25 !important;
+              }
+
+              /* Global canvas text colour enforcement (excluding modals, popups, form cards, edit toolbars & authentic sections, dark slides & explicit custom colours) */
+              #site-canvas-container:not([data-modal="true"]):not([data-header-modal="true"]):not([data-hero-modal="true"]):not([data-form-card="true"]):not([data-block-type="punjab-grill-about"]):not([data-block-type^="daryaganj-"]):not(#daryaganj-site-header):not(#daryaganj-site-footer):not(.princess-theme-wrapper):not(.princess-theme-wrapper *):not(#princess-site-header):not(#princess-site-header *):not(#princess-site-footer):not(#princess-site-footer *):not([data-no-white-override="true"]):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not(.ev-slide-img *):not([data-princess-hero="true"]):not([data-princess-hero="true"] *),
+              #site-canvas-container h1:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container h2:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container h3:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container h4:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container h5:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container h6:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container p:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
+              #site-canvas-container [contenteditable="true"]:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-princess-hero="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not([data-theme-block="true"] *):not(.ev-slide *):not([style*="--custom-text-color"]):not([style*="--custom-text-color"] *),
               #site-canvas-container [data-hero-title]:not([data-custom-color="true"]),
               #site-canvas-container [data-hero-subtitle]:not([data-custom-color="true"]),
-              #site-canvas-container [data-sitename-text]:not(#editable-site-header *):not([data-custom-color="true"]),
-              #site-canvas-container .text-black:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-slate-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-slate-800:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-slate-700:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-gray-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-gray-800:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-amber-950:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *),
-              #site-canvas-container .text-amber-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *) {
-                color: ${themeTextColor} !important;
+              #site-canvas-container [data-sitename-text]:not(#editable-site-header *):not([data-custom-color="true"]):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *),
+              #site-canvas-container .text-black:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-slate-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-slate-800:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-slate-700:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-gray-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-gray-800:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-header-chrome="true"] *):not([data-hero-chrome="true"] *):not([data-element-toolbar="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-amber-950:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *),
+              #site-canvas-container .text-amber-900:not(#editable-site-header *):not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-modal="true"] *):not([data-header-modal="true"] *):not([data-hero-modal="true"] *):not([data-form-card="true"] *):not([data-form-chrome="true"] *):not([data-block-type="punjab-grill-about"] *):not([data-block-type^="daryaganj-"] *):not(#daryaganj-site-header *):not(#daryaganj-site-footer *):not(.princess-theme-wrapper *):not(#princess-site-header *):not(#princess-site-footer *):not([data-no-white-override="true"] *):not(.ev-slide *) {
+                color: ${isPunjab ? "#ffffff" : isSaffron ? "#000000" : isDaryaganj ? "#1f2428" : isPrincess ? "var(--pj-text, #242020)" : themeTextColor} !important;
+              }
+
+              /* Domain bar & browser window chrome text colors */
+              [data-site-outerlayer="true"],
+              [data-site-outerlayer="true"] * {
+                color: #000000 !important;
+              }
+              [data-site-outerlayer="true"] .text-slate-400,
+              [data-site-outerlayer="true"] .text-slate-500 {
+                color: #64748b !important;
+              }
+              [data-site-outerlayer="true"] .text-blue-600 {
+                color: #2563eb !important;
+              }
+              [data-site-outerlayer="true"] .bg-emerald-500 {
+                background-color: #10b981 !important;
               }
 
               /* When an element has custom color chosen in the toolbar or header, its custom color wins */
               #site-canvas-container [data-custom-color="true"]:not([data-header-cta]):not([data-header-cta] *):not([data-header-chrome]):not([data-header-chrome] *):not([data-hero-chrome]):not([data-hero-chrome] *):not([data-modal="true"] *):not([data-form-card="true"] *),
-              #site-canvas-container [data-custom-color="true"] *:not([data-header-cta]):not([data-header-cta] *):not([data-header-chrome]):not([data-header-chrome] *):not([data-hero-chrome]):not([data-hero-chrome] *):not([data-modal="true"] *):not([data-form-card="true"] *) {
+              #site-canvas-container [style*="--custom-text-color"]:not([data-header-cta]):not([data-header-cta] *):not([data-header-chrome]):not([data-header-chrome] *):not([data-hero-chrome]):not([data-hero-chrome] *):not([data-modal="true"] *):not([data-form-card="true"] *) {
                 color: var(--custom-text-color) !important;
+              }
+
+              /* ── 🍷 DARYAGANJ HERITAGE WARM PALETTE ENFORCEMENT ── */
+              ${isDaryaganj ? `
+              #site-canvas-container,
+              #site-canvas-container [data-block-type^="daryaganj-"],
+              #site-canvas-container #daryaganj-site-header,
+              #site-canvas-container #daryaganj-site-footer {
+                color: #1f2428 !important;
+              }
+              #site-canvas-container [data-block-type^="daryaganj-"] h1,
+              #site-canvas-container [data-block-type^="daryaganj-"] h2,
+              #site-canvas-container [data-block-type^="daryaganj-"] h3,
+              #site-canvas-container [data-block-type^="daryaganj-"] h4,
+              #site-canvas-container #daryaganj-site-header h1,
+              #site-canvas-container #daryaganj-site-header h2,
+              #site-canvas-container #daryaganj-site-header .text-primary {
+                color: #700D21 !important;
+              }
+              ` : ""}
+
+              /* ── 🌶️ SAFFRON RESTAURANT AUTHENTIC STYLING ── */
+              ${isSaffron ? `
+              #site-canvas-container,
+              #site-canvas-container [data-block-type^="saffron-"],
+              #site-canvas-container #saffron-site-header,
+              #site-canvas-container #saffron-site-footer {
+                font-family: 'Asap', 'Montserrat', sans-serif !important;
+                color: #000000;
+              }
+              #site-canvas-container [data-block-type^="saffron-"] p:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h1:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h2:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h3:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h4:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h5:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] h6:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *),
+              #site-canvas-container [data-block-type^="saffron-"] [contenteditable="true"]:not(#saffron-about *):not(.text-white):not([class*="bg-black"] *):not([class*="bg-stone-900"] *) {
+                color: #000000;
+              }
+              #site-canvas-container #saffron-about .saffron-dark-card,
+              #site-canvas-container #saffron-about .saffron-dark-card * {
+                color: #ffffff !important;
+              }
+              ` : ""}
+
+              /* ── 🦀 SWAGATH AUTHENTIC PRIVATE DINING STYLING ── */
+              ${isSwagath ? `
+              @import url('https://fonts.googleapis.com/css2?family=Gilda+Display&family=Hind:wght@400;500;600;700&display=swap');
+              #site-canvas-container [data-block-type^="swagath-"] h1,
+              #site-canvas-container [data-block-type^="swagath-"] h2,
+              #site-canvas-container [data-block-type^="swagath-"] h3 {
+                font-family: 'Gilda Display', serif !important;
+              }
+              #site-canvas-container [data-block-type^="swagath-"] .hindi-words {
+                font-family: 'Hind', sans-serif !important;
+                color: #8F2925 !important;
+              }
+              ` : ""}
+
+              /* ── 🌿 GEETHAM VEG RESTAURANT AUTHENTIC STYLING ── */
+              ${isGeetham ? `
+              #site-canvas-container,
+              #site-canvas-container [data-block-type^="geetham-"],
+              #site-canvas-container #geetham-site-header,
+              #site-canvas-container #geetham-site-footer {
+                font-family: 'Poppins', sans-serif !important;
+              }
+              ` : ""}
+
+              /* ── 🪔 RAMESHWARAM CAFE PALETTE ENFORCEMENT ── */
+              ${isRameshwaram ? `
+              #site-canvas-container [data-block-type^="rameshwaram-"] button:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-header-cta]):not([data-header-cta] *),
+              #site-canvas-container #rameshwaram-site-header button:not([data-custom-color="true"]):not([data-custom-color="true"] *):not([data-header-cta]):not([data-header-cta] *) {
+                color: #FAF5EF !important;
+              }
+              ` : ""}
+
+              /* ── 🎨 CUSTOM SECTION BACKGROUND OVERRIDES ── */
+              /* When user sets a custom section background (color, gradient, or image),
+                 override opaque backgrounds on the outer block container so the custom background shines through! */
+              [data-custom-section-bg="true"] [data-block-type],
+              [data-custom-section-bg="true"] section,
+              [data-custom-section-bg="true"] .custom-section-bg-active > div > [data-block-type],
+              [data-custom-section-bg="true"] .custom-section-bg-active > div > section,
+              [data-custom-section-bg="true"] .custom-section-bg-active > div > div:first-child:not([data-no-bg-clear="true"]) {
+                background-color: transparent !important;
+                background-image: none !important;
+              }
+
+              /* If a section background is explicitly light, ensure text adapts */
+              [data-light-section-bg="true"] h1,
+              [data-light-section-bg="true"] h2,
+              [data-light-section-bg="true"] h3,
+              [data-light-section-bg="true"] h4,
+              [data-light-section-bg="true"] h5,
+              [data-light-section-bg="true"] h6,
+              [data-light-section-bg="true"] p,
+              [data-light-section-bg="true"] li,
+              [data-light-section-bg="true"] blockquote,
+              [data-light-section-bg="true"] strong,
+              [data-light-section-bg="true"] em {
+                color: #111827 !important;
+              }
+
+              /* ── 👑 PUNJAB GRILL WHITE TEXT RULE: ALL TEXT WHITE EXCEPT ABOUT, MENU & WHITE CONTAINERS ── */
+              ${isPunjab ? `
+              #site-canvas-container,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *),
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h1,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h2,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h3,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h4,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h5,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) h6,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) p,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) li,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) blockquote,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) strong,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) em,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) label,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) .text-slate-400,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) .text-slate-300,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) .text-slate-200,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) .text-gray-400,
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) .text-gray-300 {
+                color: #ffffff !important;
+              }
+              #site-canvas-container [data-block-type^="punjab-grill-"]:not([data-block-type="punjab-grill-about"]):not([data-block-type="punjab-grill-menu"]):not([data-no-white-override="true"]):not([data-no-white-override="true"] *) span:not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-yellow-"]):not([class*="text-red-"]):not([class*="text-emerald-"]) {
+                color: #ffffff !important;
+              }
+              #site-canvas-container [data-hero-subtitle] {
+                color: rgba(255, 255, 255, 0.95) !important;
+              }
+              #site-canvas-container [data-hero-title] {
+                color: #ffffff !important;
+              }
+              ` : ""}
+
+              /* ── 🛡️ ABOUT PUNJAB GRILL SECTION KEEPS DARK TEXT ON CREAM BACKGROUND ── */
+              #site-canvas-container [data-block-type="punjab-grill-about"],
+              #site-canvas-container [data-block-type="punjab-grill-about"] h2,
+              #site-canvas-container [data-block-type="punjab-grill-about"] [data-no-white-override="true"] h2 {
+                color: #1f2428 !important;
+              }
+              #site-canvas-container [data-block-type="punjab-grill-about"] p,
+              #site-canvas-container [data-block-type="punjab-grill-about"] [data-no-white-override="true"] p {
+                color: #333333 !important;
+              }
+
+              /* ── 🛡️ SHOWCASE WHITE CONTAINER KEEPS BLACK TEXT ON WHITE BACKGROUND ── */
+              #site-canvas-container [data-showcase-container="true"],
+              #site-canvas-container [data-showcase-container="true"] h1,
+              #site-canvas-container [data-showcase-container="true"] h2,
+              #site-canvas-container [data-showcase-container="true"] h3,
+              #site-canvas-container [data-showcase-container="true"] h4,
+              #site-canvas-container [data-showcase-container="true"] p,
+              #site-canvas-container [data-showcase-container="true"] div,
+              #site-canvas-container [data-showcase-container="true"] span:not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-yellow-"]):not([class*="text-red-"]):not([class*="text-emerald-"]) {
+                color: #111827 !important;
+              }
+              #site-canvas-container [data-showcase-container="true"] .text-gray-700,
+              #site-canvas-container [data-showcase-container="true"] .text-gray-600 {
+                color: #4b5563 !important;
+              }
+
+              /* ── 🛡️ PUNJAB GRILL MENU SECTION KEEPS BLACK TEXT ON WHITE BACKGROUND ── */
+              #site-canvas-container [data-block-type="punjab-grill-menu"],
+              #site-canvas-container [data-block-type="punjab-grill-menu"] h1,
+              #site-canvas-container [data-block-type="punjab-grill-menu"] h2,
+              #site-canvas-container [data-block-type="punjab-grill-menu"] h3,
+              #site-canvas-container [data-block-type="punjab-grill-menu"] h4,
+              #site-canvas-container [data-block-type="punjab-grill-menu"] div,
+              #site-canvas-container [data-block-type="punjab-grill-menu"] span:not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-yellow-"]):not([class*="text-red-"]):not([class*="text-emerald-"]):not([class*="text-rose-"]) {
+                color: #0f172a !important;
+              }
+              #site-canvas-container [data-block-type="punjab-grill-menu"] p {
+                color: #475569 !important;
               }
 
               /* Form Chrome text & button styling */
@@ -4221,6 +3556,17 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
                 stroke: currentColor !important;
               }
 
+              /* A selected/active toolbar button (black pill background) needs
+                 white text — this must win over the blanket dark-gray button
+                 rule above, since that rule's [data-*-chrome] attribute
+                 selector otherwise outranks a plain inline style or a
+                 Tailwind !text-white utility class. */
+              [data-hero-chrome="true"] button[data-toolbar-selected="true"],
+              [data-header-chrome="true"] button[data-toolbar-selected="true"],
+              [data-element-toolbar="true"] button[data-toolbar-selected="true"] {
+                color: #ffffff !important;
+              }
+
               /* Mobile View Mode: Auto-Scaling Typography */
               #site-canvas-container[data-device-mode="mobile"] [data-hero-title] {
                 font-size: min(24px, 6.2vw) !important;
@@ -4277,12 +3623,18 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
               #site-canvas-container[data-device-mode="mobile"] .md\\:grid-cols-4,
               #site-canvas-container[data-device-mode="mobile"] .md\\:grid-cols-3,
               #site-canvas-container[data-device-mode="mobile"] .md\\:grid-cols-2,
+              #site-canvas-container[data-device-mode="mobile"] .lg\\:grid-cols-4,
+              #site-canvas-container[data-device-mode="mobile"] .lg\\:grid-cols-3,
+              #site-canvas-container[data-device-mode="mobile"] .lg\\:grid-cols-2,
               #site-canvas-container[data-device-mode="mobile"] .sm\\:grid-cols-2,
               #site-canvas-container[data-device-mode="mobile"] .grid-cols-2,
               #site-canvas-container[data-device-mode="mobile"] .grid-cols-3,
               #site-canvas-container[data-device-mode="mobile"] .grid-cols-4 {
                 grid-template-columns: 1fr !important;
               }
+
+              #site-canvas-container[data-device-mode="mobile"] .lg\\:col-span-5,
+              #site-canvas-container[data-device-mode="mobile"] .lg\\:col-span-7,
 
               #site-canvas-container[data-device-mode="mobile"] .md\\:col-span-7,
               #site-canvas-container[data-device-mode="mobile"] .md\\:col-span-5,
@@ -4327,6 +3679,53 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
                 line-height: 1.15 !important;
               }
 
+              /* ── 👑 PRINCESS JEWELS RESPONSIVE HEADER ADAPTATIONS IN EDITOR ── */
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header nav {
+                display: none !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header button[aria-label="Open navigation menu"] {
+                display: flex !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header button.hidden.xl\\:flex,
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header button.hidden.lg\\:flex {
+                display: none !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header button.xl\\:hidden,
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header button.lg\\:hidden {
+                display: flex !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header [id*="concierge"] {
+                display: none !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header [id*="brand"] {
+                font-size: 16px !important;
+                letter-spacing: 0.15em !important;
+              }
+              #site-canvas-container[data-device-mode="mobile"] #princess-site-header [id*="slogan"] {
+                font-size: 9px !important;
+                letter-spacing: 0.05em !important;
+              }
+
+              /* Tablet Mode Princess Header Adaptations */
+              #site-canvas-container[data-device-mode="tablet"] #princess-site-header nav ul {
+                gap: 12px !important;
+                font-size: 10px !important;
+                letter-spacing: 0.08em !important;
+              }
+              #site-canvas-container[data-device-mode="tablet"] #princess-site-header button.hidden.xl\\:flex {
+                display: none !important;
+              }
+              #site-canvas-container[data-device-mode="tablet"] #princess-site-header button.xl\\:hidden {
+                display: flex !important;
+              }
+              #site-canvas-container[data-device-mode="tablet"] #princess-site-header [id*="concierge"] {
+                display: none !important;
+              }
+              #site-canvas-container[data-device-mode="tablet"] #princess-site-header [id*="brand"] {
+                font-size: 20px !important;
+                letter-spacing: 0.18em !important;
+              }
+
               /* Snowfall animation for Christmas Theme */
               @keyframes snowfall {
                 0% {
@@ -4355,3389 +3754,3303 @@ const [iconsModalOpen, setIconsModalOpen] = useState(false);
               }
             `}</style>
 
-            {/* Christmas Falling Snowflakes Particle Overlay */}
-            {(heroData?.customBgGradient?.includes("snowfall") || siteBgColor?.includes("snowfall")) && (
-              <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
-                {Array.from({ length: 28 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="snow-particle"
-                    style={{
-                      left: `${(i * 3.6 + (i % 4) * 1.5)}%`,
-                      width: `${(i % 3 === 0 ? 6 : i % 2 === 0 ? 4 : 3)}px`,
-                      height: `${(i % 3 === 0 ? 6 : i % 2 === 0 ? 4 : 3)}px`,
-                      opacity: 0.35 + (i % 5) * 0.14,
-                      animationDuration: `${3.5 + (i % 4) * 1.3}s`,
-                      animationDelay: `${(i * 0.3) % 3}s`,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Screen-Pinned Floating Stickers (fixed viewport overlay badges) */}
-            {blocks
-              .filter((b) => (b.type === "sticker" || b.type === "icon") && b.mode === "floating" && b.lockMode === "screen")
-              .map((b) => (
-                <FloatingCanvasSticker
-                  key={b.id}
-                  block={b}
-                  containerRef={siteCanvasRef}
-                  isSelected={selectedElementId === `sticker-${b.id}`}
-                  onSelect={() => setSelectedElementId(`sticker-${b.id}`)}
-                  onUpdate={(updater) => updateBlock(b.id, updater)}
-                  onDelete={() => removeBlock(b.id)}
-                  previewMode={previewMode}
-                />
-              ))}
-
-            {/* Browser Window Outer Layer Frame Bar (matching user reference) */}
-            <SiteOuterLayerBar
-              pages={pages}
-              currentPageId={currentPageId}
-              onSelectPage={goToPage}
-              onAddPage={addPage}
-              deviceMode={deviceMode}
-              onChangeDeviceMode={setDeviceMode}
-              customDomain={customDomain}
-              onOpenDomainModal={() => setDomainModalOpen(true)}
-              previewMode={previewMode}
-            />
-
-            {/* Site navigation header: fully editable, themes, text color & element deletions */}
-            {showSiteHeader ? (
-              <EditableSiteHeader
-                headerData={headerData}
-                onUpdateHeader={updateHeaderData}
-                themeTextColor={themeTextColor}
-                siteName={siteName}
-                onUpdateSiteName={setSiteName}
-                logo={logo}
-                onUpdateLogo={updateLogo}
-                pages={pages}
-                currentPageId={currentPageId}
-                onSelectPage={goToPage}
-                onAddPage={addPage}
-                onRenamePage={renamePage}
-                onRemovePage={removePage}
-                blocks={blocks}
-                previewMode={previewMode}
-                deviceMode={deviceMode}
-                openFileBrowser={openFileBrowser}
-                showToast={showToast}
-                onDeleteHeader={() => {
-                  updateShowSiteHeader(false);
-                  showToast("Header section deleted", () => updateShowSiteHeader(true));
-                }}
-              />
-            ) : !previewMode ? (
-              <div className="p-3.5 mx-6 my-3 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50/60 flex items-center justify-between text-xs text-gray-500 animate-in fade-in duration-150">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-gray-300" />
-                  <span>Header navigation is currently hidden / deleted from this page</span>
-                </div>
-                <button
-                  onClick={() => {
-                    updateShowSiteHeader(true);
-                    showToast("Header section restored");
-                  }}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add / Restore Header</span>
-                </button>
-              </div>
-            ) : null}
-
-            {/* Everything below the site header scrolls in its own boxed region */}
-            <div
-              ref={siteContentScrollRef}
-              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden site-content-scroll relative"
-            >
-              {/* Page-Locked Floating Stickers (scroll with page content, anchored to their section!) */}
-              {blocks
-                .filter((b) => (b.type === "sticker" || b.type === "icon") && b.mode === "floating" && b.lockMode !== "screen")
-                .map((b) => (
-                  <FloatingCanvasSticker
-                    key={b.id}
-                    block={b}
-                    containerRef={siteContentScrollRef}
-                    isSelected={selectedElementId === `sticker-${b.id}`}
-                    onSelect={() => setSelectedElementId(`sticker-${b.id}`)}
-                    onUpdate={(updater) => updateBlock(b.id, updater)}
-                    onDelete={() => removeBlock(b.id)}
-                    previewMode={previewMode}
-                  />
-                ))}
-
-            {/* Site Hero Banner: fully editable, themes, layout & subtitle/buttons */}
-            {showHero ? (
-              <SiteHero
-                heroData={heroData}
-                onUpdateHero={updateHeroData}
-                pageTitle={pageTitle}
-                onUpdatePageTitle={setPageTitle}
-                pageTitleAlign={pageTitleAlign}
-                onUpdatePageTitleAlign={setPageTitleAlign}
-                heroTitlePos={heroTitlePos}
-                onUpdateHeroTitlePos={updateHeroTitlePos}
-                onResetHeroTitlePos={resetHeroTitlePos}
-                heroSubtitlePos={heroSubtitlePos}
-                onUpdateHeroSubtitlePos={updateHeroSubtitlePos}
-                onResetHeroSubtitlePos={resetHeroSubtitlePos}
-                heroBadgePos={heroBadgePos}
-                onUpdateHeroBadgePos={updateHeroBadgePos}
-                onResetHeroBadgePos={resetHeroBadgePos}
-                heroButtonsPos={heroButtonsPos}
-                onUpdateHeroButtonsPos={updateHeroButtonsPos}
-                onResetHeroButtonsPos={resetHeroButtonsPos}
-                heroSiteNamePos={heroSiteNamePos}
-                onUpdateHeroSiteNamePos={updateHeroSiteNamePos}
-                onResetHeroSiteNamePos={resetHeroSiteNamePos}
-                heroSpotlightPos={heroSpotlightPos}
-                onUpdateHeroSpotlightPos={updateHeroSpotlightPos}
-                onResetHeroSpotlightPos={resetHeroSpotlightPos}
-                heroColor={heroColor}
-                onUpdateHeroColor={setHeroColor}
-                heroImage={heroImage}
-                onUpdateHeroImage={setHeroImage}
-                heroVideo={heroVideo}
-                onUpdateHeroVideo={setHeroVideo}
-                siteName={siteName}
-                onUpdateSiteName={setSiteName}
-                themeFont={themeFont}
-                activeFontObj={activeFontObj}
-                themeTitleSize={themeTitleSize}
-                themeFontWeight={themeFontWeight}
-                themeFontStyle={themeFontStyle}
-                themeTextColor={themeTextColor}
-                previewMode={previewMode}
-                deviceMode={deviceMode}
-                selectedElementId={selectedElementId}
-                onSelectElement={setSelectedElementId}
-                openFileBrowser={openFileBrowser}
-                showToast={showToast}
-                onDuplicateTitle={() => {
-                  pushBlock({ id: Date.now(), type: "text", content: pageTitle || "Title copy", align: pageTitleAlign, color: themeTextColor });
-                  showToast("Title cloned to page");
-                }}
-                onDeleteHero={() => {
-                  updateShowHero(false);
-                  showToast("Hero section deleted", () => updateShowHero(true));
-                }}
-              />
-            ) : !previewMode ? (
-              <div className="p-4 mx-6 my-4 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50/60 flex items-center justify-between text-xs text-gray-500 animate-in fade-in duration-150">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-gray-300" />
-                  <span>Hero section is currently hidden / deleted from this page</span>
-                </div>
-                <button
-                  onClick={() => {
-                    updateShowHero(true);
-                    showToast("Hero section restored");
-                  }}
-                  className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add / Restore Hero Section</span>
-                </button>
-              </div>
-            ) : null}
-
-            {/* Inserted content blocks — draggable to reorder with visual drop line */}
-            {isSinglePageSite &&
-              pagesBeforeCurrent.map((page) => (
-                <ReadOnlyPageSection
-                  key={page.id}
-                  page={page}
-                  themeTextColor={themeTextColor}
-                  siteId={sId}
-                  siteBgColor={siteBgColor}
-                  heroData={heroData}
-                  anchorId={pageSectionAnchorId(page)}
-                />
-              ))}
-
-            <div id={isSinglePageSite ? pageSectionAnchorId(currentPage) : undefined} className="scroll-mt-20">
-            {blocks.map((block, idx) => {
-              if ((block.type === "sticker" || block.type === "icon") && block.mode === "floating") {
-                // In floating mode, sticker is rendered absolutely above with z-index; no in-flow space taken
-                return null;
-              }
-              return (
-              <div
-                key={block.id}
-                id={`block-${block.id}`}
-                className={`relative group/dragwrap transition-all duration-150 ${dragIndex === idx ? "opacity-30 scale-[0.99]" : ""}`}
-                onDragOver={(e) => handleDragOver(e, idx)}
-                onDrop={(e) => handleDrop(e, idx)}
-              >
-                {/* Drop indicator line before */}
-                {dropTarget && dropTarget.index === idx && dropTarget.position === "before" && dragIndex !== idx && (
-                  <div className="absolute -top-1 left-0 right-0 h-1 bg-blue-500 rounded-full shadow-md shadow-blue-500/50 z-30 flex items-center justify-between pointer-events-none animate-in fade-in duration-100">
-                    <div className="w-3 h-3 rounded-full bg-blue-600 -ml-1 border-2 border-white shadow"></div>
-                    <span className="bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">Move here</span>
-                    <div className="w-3 h-3 rounded-full bg-blue-600 -mr-1 border-2 border-white shadow"></div>
-                  </div>
-                )}
-
-                {/* Dedicated Google Sites-style Left Section Hover Controls */}
-                {!previewMode && (
-                  <div className="absolute left-2 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1 p-1 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md opacity-0 group-hover/dragwrap:opacity-100 transition-all hover:scale-105">
-                    {/* Drag Handle */}
-                    <div
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, idx)}
-                      onDragEnd={handleDragEnd}
-                      title="Drag to reorder this section"
-                      className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-grab active:cursor-grabbing transition-colors"
-                    >
-                      <GripVertical className="w-3.5 h-3.5" />
-                    </div>
-
-                    {/* Section Background (Palette) Button */}
-                    <button
-                      type="button"
-                      onClick={() => setActiveSectionBgBlock(block)}
-                      title="Section background colour & image"
-                      className="w-6 h-6 rounded-lg flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors"
-                    >
-                      <Palette className="w-3.5 h-3.5" />
-                    </button>
-
-                    {/* Duplicate Section Button */}
-                    <button
-                      type="button"
-                      onClick={() => duplicateBlock(idx)}
-                      title="Duplicate section"
-                      className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                    >
-                      <Copy className="w-3 h-3" />
-                    </button>
-
-                    {/* Delete Section Button */}
-                    <button
-                      type="button"
-                      onClick={() => removeBlock(block.id)}
-                      title="Delete section"
-                      className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Section Container with Custom Background Colour & Image */}
-                <div
-                  className="relative w-full overflow-hidden transition-all duration-200"
-                  style={{
-                    backgroundColor: block.bgColor && block.bgColor !== "transparent" ? block.bgColor : undefined,
-                    backgroundImage: block.bgImage
-                      ? (block.bgImage.startsWith("url") || block.bgImage.startsWith("linear-gradient") || block.bgImage.startsWith("radial-gradient")
-                          ? block.bgImage
-                          : `url("${block.bgImage}")`)
-                      : undefined,
-                    backgroundSize: block.bgSize || "cover",
-                    backgroundPosition: block.bgPosition || "center",
-                    backgroundRepeat: block.bgRepeat || "no-repeat",
-                  }}
-                >
-                  {/* Background Tint Overlay */}
-                  {block.bgImage && (
-                    <div
-                      className="absolute inset-0 pointer-events-none transition-opacity duration-200"
-                      style={{
-                        backgroundColor: block.bgOverlayColor || "#000000",
-                        opacity: (block.bgOverlayOpacity ?? 40) / 100,
-                      }}
-                    />
-                  )}
-
-                  <div className="relative z-10">
-                    <CanvasBlock
-                      block={block}
-                      onDelete={() => removeBlock(block.id)}
-                      onUpdate={(updater) => updateBlock(block.id, updater)}
-                      onBrowseImage={openFileBrowser}
-                      pageBlocks={blocks}
-                      onMoveUp={() => moveBlockUp(idx)}
-                      onMoveDown={() => moveBlockDown(idx)}
-                      onDuplicate={() => duplicateBlock(idx)}
-                      isFirst={idx === 0}
-                      isLast={idx === blocks.length - 1}
-                      themeTextColor={themeTextColor}
-                      previewMode={previewMode}
-                      siteId={sId}
-                      onOpenSectionBg={(b) => setActiveSectionBgBlock(b)}
-                      siteBgColor={siteBgColor}
-                      heroData={heroData}
-                    />
-                  </div>
-                </div>
-
-                {/* Drop indicator line after */}
-                {dropTarget && dropTarget.index === idx && dropTarget.position === "after" && dragIndex !== idx && (
-                  <div className="absolute -bottom-1 left-0 right-0 h-1 bg-blue-500 rounded-full shadow-md shadow-blue-500/50 z-30 flex items-center justify-between pointer-events-none animate-in fade-in duration-100">
-                    <div className="w-3 h-3 rounded-full bg-blue-600 -ml-1 border-2 border-white shadow"></div>
-                    <span className="bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">Move here</span>
-                    <div className="w-3 h-3 rounded-full bg-blue-600 -mr-1 border-2 border-white shadow"></div>
-                  </div>
-                )}
-              </div>
-              );
-            })}
-            </div>
-
-            {isSinglePageSite &&
-              pagesAfterCurrent.map((page) => (
-                <ReadOnlyPageSection
-                  key={page.id}
-                  page={page}
-                  themeTextColor={themeTextColor}
-                  siteId={sId}
-                  siteBgColor={siteBgColor}
-                  heroData={heroData}
-                  anchorId={pageSectionAnchorId(page)}
-                />
-              ))}
-
-            {blocks.length === 0 && (
-              <div className="min-h-[220px] flex flex-col items-center justify-center text-sm text-gray-400 gap-2 p-8">
-                {previewMode ? (
-                  <span>This page is empty.</span>
-                ) : (
-                  <>
-                    <p className="font-medium text-gray-500">This page has no blocks yet.</p>
-                    <button
-                      onClick={insertText}
-                      className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 text-sm font-medium transition-colors flex items-center gap-1.5"
-                    >
-                      <Type className="w-4 h-4" /> Add a Text box
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Default site footer with embed options for Facebook, Instagram, YouTube */}
-            <SiteFooter
-              data={footerData}
-              onUpdate={setFooterData}
-              previewMode={previewMode}
-              deviceMode={deviceMode}
-              siteName={siteName || initialSiteName}
-              showToast={showToast}
-            />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile Backdrop Overlay for Edit Options Drawer */}
-        {!previewMode && isEditDrawerOpen && (
-          <div
-            onClick={() => setIsEditDrawerOpen(false)}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 lg:hidden animate-in fade-in duration-200"
-          />
-        )}
-
-        {/* Right panel - Responsive Slide-out Drawer on Mobile / Docked on Desktop */}
-        {!previewMode && (
-          <div
-            className={`fixed inset-y-0 right-0 z-50 w-[88vw] max-w-[380px] bg-[#f0f4f9] shadow-2xl flex flex-col transition-transform duration-300 ease-in-out lg:relative lg:inset-auto lg:z-auto lg:w-[360px] lg:border-l lg:border-white/80 lg:shadow-[-8px_0_30px_rgba(15,23,42,0.05)] lg:shrink-0 lg:translate-x-0 ${
-              isEditDrawerOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
-            } overflow-hidden`}
-          >
-            {/* Mobile-only drawer header with close button */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 bg-white/80 lg:hidden shrink-0">
-              <div className="flex items-center gap-2">
-                <Menu className="w-4 h-4 text-indigo-600" />
-                <span className="text-sm font-bold text-slate-800">Site Edit Options</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditDrawerOpen(false)}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
-                title="Close Edit Options"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-3 border-b border-slate-200/60 bg-[#f0f4f9] shrink-0">
-              <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60">
-                {[
-                  { id: "insert", label: "Insert", icon: Plus },
-                  { id: "pages", label: "Pages", icon: Layers },
-                  { id: "themes", label: "Themes", icon: Palette },
-                ].map(({ id, label, icon: TabIcon }) => (
-                  <button
-                    key={id}
-                    onClick={() => setTab(id)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
-                      tab === id
-                        ? "clay-card text-slate-900 font-bold shadow-xs scale-[1.02]"
-                        : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
-                    }`}
-                  >
-                    <TabIcon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {tab === "insert" && (
-              <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
-                {/* 6 Primary Creation Tools with Clay Bubbles */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    onClick={insertText}
-                    className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-indigo-600 transition-all group"
-                  >
-                    <div className="clay-bubble w-9 h-9 bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <TextCursorInput className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold">Text Box</span>
-                  </button>
-                  <button
-                    onClick={insertImage}
-                    className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-rose-600 transition-all group"
-                  >
-                    <div className="clay-bubble w-9 h-9 bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Images className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold">Images</span>
-                  </button>
-                  <button
-                    onClick={insertEmbed}
-                    className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-amber-600 transition-all group"
-                  >
-                    <div className="clay-bubble w-9 h-9 bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <CodeXml className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold">Embed</span>
-                  </button>
-                  <button
-                    onClick={insertVideo}
-                    className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-violet-600 transition-all group"
-                  >
-                    <div className="clay-bubble w-9 h-9 bg-violet-50 text-violet-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Clapperboard className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold">Video</span>
-                  </button>
-                  <button
-                    onClick={() => insertForm("contact")}
-                    className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-purple-600 transition-all group"
-                  >
-                    <div className="clay-bubble w-9 h-9 bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <FileSignature className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold">Forms</span>
-                  </button>
-                </div>
-
-                {/* 🏷️ BRAND LOGO STICKER (FREE PLACEMENT ANYWHERE) */}
-                <div className="clay-card-tinted p-3.5 rounded-2xl border border-blue-200/70 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="clay-bubble w-7 h-7 bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-xs">
-                        🏷️
-                      </div>
-                      <div>
-                        <div className="text-xs font-black text-slate-800">
-                          Brand Logo Sticker
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-medium">
-                          Freely drag, scale &amp; tilt anywhere on canvas
-                        </div>
-                      </div>
-                    </div>
-                    <span className="clay-pill text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200/50">
-                      Floatable
-                    </span>
-                  </div>
-
-                  {/* Logo Live Visual Preview Banner */}
-                  <div className="clay-inset flex items-center gap-3 p-2.5 rounded-xl border border-white/80 bg-white/70">
-                    <div className="w-12 h-12 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
-                      {headerData?.logo || SAMPLE_BRAND_LOGOS[0]?.src ? (
-                        <img
-                          src={headerData?.logo || SAMPLE_BRAND_LOGOS[0]?.src}
-                          alt="Brand Logo"
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <span className="text-lg">🏷️</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-slate-900 truncate">
-                        {headerData?.siteTitle || "Your Brand Logo"}
-                      </div>
-                      <div className="text-[10px] text-slate-500 truncate">
-                        {headerData?.logo ? "Custom Brand Logo" : "Default Vector Brand Mark"}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Placement Buttons */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => insertLogoSticker()}
-                      className="clay-btn-primary py-2 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
-                      title="Drop this logo directly on canvas to drag anywhere"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Drop on Canvas</span>
-                    </button>
-
-                    <label
-                      className="clay-btn py-2 px-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-blue-700 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                      title="Upload custom logo file and drop on canvas"
-                    >
-                      <Upload className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Upload &amp; Drop</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const reader = new FileReader();
-                            reader.onload = (ev) => {
-                              insertLogoSticker(ev.target.result);
-                            };
-                            reader.readAsDataURL(file);
-                          }
+                {/* Christmas Falling Snowflakes Particle Overlay */}
+                {(heroData?.customBgGradient?.includes("snowfall") || siteBgColor?.includes("snowfall")) && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
+                    {Array.from({ length: 28 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="snow-particle"
+                        style={{
+                          left: `${(i * 3.6 + (i % 4) * 1.5)}%`,
+                          width: `${(i % 3 === 0 ? 6 : i % 2 === 0 ? 4 : 3)}px`,
+                          height: `${(i % 3 === 0 ? 6 : i % 2 === 0 ? 4 : 3)}px`,
+                          opacity: 0.35 + (i % 5) * 0.14,
+                          animationDuration: `${3.5 + (i % 4) * 1.3}s`,
+                          animationDelay: `${(i * 0.3) % 3}s`,
                         }}
                       />
-                    </label>
-                  </div>
-
-                  {/* Preset Brand Styles Quick Pick */}
-                  <div className="space-y-1.5 pt-1 border-t border-blue-100/60">
-                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                      <span>Sample Logo Designs</span>
-                      <span className="text-[9px] text-blue-600 font-medium">Click to drop</span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {SAMPLE_BRAND_LOGOS.slice(0, 4).map((logoPreset) => {
-                        const logoSrc = logoPreset.src || logoPreset.svg;
-                        const logoName = logoPreset.title || logoPreset.name || "Brand";
-                        return (
-                          <button
-                            key={logoPreset.id}
-                            type="button"
-                            onClick={() => insertLogoSticker(logoSrc)}
-                            className="clay-card-interactive p-1 rounded-xl flex flex-col items-center justify-center bg-white border border-slate-200/80 aspect-square group"
-                            title={`Drop ${logoName} on Canvas`}
-                          >
-                            <div className="w-8 h-8 rounded-lg p-0.5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                              <img src={logoSrc} alt={logoName} className="max-w-full max-h-full object-contain" />
-                            </div>
-                            <span className="text-[8.5px] font-semibold text-slate-700 truncate w-full text-center mt-0.5">
-                              {logoName.split(" ")[0]}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stickers & DuoTone Icons Pack Section */}
-                <div className="clay-card p-3.5 rounded-2xl border border-teal-200/70 shadow-xs space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                      <span className="text-xs font-bold text-slate-800">Stickers &amp; DuoTone Icons</span>
-                    </div>
-                    <span className="clay-pill text-[10px] font-bold text-teal-700 bg-teal-100/70 px-2 py-0.5 rounded-full">
-                      {STICKERS_AND_ICONS_DATA.length} Items
-                    </span>
-                  </div>
-
-                  {/* Category Pills */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[10px]">
-                    {STICKER_ICON_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedStickerCat(cat.id)}
-                        className={`clay-pill px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all ${
-                          selectedStickerCat === cat.id
-                            ? "bg-slate-900 text-white shadow-xs font-bold"
-                            : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
                     ))}
                   </div>
+                )}
 
-                  {/* Quick Pick 4-Item Grid */}
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {STICKERS_AND_ICONS_DATA
-                      .filter((item) => (selectedStickerCat === "all" ? true : item.category === selectedStickerCat))
-                      .slice(0, 4)
-                      .map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => insertSticker(item)}
-                          className="clay-card-interactive flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200/80 hover:border-teal-500 transition-all group aspect-square"
-                          title={`Insert ${item.name}`}
-                        >
-                          <div className="w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            {renderStickerOrIcon(item, {
-                              fill: item.fill,
-                              accent: item.accent,
-                              stroke: item.stroke,
-                              companyName: "BRAND",
-                              slogan: "EST. 2026",
-                            })}
-                          </div>
-                          <span className="text-[9px] font-semibold text-slate-700 truncate w-full text-center mt-1">
-                            {item.name.replace(/^(Peeled\s*|Badge\s*|Icon\s*)/i, "")}
-                          </span>
-                        </button>
-                      ))}
-                  </div>
+                {/* Screen-Pinned Floating Stickers (fixed viewport overlay badges) */}
+                {blocks
+                  .filter((b) => (b.type === "sticker" || b.type === "icon") && b.mode === "floating" && b.lockMode === "screen")
+                  .map((b) => (
+                    <FloatingCanvasSticker
+                      key={b.id}
+                      block={b}
+                      containerRef={siteCanvasRef}
+                      isSelected={selectedElementId === `sticker-${b.id}`}
+                      onSelect={() => setSelectedElementId(`sticker-${b.id}`)}
+                      onUpdate={(updater) => updateBlock(b.id, updater)}
+                      onDelete={() => removeBlock(b.id)}
+                      previewMode={previewMode}
+                    />
+                  ))}
 
-                  {/* Open Full Collection Library Modal Button */}
-                  <button
-                    type="button"
-                    onClick={() => setIconsModalOpen(true)}
-                    className="clay-btn w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform group"
-                  >
-                    <span>Browse All Stickers &amp; Icons</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-teal-400 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
+                {/* Browser Window Outer Layer Frame Bar (matching user reference) */}
+                {!previewMode && (
+                  <SiteOuterLayerBar
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    onAddPage={addPage}
+                    deviceMode={deviceMode}
+                    onChangeDeviceMode={setDeviceMode}
+                    customDomain={customDomain}
+                    onOpenDomainModal={() => setDomainModalOpen(true)}
+                    previewMode={previewMode}
+                    rightSlot={
+                      previewMode ? null : isAtelier ? (
+                        <CafeThemeButton cfg={ATELIER_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isDental ? (
+                        <CafeThemeButton cfg={DENTAL_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isCare ? (
+                        <CafeThemeButton cfg={CARE_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isGrand ? (
+                        <CafeThemeButton cfg={GRAND_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isOpenhouse ? (
+                        <CafeThemeButton cfg={OPENHOUSE_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isBayleaf ? (
+                        <CafeThemeButton cfg={BAYLEAF_THEME} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isTheobroma ? (
+                        <TheobromaThemeButton headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isCakeStudio ? (
+                        <CakeStudioThemeButton headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isSweetsShop ? (
+                        <SweetsThemeButton headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isZamZam ? (
+                        <ZamZamThemeButton headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : isPrincess ? (
+                        <PrincessThemeButton headerData={headerData} onUpdateHeader={updateHeaderData} />
+                      ) : null
+                    }
+                  />
+                )}
 
-                  {/* Clear Stickers from Canvas Button if stickers present */}
-                  {blocks.some((b) => (b.type === "sticker" || b.type === "icon") && b.subType !== "logo-sticker") && (
+                {/* Site navigation header: fully editable, themes, text color & element deletions */}
+                {isAtelier ? (
+                  <AtelierSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isDental ? (
+                  <DentalSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isCare ? (
+                  <CareSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isGrand ? (
+                  <GrandSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isBayleaf ? (
+                  <BayleafSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isOpenhouse ? (
+                  <OpenhouseSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isBigCup ? (
+                  <BigCupSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isZamZam ? (
+                  <ZamZamSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isFinder ? (
+                  <FinderSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isGym ? (
+                  <GymSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    onSelectPage={goToPage}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isMart ? (
+                  <MartSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isElectro ? (
+                  <ElectroStoreSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isSweetsShop ? (
+                  <SweetsSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isCakeStudio ? (
+                  <CakeStudioSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isTheobroma ? (
+                  <TheobromaSiteHeader
+                    logo={logo}
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isDaryaganj ? (
+                  <DaryaganjSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isPrincess ? (
+                  <PrincessSiteHeader
+                    siteName={siteName}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                    onNavigate={(page) => {
+                      const targetPage = pages.find((p) => p.name.toLowerCase().includes(page));
+                      if (targetPage) goToPage(targetPage.id);
+                    }}
+                    onOpenSearch={() => { }}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    cartCount={cartItemCount}
+                  />
+                ) : isTaj ? (
+                  <TajSiteHeader
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                    previewMode={previewMode}
+                    onNavigate={(page) => {
+                      const targetPage = pages.find((p) => p.name.toLowerCase().includes(page));
+                      if (targetPage) goToPage(targetPage.id);
+                    }}
+                    onOpenBooking={() => { }}
+                  />
+                ) : isSwagath ? (
+                  <SwagathSiteHeader
+                    siteName={siteName}
+                    previewMode={previewMode}
+                    standalone={false}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                    onLocateClick={() => {
+                      const el = document.querySelector("#locations");
+                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    onBookTableClick={() => {
+                      const el = document.querySelector("#dining");
+                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  />
+                ) : isSaffron ? (
+                  <SaffronSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                    logo={logo}
+                    onUpdateLogo={updateLogo}
+                  />
+                ) : isGeetham ? (
+                  <GeethamSiteHeader
+                    siteName={siteName}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    cartCount={cartItemCount}
+                    onOpenCart={() => setIsCartDrawerOpen(true)}
+                    previewMode={previewMode}
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                  />
+                ) : isRameshwaram ? (
+                  blocks.some((b) => b.type === "rameshwaram-hero") ? null : (
+                    <RameshwaramSiteHeader
+                      siteName={siteName}
+                      pages={pages}
+                      currentPageId={currentPageId}
+                      onSelectPage={goToPage}
+                      cartCount={cartItemCount}
+                      onOpenCart={() => setIsCartDrawerOpen(true)}
+                      previewMode={previewMode}
+                      headerData={headerData}
+                      onUpdateHeader={updateHeaderData}
+                    />
+                  )
+                ) : showSiteHeader ? (
+                  <EditableSiteHeader
+                    headerData={headerData}
+                    onUpdateHeader={updateHeaderData}
+                    themeTextColor={themeTextColor}
+                    siteName={siteName}
+                    onUpdateSiteName={setSiteName}
+                    logo={logo}
+                    onUpdateLogo={updateLogo}
+                    pages={pages}
+                    currentPageId={currentPageId}
+                    onSelectPage={goToPage}
+                    onAddPage={addPage}
+                    onRenamePage={renamePage}
+                    onRemovePage={removePage}
+                    blocks={blocks}
+                    previewMode={previewMode}
+                    deviceMode={deviceMode}
+                    openFileBrowser={openFileBrowser}
+                    showToast={showToast}
+                    siteId={cartSiteId}
+                    showCart={isRestaurantOrBakery}
+                    onDeleteHeader={() => {
+                      updateShowSiteHeader(false);
+                      showToast("Header section deleted", () => updateShowSiteHeader(true));
+                    }}
+                  />
+                ) : !previewMode ? (
+                  <div className="p-3.5 mx-6 my-3 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50/60 flex items-center justify-between text-xs text-gray-500 animate-in fade-in duration-150">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-gray-300" />
+                      <span>Header navigation is currently hidden / deleted from this page</span>
+                    </div>
                     <button
-                      type="button"
                       onClick={() => {
-                        clearThemeStickers();
-                        showToast("All stickers cleared from page");
+                        updateShowSiteHeader(true);
+                        showToast("Header section restored");
                       }}
-                      className="w-full py-1.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove Stickers from Page</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add / Restore Header</span>
                     </button>
-                  )}
-                </div>
+                  </div>
+                ) : null}
 
-                {/* Restaurant Section */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <span>Restaurant Widgets</span>
-                    <span className="clay-pill text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-mono">4 items</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={insertMenu}
-                      className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-orange-400 text-slate-700 hover:text-orange-600 transition-all group text-left"
-                    >
-                      <div className="clay-bubble w-7 h-7 bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                        <UtensilsCrossed className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-medium">Menu</span>
-                    </button>
-                    <button
-                      onClick={insertHours}
-                      className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-blue-400 text-slate-700 hover:text-blue-600 transition-all group text-left"
-                    >
-                      <div className="clay-bubble w-7 h-7 bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <Clock className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-medium">Hours</span>
-                    </button>
-                    <button
-                      onClick={insertReservation}
-                      className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-emerald-400 text-slate-700 hover:text-emerald-600 transition-all group text-left"
-                    >
-                      <div className="clay-bubble w-7 h-7 bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <CalendarCheck className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-medium">Book Table</span>
-                    </button>
-                    <button
-                      onClick={insertGallery}
-                      className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-purple-400 text-slate-700 hover:text-purple-600 transition-all group text-left"
-                    >
-                      <div className="clay-bubble w-7 h-7 bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                        <Images className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-medium">Gallery</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* More Blocks list */}
-                <div className="space-y-1.5 pt-1 border-t border-slate-200/60">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Components &amp; Media
-                  </div>
-                  <div className="space-y-1">
-                    {[
-                      { onClick: () => insertForm("contact"), Icon: ClipboardList, label: "Form Filling (Contact & Leads)" },
-                      { onClick: insertCollapsible, Icon: ChevronsUpDown, label: "Collapsible Group" },
-                      { onClick: insertToc, Icon: List, label: "Table of Contents" },
-                      { onClick: insertCarousel, Icon: GalleryHorizontal, label: "Image Carousel" },
-                      { onClick: insertButton, Icon: RectangleHorizontal, label: "Button Component" },
-                      { onClick: insertDivider, Icon: Minus, label: "Divider Line" },
-                      { onClick: insertSpacer, Icon: Space, label: "Spacer" },
-                      { onClick: insertSocial, Icon: Share2, label: "Social Links" },
-                      { onClick: insertPlaceholder, Icon: SquareDashedBottom, label: "Placeholder Box" },
-                      { onClick: insertYoutube, Icon: Youtube, label: "YouTube Embed" },
-                      { onClick: insertCalendar, Icon: Calendar, label: "Calendar Event" },
-                    ].map(({ onClick, Icon, label }) => (
-                      <button
-                        key={label}
-                        onClick={onClick}
-                        className="clay-card-interactive w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/70 hover:bg-white text-slate-700 text-left transition-all border border-slate-200/50 group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-900 transition-colors" />
-                          <span className="text-xs font-medium text-slate-700 group-hover:text-slate-900">{label}</span>
-                        </div>
-                        <Plus className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 opacity-0 group-hover:opacity-100 transition-all" />
-                      </button>
+                {/* Everything below the site header scrolls in its own boxed region */}
+                <div
+                  ref={siteContentScrollRef}
+                  className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden site-content-scroll relative"
+                >
+                  {/* Page-Locked Floating Stickers (scroll with page content, anchored to their section!) */}
+                  {blocks
+                    .filter((b) => (b.type === "sticker" || b.type === "icon") && b.mode === "floating" && b.lockMode !== "screen")
+                    .map((b) => (
+                      <FloatingCanvasSticker
+                        key={b.id}
+                        block={b}
+                        containerRef={siteContentScrollRef}
+                        isSelected={selectedElementId === `sticker-${b.id}`}
+                        onSelect={() => setSelectedElementId(`sticker-${b.id}`)}
+                        onUpdate={(updater) => updateBlock(b.id, updater)}
+                        onDelete={() => removeBlock(b.id)}
+                        previewMode={previewMode}
+                      />
                     ))}
-                  </div>
-                </div>
 
-                {/* Layout Blocks */}
-                <div className="pt-2 border-t border-slate-200/60">
-                  <button
-                    onClick={() => setBlocksOpen((o) => !o)}
-                    className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 hover:text-slate-700 transition-colors"
-                  >
-                    <span>Layout Blocks</span>
-                    <ChevronUp className={`w-3.5 h-3.5 transition-transform ${blocksOpen ? "" : "rotate-180"}`} />
-                  </button>
-
-                  {blocksOpen && (
-                    <div className="grid grid-cols-2 gap-2.5 animate-in fade-in duration-150">
-                      {BLOCK_VARIANTS.map((variant) => (
-                        <div
-                          key={variant}
-                          onClick={() => insertLayout(variant)}
-                          className="clay-card clay-card-interactive aspect-[4/3] border border-slate-200/90 rounded-2xl hover:border-slate-800 cursor-pointer transition-all overflow-hidden bg-white group p-1"
-                        >
-                          <BlockThumb variant={variant} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {tab === "pages" && (
-              <div className="flex-1 p-4 overflow-y-auto no-scrollbar space-y-4">
-                <div>
-                  <span className="text-xs font-extrabold tracking-wider text-slate-800 uppercase">Site Pages</span>
-                  <p className="text-[11px] text-slate-400">Manage structure &amp; navigation</p>
-                </div>
-
-                <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60">
-                  <button
-                    type="button"
-                    onClick={() => setSiteModeChoice("single")}
-                    className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
-                      siteMode === "single"
-                        ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
-                        : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    Single page website
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSiteModeChoice("multi")}
-                    className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
-                      siteMode !== "single"
-                        ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
-                        : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    Multiple page website
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-slate-400">
-                    {siteMode === "single"
-                      ? `${pages.length} section${pages.length === 1 ? "" : "s"} · locked`
-                      : `${pages.length} page${pages.length === 1 ? "" : "s"}`}
-                  </span>
-                  <button
-                    onClick={addPage}
-                    disabled={siteMode === "single"}
-                    title={siteMode === "single" ? "This site is locked to a single page" : "Add page"}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 ${
-                      siteMode === "single"
-                        ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                        : "clay-btn-primary"
-                    }`}
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add page
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {pages.map((p) => {
-                    const isCurrent = p.id === currentPageId;
-                    return (
-                      <div
-                        key={p.id}
-                        onClick={() => goToPage(p.id)}
-                        className={`clay-card-interactive flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-all ${
-                          isCurrent
-                            ? "clay-card-tinted border-blue-400/80 shadow-xs ring-2 ring-blue-500/20"
-                            : "bg-white border-slate-200/80 text-slate-700 hover:border-slate-300"
-                        }`}
+                  {/* Site Hero Banner: fully editable, themes, layout & subtitle/buttons */}
+                  {isTheobroma || isCakeStudio || isSweetsShop || isElectro || isMart || isGym || isFinder || isZamZam || isBigCup || isOpenhouse || isBayleaf || isGrand || isAtelier || isCare || isDental || isDaryaganj || isPrincess || isTaj || isSwagath || isSaffron || isGeetham || isRameshwaram || isPunjab || blocks.some((b) => b.type && (b.type.endsWith("-hero") || b.type.startsWith("sb-") || b.type.startsWith("rameshwaram-") || b.type.startsWith("saffron-") || b.type.startsWith("geetham-") || b.type.startsWith("swagath-") || b.type.startsWith("taj-") || b.type.startsWith("princess-") || b.type.startsWith("daryaganj-") || b.type.startsWith("punjab-"))) ? null : showHero ? (
+                    <SiteHero
+                      heroData={heroData}
+                      onUpdateHero={updateHeroData}
+                      pageTitle={pageTitle}
+                      onUpdatePageTitle={setPageTitle}
+                      pageTitleAlign={pageTitleAlign}
+                      onUpdatePageTitleAlign={setPageTitleAlign}
+                      heroTitlePos={heroTitlePos}
+                      onUpdateHeroTitlePos={updateHeroTitlePos}
+                      onResetHeroTitlePos={resetHeroTitlePos}
+                      heroSubtitlePos={heroSubtitlePos}
+                      onUpdateHeroSubtitlePos={updateHeroSubtitlePos}
+                      onResetHeroSubtitlePos={resetHeroSubtitlePos}
+                      heroBadgePos={heroBadgePos}
+                      onUpdateHeroBadgePos={updateHeroBadgePos}
+                      onResetHeroBadgePos={resetHeroBadgePos}
+                      heroButtonsPos={heroButtonsPos}
+                      onUpdateHeroButtonsPos={updateHeroButtonsPos}
+                      onResetHeroButtonsPos={resetHeroButtonsPos}
+                      heroSiteNamePos={heroSiteNamePos}
+                      onUpdateHeroSiteNamePos={updateHeroSiteNamePos}
+                      onResetHeroSiteNamePos={resetHeroSiteNamePos}
+                      heroSpotlightPos={heroSpotlightPos}
+                      onUpdateHeroSpotlightPos={updateHeroSpotlightPos}
+                      onResetHeroSpotlightPos={resetHeroSpotlightPos}
+                      heroColor={heroColor}
+                      onUpdateHeroColor={setHeroColor}
+                      heroImage={heroImage}
+                      onUpdateHeroImage={setHeroImage}
+                      cornerPhotos={heroCornerPhotos}
+                      heroVideo={heroVideo}
+                      onUpdateHeroVideo={setHeroVideo}
+                      siteName={siteName}
+                      onUpdateSiteName={setSiteName}
+                      themeFont={themeFont}
+                      activeFontObj={activeFontObj}
+                      themeTitleSize={themeTitleSize}
+                      themeFontWeight={themeFontWeight}
+                      themeFontStyle={themeFontStyle}
+                      themeTextColor={themeTextColor}
+                      previewMode={previewMode}
+                      deviceMode={deviceMode}
+                      selectedElementId={selectedElementId}
+                      onSelectElement={setSelectedElementId}
+                      openFileBrowser={openFileBrowser}
+                      showToast={showToast}
+                      onDuplicateTitle={() => {
+                        pushBlock({ id: Date.now(), type: "text", content: pageTitle || "Title copy", align: pageTitleAlign, color: themeTextColor });
+                        showToast("Title cloned to page");
+                      }}
+                      onDeleteHero={() => {
+                        updateShowHero(false);
+                        showToast("Hero section deleted", () => updateShowHero(true));
+                      }}
+                    />
+                  ) : !previewMode ? (
+                    <div className="p-4 mx-6 my-4 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50/60 flex items-center justify-between text-xs text-gray-500 animate-in fade-in duration-150">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-gray-300" />
+                        <span>Hero section is currently hidden / deleted from this page</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          updateShowHero(true);
+                          showToast("Hero section restored");
+                        }}
+                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`clay-bubble w-7 h-7 flex items-center justify-center shrink-0 ${isCurrent ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>
-                            <Layers className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="min-w-0">
-                            <span className="text-xs font-bold truncate block">{p.name}</span>
-                            {isCurrent && (
-                              <span className="text-[9px] font-semibold text-blue-600">Active Page</span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); renamePage(p.id); }}
-                            className="clay-btn w-7 h-7 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors"
-                            title="Rename page"
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          {pages.length > 1 && siteMode !== "single" && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); removePage(p.id); }}
-                              className="clay-btn w-7 h-7 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 transition-colors"
-                              title="Delete page"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add / Restore Hero Section</span>
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {/* Inserted content blocks — draggable to reorder with visual drop line */}
+                  {isSinglePageSite &&
+                    pagesBeforeCurrent.map((page) => (
+                      <ReadOnlyPageSection
+                        key={page.id}
+                        page={page}
+                        themeTextColor={themeTextColor}
+                        siteId={cartSiteId}
+                        siteBgColor={siteBgColor}
+                        heroData={heroData}
+                        anchorId={pageSectionAnchorId(page)}
+                      />
+                    ))}
+
+                  <div id={isSinglePageSite ? pageSectionAnchorId(currentPage) : undefined} className="scroll-mt-20">
+                    {blocks.map((block, idx) => {
+                      if ((block.type === "sticker" || block.type === "icon") && block.mode === "floating") {
+                        // In floating mode, sticker is rendered absolutely above with z-index; no in-flow space taken
+                        return null;
+                      }
+                      return (
+                        <div
+                          key={block.id}
+                          id={`block-${block.id}`}
+                          className={`relative group/dragwrap transition-all duration-150 ${dragIndex === idx ? "opacity-30 scale-[0.99]" : ""}`}
+                          onDragOver={(e) => handleDragOver(e, idx)}
+                          onDrop={(e) => handleDrop(e, idx)}
+                        >
+                          {/* Drop indicator line before */}
+                          {dropTarget && dropTarget.index === idx && dropTarget.position === "before" && dragIndex !== idx && (
+                            <div className="absolute -top-1 left-0 right-0 h-1 bg-blue-500 rounded-full shadow-md shadow-blue-500/50 z-30 flex items-center justify-between pointer-events-none animate-in fade-in duration-100">
+                              <div className="w-3 h-3 rounded-full bg-blue-600 -ml-1 border-2 border-white shadow"></div>
+                              <span className="bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">Move here</span>
+                              <div className="w-3 h-3 rounded-full bg-blue-600 -mr-1 border-2 border-white shadow"></div>
+                            </div>
+                          )}
+
+                          {/* Dedicated Google Sites-style Left Section Hover Controls */}
+                          {!previewMode && (
+                            <div className="absolute left-2 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1 p-1 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md opacity-0 group-hover/dragwrap:opacity-100 transition-all hover:scale-105">
+                              {/* Drag Handle */}
+                              <div
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, idx)}
+                                onDragEnd={handleDragEnd}
+                                title="Drag to reorder this section"
+                                className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-grab active:cursor-grabbing transition-colors"
+                              >
+                                <GripVertical className="w-3.5 h-3.5" />
+                              </div>
+
+                              {/* Section Background (Palette) Button */}
+                              <button
+                                type="button"
+                                onClick={() => setActiveSectionBgBlock(block)}
+                                title="Section background colour & image"
+                                className="w-6 h-6 rounded-lg flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors"
+                              >
+                                <Palette className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Duplicate Section Button */}
+                              <button
+                                type="button"
+                                onClick={() => duplicateBlock(idx)}
+                                title="Duplicate section"
+                                className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+
+                              {/* Delete Section Button */}
+                              <button
+                                type="button"
+                                onClick={() => removeBlock(block.id)}
+                                title="Delete section"
+                                className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Section Container with Custom Background Colour & Image & Scroll Reveal */}
+                          {(() => {
+                            const hasCustomBg = Boolean((block.bgColor && block.bgColor !== "transparent") || block.bgImage);
+                            const isLightBg = isBgColorLight(block.bgColor);
+                            const isTopBlock = idx === 0;
+                            const isSelectedBlock = selectedElementId === `block-${block.id}` || selectedElementId === `sticker-${block.id}`;
+                            return (
+                              <ScrollReveal
+                                forceVisible={isTopBlock || isSelectedBlock || dragIndex !== null}
+                                containerRef={siteContentScrollRef}
+                                delay={Math.min(idx * 40, 200)}
+                              >
+                                <div
+                                  data-custom-section-bg={hasCustomBg ? "true" : undefined}
+                                  data-light-section-bg={hasCustomBg && isLightBg ? "true" : undefined}
+                                  className="relative w-full overflow-hidden transition-all duration-200"
+                                  style={{
+                                    backgroundColor: block.bgColor && block.bgColor !== "transparent" ? block.bgColor : undefined,
+                                    backgroundImage: block.bgImage
+                                      ? (block.bgImage.startsWith("url") || block.bgImage.startsWith("linear-gradient") || block.bgImage.startsWith("radial-gradient")
+                                        ? block.bgImage
+                                        : `url("${block.bgImage}")`)
+                                      : undefined,
+                                    backgroundSize: block.bgSize || "cover",
+                                    backgroundPosition: block.bgPosition || "center",
+                                    backgroundRepeat: block.bgRepeat || "no-repeat",
+                                  }}
+                                >
+                                  {/* Background Tint Overlay */}
+                                  {block.bgImage && (
+                                    <div
+                                      className="absolute inset-0 pointer-events-none transition-opacity duration-200"
+                                      style={{
+                                        backgroundColor: block.bgOverlayColor || "#000000",
+                                        opacity: (block.bgOverlayOpacity ?? 40) / 100,
+                                      }}
+                                    />
+                                  )}
+
+                                  <div className={`relative z-10 ${hasCustomBg ? "custom-section-bg-active" : ""}`}>
+                                    <CanvasBlock
+                                      block={block}
+                                      onDelete={() => removeBlock(block.id)}
+                                      onUpdate={(updater) => updateBlock(block.id, updater)}
+                                      onBrowseImage={openFileBrowser}
+                                      pageBlocks={blocks}
+                                      onMoveUp={() => moveBlockUp(idx)}
+                                      onMoveDown={() => moveBlockDown(idx)}
+                                      onDuplicate={() => duplicateBlock(idx)}
+                                      isFirst={idx === 0}
+                                      isLast={idx === blocks.length - 1}
+                                      themeTextColor={themeTextColor}
+                                      previewMode={previewMode}
+                                      siteId={cartSiteId}
+                                      onOpenSectionBg={(b) => setActiveSectionBgBlock(b)}
+                                      siteBgColor={siteBgColor}
+                                      cartBgColor={cartBgColor}
+                                      cartTextColor={cartTextColor}
+                                      heroData={heroData}
+                                    />
+                                  </div>
+                                </div>
+                              </ScrollReveal>
+                            );
+                          })()}
+
+                          {/* Drop indicator line after */}
+                          {dropTarget && dropTarget.index === idx && dropTarget.position === "after" && dragIndex !== idx && (
+                            <div className="absolute -bottom-1 left-0 right-0 h-1 bg-blue-500 rounded-full shadow-md shadow-blue-500/50 z-30 flex items-center justify-between pointer-events-none animate-in fade-in duration-100">
+                              <div className="w-3 h-3 rounded-full bg-blue-600 -ml-1 border-2 border-white shadow"></div>
+                              <span className="bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">Move here</span>
+                              <div className="w-3 h-3 rounded-full bg-blue-600 -mr-1 border-2 border-white shadow"></div>
+                            </div>
                           )}
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="clay-card p-3 rounded-2xl text-[11px] text-slate-500 border border-slate-200/60 bg-white/60 flex items-center gap-2">
-                  <span className="text-sm">💡</span>
-                  <span>
-                    {siteMode === "single"
-                      ? "Click any page above to jump straight to that section and edit it — visitors scroll to it instead of leaving the page."
-                      : "Click any page above to switch views and customize individual layout content."}
-                  </span>
-                </div>
-              </div>
-            )}
+                      );
+                    })}
+                  </div>
 
-            {tab === "themes" && (
-              <div className="flex-1 p-4 overflow-y-auto no-scrollbar space-y-4">
-                <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60 overflow-x-auto">
-                  {[
-                    { id: "all", label: "All" },
-                    { id: "festivals", label: "Festivals 🎉" },
-                    { id: "header", label: "Header" },
-                    { id: "hero", label: "Hero" },
-                    { id: "typography", label: "Fonts" },
-                  ].map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setThemesSubTab(st.id)}
-                      className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
-                        themesSubTab === st.id
-                          ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
-                          : "text-slate-500 hover:text-slate-900"
+                  {isSinglePageSite &&
+                    pagesAfterCurrent.map((page) => (
+                      <ReadOnlyPageSection
+                        key={page.id}
+                        page={page}
+                        themeTextColor={themeTextColor}
+                        siteId={cartSiteId}
+                        siteBgColor={siteBgColor}
+                        cartBgColor={cartBgColor}
+                        cartTextColor={cartTextColor}
+                        heroData={heroData}
+                        anchorId={pageSectionAnchorId(page)}
+                      />
+                    ))}
+
+                  {blocks.length === 0 && (
+                    <div className="min-h-[220px] flex flex-col items-center justify-center text-sm text-gray-400 gap-2 p-8">
+                      {previewMode ? (
+                        <span>This page is empty.</span>
+                      ) : (
+                        <>
+                          <p className="font-medium text-gray-500">This page has no blocks yet.</p>
+                          <button
+                            onClick={insertText}
+                            className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 text-sm font-medium transition-colors flex items-center gap-1.5"
+                          >
+                            <Type className="w-4 h-4" /> Add a Text box
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Default site footer with embed options for Facebook, Instagram, YouTube */}
+                  {isAtelier ? (
+                    <AtelierSiteFooter siteName={headerData?.siteName || siteName || "Atelier"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isDental ? (
+                    <DentalSiteFooter siteName={headerData?.siteName || siteName || "BrightSmile Dental"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isCare ? (
+                    <CareSiteFooter siteName={headerData?.siteName || siteName || "CareSpring"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isGrand ? (
+                    <GrandSiteFooter previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isBayleaf ? (
+                    <BayleafSiteFooter siteName={headerData?.siteName || siteName || "Bayleaf"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isOpenhouse ? (
+                    <OpenhouseSiteFooter siteName={headerData?.siteName || siteName || "Openhouse"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isBigCup ? (
+                    <BigCupSiteFooter siteName={headerData?.siteName || siteName || "Big Cup Café"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isZamZam ? (
+                    <ZamZamSiteFooter siteName={headerData?.siteName || siteName || "Zam Zam Sweets"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isFinder ? (
+                    <FinderSiteFooter siteName={headerData?.siteName || siteName || "FitFinder"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isGym ? (
+                    <GymSiteFooter siteName={headerData?.siteName || siteName || "IRONPEAK"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isMart ? (
+                    <MartSiteFooter siteName={headerData?.siteName || siteName || "kartly"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isElectro ? (
+                    <ElectroStoreSiteFooter siteName={headerData?.siteName || siteName || "voltix"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isSweetsShop ? (
+                    <SweetsSiteFooter siteName={headerData?.siteName || siteName || "Heritage Sweets"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isCakeStudio ? (
+                    <CakeStudioSiteFooter siteName={headerData?.siteName || siteName || "Sugar & Bloom"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isTheobroma ? (
+                    <TheobromaSiteFooter siteName={headerData?.siteName || siteName || "Theobroma"} previewMode={previewMode} headerData={headerData} onUpdateHeader={updateHeaderData} />
+                  ) : isDaryaganj ? (
+                    <DaryaganjSiteFooter siteName={headerData?.siteName || siteName || "Daryaganj"} previewMode={previewMode} />
+                  ) : isPrincess ? (
+                    <PrincessSiteFooter
+                      siteName={siteName || "Princess Jewels"}
+                      footerData={footerData}
+                      previewMode={previewMode}
+                      onUpdateFooter={setFooterData}
+                      onNavigate={(page) => {
+                        const targetPage = pages.find((p) => p.name.toLowerCase().includes(page));
+                        if (targetPage) goToPage(targetPage.id);
+                      }}
+                    />
+                  ) : isTaj ? (
+                    <TajSiteFooter
+                      footerData={footerData}
+                      onUpdateFooter={setFooterData}
+                      previewMode={previewMode}
+                      onNavigate={(page) => {
+                        const targetPage = pages.find((p) => p.name.toLowerCase().includes(page));
+                        if (targetPage) goToPage(targetPage.id);
+                      }}
+                    />
+                  ) : isSwagath ? (
+                    <SwagathSiteFooter
+                      siteName={siteName || "Swagath Restaurant"}
+                      previewMode={previewMode}
+                      footerData={footerData}
+                      onUpdateFooter={setFooterData}
+                    />
+                  ) : isSaffron ? (
+                    <SaffronSiteFooter
+                      siteName={siteName || "Saffron Restaurant"}
+                      previewMode={previewMode}
+                      footerData={footerData}
+                      onUpdateFooter={setFooterData}
+                      logo={logo || headerData?.logo}
+                      onUpdateLogo={(newLogo) => {
+                        updateLogo(newLogo);
+                        updateHeaderData({ ...(headerData || {}), logo: newLogo });
+                      }}
+                    />
+                  ) : isGeetham ? (
+                    <GeethamSiteFooter
+                      siteName={siteName || "Geetham Veg Restaurant"}
+                      previewMode={previewMode}
+                      footerData={footerData}
+                      onUpdateFooter={setFooterData}
+                    />
+                  ) : (
+                    <SiteFooter
+                      data={footerData}
+                      onUpdate={setFooterData}
+                      previewMode={previewMode}
+                      deviceMode={deviceMode}
+                      siteName={siteName || initialSiteName}
+                      showToast={showToast}
+                    />
+                  )}
+                </div>
+
+                {/* ── FLOATING CART BUTTON INSIDE SITE CANVAS (From Uiverse.io by mi-series) ── */}
+                {(isRestaurantOrBakery || cartItemCount > 0) && !isTheobroma && !isDaryaganj && !isSaffron && !isGeetham && !isSwagath && cartItemCount > 0 && (
+                  <div
+                    className={`absolute z-40 pointer-events-auto ${deviceMode === "mobile"
+                      ? "bottom-3 right-3"
+                      : deviceMode === "tablet"
+                        ? "bottom-4 right-4"
+                        : "bottom-5 right-5 sm:bottom-6 sm:right-6"
                       }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setIsCartDrawerOpen(true)}
+                      className="uiverse-cart-btn btn-uiverse-cart btn"
+                      style={
+                        cartBgColor
+                          ? { backgroundColor: cartBgColor, color: cartTextColor || "#ffffff" }
+                          : undefined
+                      }
+                      title="View your food cart"
                     >
-                      {st.label}
+                      <i className="animation" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-2 px-1">
+                        <ShoppingBag className="w-4 h-4 text-white shrink-0" />
+                        <span>{deviceMode === "mobile" ? `CART (${cartItemCount})` : `YOUR CART (${cartItemCount})`}</span>
+                      </span>
+                      <i className="animation" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                {/* ── TOAST NOTIFICATION INSIDE SITE CANVAS ── */}
+                {cartNotification && (
+                  <div
+                    className={`absolute z-50 text-xs px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 border animate-in fade-in slide-in-from-bottom-2 ${deviceMode === "mobile"
+                      ? "bottom-14 left-3 right-3 justify-center text-center"
+                      : "bottom-20 right-6 max-w-xs"
+                      }`}
+                    style={{
+                      backgroundColor: toastBgColor || "#0f172a",
+                      color: toastTextColor || "#ffffff",
+                      borderColor: isDarkColor(toastBgColor || "#0f172a") ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)",
+                    }}
+                  >
+                    <Check className={`w-4 h-4 shrink-0 ${isDarkColor(toastBgColor || "#0f172a") ? "text-emerald-400" : "text-emerald-600"}`} />
+                    <span className="font-semibold truncate">{cartNotification}</span>
+                  </div>
+                )}
+
+                {/* Theobroma Booking Modal */}
+                <TheobromaTableBookingModal
+                  isOpen={isTheobromaBookingOpen}
+                  onClose={() => setIsTheobromaBookingOpen(false)}
+                  restaurantName={siteName || "Theobroma Patisserie"}
+                  onConfirmBooking={(details) => {
+                    showToast(`Table reserved! Booking Ref: ${details.bookingRef}`);
+                  }}
+                />
+
+                {/* ── SITE CART DRAWER INSIDE SITE CANVAS ── */}
+                {(isRestaurantOrBakery || isCartDrawerOpen) && (
+                  <SiteCartDrawer
+                    isOpen={isCartDrawerOpen}
+                    onClose={() => setIsCartDrawerOpen(false)}
+                    siteId={cartSiteId}
+                    contained={false}
+                    deviceMode={deviceMode}
+                    previewMode={previewMode}
+                    cartBgColor={cartBgColor}
+                    cartTextColor={cartTextColor}
+                    onUpdateCartBg={updateCartBgColor}
+                    onUpdateCartText={updateCartTextColor}
+                    toastBgColor={toastBgColor}
+                    toastTextColor={toastTextColor}
+                    onUpdateToastBg={updateToastBgColor}
+                    onUpdateToastText={updateToastTextColor}
+                    onTriggerTestToast={(msg) => {
+                      setCartNotification(msg || "Items added to your cart!");
+                      showToast(msg || "Toast notification preview!");
+                      setTimeout(() => setCartNotification(null), 3500);
+                    }}
+                    onNavigateToMenu={() => {
+                      setIsCartDrawerOpen(false);
+                      const menuPage = pages.find((p) => p.name.toLowerCase().includes("menu"));
+                      if (menuPage) {
+                        goToPage(menuPage.id);
+                      } else {
+                        setTimeout(() => {
+                          const el =
+                            document.getElementById("rameshwaram-menu-section") ||
+                            document.getElementById("punjab-grill-menu-section") ||
+                            document.getElementById("saravana-menu-section") ||
+                            document.querySelector('[data-block-type="menu"]');
+                          if (el) el.scrollIntoView({ behavior: "smooth" });
+                        }, 100);
+                      }
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Floating Reload button for Mobile & Tablet View */}
+              {!previewMode && (deviceMode === "mobile" || deviceMode === "tablet") && (
+                <button
+                  type="button"
+                  onClick={handleReloadPreview}
+                  className="absolute bottom-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1e293b]/95 hover:bg-[#334155] text-white text-[11px] font-medium backdrop-blur-md shadow-lg border border-white/10 transition-all cursor-pointer hover:scale-105 active:scale-95 select-none"
+                  title="Reload Preview"
+                >
+                  <RotateCw className="w-3 h-3 text-slate-300" />
+                  <span>Reload</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Backdrop Overlay for Edit Options Drawer */}
+          {!previewMode && isEditDrawerOpen && (
+            <div
+              onClick={() => setIsEditDrawerOpen(false)}
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 lg:hidden animate-in fade-in duration-200"
+            />
+          )}
+
+          {/* Right panel - Responsive Slide-out Drawer on Mobile / Docked on Desktop */}
+          {!previewMode && (
+            <div
+              className={`fixed inset-y-0 right-0 z-50 w-[88vw] max-w-[380px] bg-[#f0f4f9] shadow-2xl flex flex-col transition-transform duration-300 ease-in-out lg:relative lg:inset-auto lg:z-auto lg:w-[360px] lg:border-l lg:border-white/80 lg:shadow-[-8px_0_30px_rgba(15,23,42,0.05)] lg:shrink-0 lg:translate-x-0 ${isEditDrawerOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
+                } overflow-hidden`}
+            >
+              {/* Mobile-only drawer header with close button */}
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 bg-white/80 lg:hidden shrink-0">
+                <div className="flex items-center gap-2">
+                  <Menu className="w-4 h-4 text-indigo-600" />
+                  <span className="text-sm font-bold text-slate-800">Site Edit Options</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsEditDrawerOpen(false)}
+                  className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+                  title="Close Edit Options"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-3 border-b border-slate-200/60 bg-[#f0f4f9] shrink-0">
+                <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60">
+                  {[
+                    { id: "insert", label: "Insert", icon: Plus },
+                    { id: "pages", label: "Pages", icon: Layers },
+                    { id: "themes", label: "Themes", icon: Palette },
+                    { id: "branding", label: "Brand", icon: Building2 },
+                  ].map(({ id, label, icon: TabIcon }) => (
+                    <button
+                      key={id}
+                      onClick={() => setTab(id)}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${tab === id
+                        ? "clay-card text-slate-900 font-bold shadow-xs scale-[1.02]"
+                        : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
+                        }`}
+                    >
+                      <TabIcon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
+              </div>
 
-                {/* Active Theme Summary Card */}
-                <div className="clay-card p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Theme Overview</span>
-                    <span className="clay-pill flex items-center gap-1 text-[11px] font-semibold text-slate-900 bg-white border border-slate-200/80 px-2 py-0.5 rounded-full shadow-2xs">
-                      <Sparkles className="w-3 h-3 text-amber-500" /> Live
-                    </span>
-                  </div>
-                  <div className="space-y-2 pt-1 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Header Theme:</span>
-                      <span className="font-semibold text-slate-800 capitalize">
-                        {HEADER_THEMES.find((t) => t.id === headerData.theme)?.name || headerData.theme}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Hero Theme:</span>
-                      <span className="font-semibold text-slate-800 capitalize">
-                        {HERO_THEMES.find((t) => t.id === heroData.theme)?.name || heroData.theme}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Font Typography:</span>
-                      <span className="font-semibold text-slate-800" style={{ fontFamily: activeFontObj.family }}>
-                        {activeFontObj.name} ({themeTitleSize}px)
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              {tab === "insert" && (
+                <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4 pb-12">
+                  {/* Primary Creation Tools with Clay Bubbles */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      onClick={insertText}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-indigo-600 transition-all group"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <TextCursorInput className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold">Text Box</span>
+                    </button>
+                    <label
+                      className={`clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all group relative cursor-pointer ${showUploadTypePicker
+                        ? "border-rose-300 text-rose-600 ring-2 ring-rose-200"
+                        : "border-slate-200/80 text-slate-700 hover:text-rose-600"
+                        }`}
+                      title="Upload images or videos — click to choose file"
+                    >
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        className="hidden"
+                        onChange={(e) => handleDirectMediaUpload(e)}
+                      />
+                      <div className="clay-bubble w-9 h-9 bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Upload className="w-5 h-5" />
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold">Uploads</span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setShowUploadTypePicker((v) => !v);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setShowUploadTypePicker((v) => !v);
+                            }
+                          }}
+                          className="w-4 h-4 rounded-full hover:bg-rose-100 flex items-center justify-center text-rose-500 transition-colors cursor-pointer"
+                          title="Upload options (Images / Video)"
+                        >
+                          <ChevronDown className={`w-3 h-3 transition-transform ${showUploadTypePicker ? "rotate-180" : ""}`} />
+                        </span>
+                      </div>
+                    </label>
 
-                {/* ── POPULAR FESTIVAL THEMES (INDIA & WORLD) ── */}
-                {(themesSubTab === "all" || themesSubTab === "festivals") && (
-                  <div className="clay-card-tinted p-4 rounded-2xl border border-amber-200/80 shadow-xs space-y-3.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="clay-bubble w-7 h-7 bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                          <Sparkles className="w-4 h-4" />
+                    {/* Uploads type picker — immediately accessible right next to Uploads button */}
+                    {showUploadTypePicker && (
+                      <div className="col-span-2 clay-card p-3 rounded-2xl border border-rose-200/80 shadow-xs space-y-2 animate-in fade-in slide-in-from-top-1 duration-150 bg-rose-50/30">
+                        <div className="flex items-center justify-between px-0.5">
+                          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                            Upload to Page
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowUploadTypePicker(false)}
+                            className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                            Popular Festival Themes
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-medium">
-                            1-click themes for India &amp; World popular festivals
-                          </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="clay-card clay-card-interactive flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-slate-200/80 text-slate-700 hover:text-rose-600 bg-white transition-all group cursor-pointer">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                setShowUploadTypePicker(false);
+                                handleDirectMediaUpload(e, "image");
+                              }}
+                            />
+                            <Images className="w-5 h-5 text-rose-600 group-hover:scale-110 transition-transform" />
+                            <span className="text-[11px] font-bold">Images</span>
+                          </label>
+                          <label className="clay-card clay-card-interactive flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-slate-200/80 text-slate-700 hover:text-violet-600 bg-white transition-all group cursor-pointer">
+                            <input
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                setShowUploadTypePicker(false);
+                                handleDirectMediaUpload(e, "video");
+                              }}
+                            />
+                            <Clapperboard className="w-5 h-5 text-violet-600 group-hover:scale-110 transition-transform" />
+                            <span className="text-[11px] font-bold">Video</span>
+                          </label>
                         </div>
                       </div>
-                      <span className="clay-pill text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900">
-                        {FESTIVAL_THEMES.length} Themes
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleUploadLogo}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-blue-600 transition-all group relative cursor-pointer"
+                      title={logo ? "Click to change brand logo in site header" : "Upload brand logo — appears in site header"}
+                    >
+                      {logo && (
+                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1 z-10">
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLogoCropSrc(logo);
+                            }}
+                            className="w-4 h-4 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-600 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+                            title="Crop your logo"
+                          >
+                            <Crop className="w-2.5 h-2.5" />
+                          </span>
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const prev = logo;
+                              updateLogo(null);
+                              showToast("Logo removed", () => updateLogo(prev));
+                            }}
+                            className="w-4 h-4 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+                            title="Remove logo"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </span>
+                        </div>
+                      )}
+                      <div className="clay-bubble w-9 h-9 bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform overflow-hidden shrink-0">
+                        {logo ? (
+                          <img src={logo} alt="Brand Logo" className="w-full h-full object-contain p-0.5" />
+                        ) : (
+                          <Tag className="w-5 h-5" />
+                        )}
+                      </div>
+                      <span className="text-xs font-bold text-center leading-tight truncate max-w-full">
+                        {logo ? "Change Logo" : "Upload Logo"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={insertWhatsApp}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-emerald-600 transition-all group cursor-pointer"
+                      title="Insert WhatsApp chat integration block"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <MessageCircle className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold text-center leading-tight">WhatsApp</span>
+                    </button>
+
+                    <button
+                      onClick={() => insertForm("feedback")}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-purple-600 transition-all group cursor-pointer"
+                      title="Insert feedback or survey form block"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <FileSignature className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold">Forms</span>
+                    </button>
+                    <button
+                      onClick={insertEmbed}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-amber-600 transition-all group"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <CodeXml className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold">Embed</span>
+                    </button>
+                    <button
+                      onClick={insertCart}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-emerald-700 transition-all group cursor-pointer"
+                      title="Insert Cart block on this page & activate navbar cart"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <ShoppingBag className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold">Cart</span>
+                    </button>
+                    <button
+                      onClick={insertMenu}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-teal-700 transition-all group cursor-pointer"
+                      title="Insert Menu block on this page"
+                    >
+                      <div className="clay-bubble w-9 h-9 bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <UtensilsCrossed className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-bold">Menu</span>
+                    </button>
+                    <button
+                      onClick={insertMap}
+                      className="clay-card clay-card-interactive flex flex-col items-center gap-2 p-3 rounded-2xl border border-slate-200/80 text-slate-700 hover:text-sky-600 transition-all group cursor-pointer"
+                      title="Insert a Google Map block on this page"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
+                        <MapPin className="w-4 h-4" />
+                      </div>
+                      <span className="text-xs font-bold">Map</span>
+                    </button>
+
+                  </div>
+
+
+
+                  {/* Stickers & DuoTone Icons Pack Section */}
+                  <div className="clay-card p-3.5 rounded-2xl border border-teal-200/70 shadow-xs space-y-2.5 relative z-0 mt-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                        <span className="text-xs font-bold text-slate-800">Stickers &amp; DuoTone Icons</span>
+                      </div>
+                      <span className="clay-pill text-[10px] font-bold text-teal-700 bg-teal-100/70 px-2 py-0.5 rounded-full">
+                        {STICKERS_AND_ICONS_DATA.length} Items
                       </span>
                     </div>
 
-                    {/* Region Filter Buttons */}
-                    <div className="clay-inset flex items-center gap-1 p-1 rounded-xl border border-slate-200/80 shadow-2xs">
-                      {[
-                        { id: "all", label: "All (12)" },
-                        { id: "india", label: "🇮🇳 India (6)" },
-                        { id: "world", label: "🌍 World (6)" },
-                      ].map((rf) => (
+                    {/* Category Pills */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[10px]">
+                      {STICKER_ICON_CATEGORIES.map((cat) => (
                         <button
-                          key={rf.id}
+                          key={cat.id}
                           type="button"
-                          onClick={() => setFestivalFilter(rf.id)}
-                          className={`flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all ${
-                            festivalFilter === rf.id
-                              ? "clay-card text-white bg-slate-900 shadow-2xs font-bold"
-                              : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                          }`}
+                          onClick={() => setSelectedStickerCat(cat.id)}
+                          className={`clay-pill px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all focus:outline-none ${selectedStickerCat === cat.id
+                            ? "!bg-black !text-white shadow-xs font-bold"
+                            : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
+                            }`}
+                          style={selectedStickerCat === cat.id ? { backgroundColor: "#000000", color: "#ffffff" } : undefined}
                         >
-                          {rf.label}
+                          {cat.name}
                         </button>
                       ))}
                     </div>
 
-                    {/* Festival Cards */}
-                    <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                      {FESTIVAL_THEMES.filter((f) => festivalFilter === "all" || f.region === festivalFilter).map((fest) => {
-                        return (
-                          <div
-                            key={fest.id}
-                            className="clay-card clay-card-interactive p-3 rounded-2xl border border-slate-200/90 bg-white hover:border-amber-400 transition-all space-y-2 group"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="text-2xl select-none" role="img" aria-label={fest.name}>
-                                  {fest.emoji}
-                                </span>
-                                <div>
-                                  <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                                    <span>{fest.name}</span>
-                                    <span className="text-[10px] text-slate-400 font-normal">({fest.flag})</span>
-                                  </div>
-                                  <div className="text-[10px] text-slate-500 line-clamp-1">
-                                    {fest.tagline}
-                                  </div>
-                                </div>
-                              </div>
-                              <span className="clay-pill text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                                {fest.region === "india" ? "India" : "World"}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
-                                  style={{ backgroundColor: fest.colors.primary }}
-                                  title="Primary Color"
-                                />
-                                <span
-                                  className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
-                                  style={{ backgroundColor: fest.colors.secondary }}
-                                  title="Secondary Color"
-                                />
-                                <span
-                                  className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
-                                  style={{ backgroundColor: fest.colors.accent }}
-                                  title="Accent Color"
-                                />
-                                <span
-                                  className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
-                                  style={{ backgroundColor: fest.colors.bg }}
-                                  title="Canvas Bg"
-                                />
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                {fest.id === "eid" ? (
-                                  <div className="flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        insertSticker({
-                                          id: `sticker-eid-moon-${Date.now()}`,
-                                          name: "Eid Crescent Moon & Lantern",
-                                          subType: "sticker-eid-moon",
-                                          category: "festivals",
-                                          size: "lg",
-                                        }, {
-                                          size: "lg",
-                                          lockMode: "page",
-                                        })
-                                      }
-                                      className="clay-pill px-2 py-1 rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
-                                      title="Add Eid Crescent Moon sticker to page"
-                                    >
-                                      <span>🌙 Moon</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        insertSticker({
-                                          id: `sticker-eid-mosque-${Date.now()}`,
-                                          name: "Eid Grand Mosque & Minarets",
-                                          subType: "sticker-eid-mosque",
-                                          category: "festivals",
-                                          size: "lg",
-                                        }, {
-                                          size: "lg",
-                                          lockMode: "page",
-                                        })
-                                      }
-                                      className="clay-pill px-2 py-1 rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
-                                      title="Add Eid Grand Mosque sticker to page"
-                                    >
-                                      <span>🕌 Mosque</span>
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      insertSticker({
-                                        id: `fest-sticker-${fest.id}`,
-                                        name: `${fest.name} Sticker`,
-                                        subType: "image-sticker",
-                                        category: "festivals",
-                                        src: `/stickers/sticker-${fest.id}.png`,
-                                      })
-                                    }
-                                    className="clay-pill px-2.5 py-1 rounded-xl text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
-                                    title={`Add ${fest.name} sticker to page`}
-                                  >
-                                    <span>🏷️ Add Sticker</span>
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => handleApplyFestivalTheme(fest)}
-                                  className="clay-btn-primary px-3 py-1 rounded-xl text-white text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer"
-                                >
-                                  <Sparkles className="w-3 h-3 text-amber-400" />
-                                  <span>Apply to Site</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Site Canvas Background Colour Control */}
-                <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Palette className="w-4 h-4 text-slate-800" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                        Site Canvas Background
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextBg = getRandomSiteBgColor();
-                        updateSiteBgColor(nextBg);
-                        showToast(`Random background applied: ${nextBg}`);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold shadow-2xs flex items-center gap-1 transition-all active:scale-95"
-                      title="Shuffle a new random background color"
-                    >
-                      <span>🎲 Shuffle</span>
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
-                      <input
-                        type="color"
-                        value={siteBgColor && siteBgColor.startsWith("#") ? siteBgColor.slice(0, 7) : "#ffffff"}
-                        onChange={(e) => updateSiteBgColor(e.target.value)}
-                        className="w-5 h-5 rounded cursor-pointer border-0 p-0"
-                      />
-                      <span className="font-mono text-xs uppercase font-semibold text-slate-800 truncate max-w-[130px]" title={siteBgColor}>
-                        {siteBgColor?.startsWith("linear-gradient") ? "🌈 Gradient" : siteBgColor}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateSiteBgColor("#ffffff");
-                        showToast("Canvas background set to White");
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${
-                        siteBgColor?.toLowerCase() === "#ffffff" || siteBgColor?.toLowerCase() === "white"
-                          ? "bg-white text-blue-600 border-blue-500 ring-2 ring-blue-500/20 shadow-xs"
-                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                      }`}
-                      title="Set canvas background to white"
-                    >
-                      <span className="w-3.5 h-3.5 rounded-full bg-white border border-slate-400 shadow-2xs inline-block shrink-0" />
-                      <span>White</span>
-                    </button>
-                  </div>
-                  {/* Preset quick colors */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    {RANDOM_SITE_BG_COLORS.slice(0, 12).map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => {
-                          updateSiteBgColor(c);
-                          showToast(`Canvas background set to ${c === "#ffffff" ? "White" : c}`);
-                        }}
-                        style={{ backgroundColor: c }}
-                        className={`w-6 h-6 rounded-full border transition-all ${
-                          c === "#ffffff" ? "border-slate-400 shadow-xs" : "border-slate-300/60"
-                        } ${
-                          siteBgColor.toLowerCase() === c.toLowerCase() ? "ring-2 ring-blue-500 scale-110 border-blue-500" : "hover:scale-105"
-                        }`}
-                        title={c === "#ffffff" ? "White (#ffffff)" : c}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* ── SECTION 1: HEADER THEMES & LAYOUTS ── */}
-                {(themesSubTab === "all" || themesSubTab === "header") && (
-                  <div className="border-t border-slate-100 pt-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-slate-800" />
-                        <span className="text-xs font-bold tracking-wider text-slate-800 uppercase">
-                          Header Themes
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400 font-medium">
-                        {HEADER_THEMES.length} styles
-                      </span>
-                    </div>
-
-                    {/* Header Section Visibility Toggle */}
-                    <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-slate-900">Header Visibility</div>
-                        <div className="text-[11px] text-slate-500">Show or delete header navigation on this page</div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showSiteHeader}
-                        onChange={(e) => {
-                          updateShowSiteHeader(e.target.checked);
-                          showToast(e.target.checked ? "Header displayed" : "Header hidden");
-                        }}
-                        className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Header Text Colour Control */}
-                    <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-900">Header Text Colour</span>
-                        {headerData.textColor && (
+                    {/* Quick Pick 4-Item Grid */}
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {STICKERS_AND_ICONS_DATA
+                        .filter((item) => (selectedStickerCat === "all" ? true : item.category === selectedStickerCat))
+                        .slice(0, 4)
+                        .map((item) => (
                           <button
+                            key={item.id}
                             type="button"
-                            onClick={() => {
-                              updateHeaderData({ textColor: "" });
-                              showToast("Header text colour reset to theme default");
-                            }}
-                            className="text-[10px] text-slate-500 hover:text-slate-800 font-medium"
+                            onClick={() => insertSticker(item)}
+                            className="clay-card-interactive flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200/80 hover:border-teal-500 transition-all group aspect-square"
+                            title={`Insert ${item.name}`}
                           >
-                            Reset
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
-                          <input
-                            type="color"
-                            value={headerData.textColor || "#1f2937"}
-                            onChange={(e) => updateHeaderData({ textColor: e.target.value })}
-                            className="w-5 h-5 rounded cursor-pointer border-0 p-0"
-                          />
-                          <span className="font-mono text-xs uppercase">
-                            {headerData.textColor || "Theme Default"}
-                          </span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Header Theme Presets Grid */}
-                    <div className="grid grid-cols-1 gap-2">
-                      {HEADER_THEMES.map((th) => {
-                        const isSelected = headerData.theme === th.id;
-                        return (
-                          <button
-                            key={th.id}
-                            type="button"
-                            onClick={() => {
-                              clearThemeStickers();
-                              updateHeaderData({ theme: th.id });
-                              showToast(`Header theme "${th.name}" applied`);
-                            }}
-                            className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all shadow-2xs ${
-                              isSelected
-                                ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10 font-medium"
-                                : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                            }`}
-                          >
-                            <span
-                              className="w-5 h-5 rounded-full border border-slate-300 shrink-0 shadow-2xs"
-                              style={{ background: th.previewBg }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-semibold text-slate-900 truncate">{th.name}</div>
-                              <div className="text-[10px] text-slate-400 truncate">{th.desc}</div>
+                            <div className="w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
+                              {renderStickerOrIcon(item, {
+                                fill: item.fill,
+                                accent: item.accent,
+                                stroke: item.stroke,
+                                companyName: "BRAND",
+                                slogan: "EST. 2026",
+                              })}
                             </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Custom Header Colors if Custom */}
-                    {headerData.theme === "custom" && (
-                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
-                        <div className="text-[11px] font-bold text-slate-700">Custom Header Colors</div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-[10px] text-slate-500 block mb-1">Background</label>
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="color"
-                                value={headerData.customBgColor}
-                                onChange={(e) => updateHeaderData({ customBgColor: e.target.value })}
-                                className="w-6 h-6 rounded cursor-pointer border-0 p-0"
-                              />
-                              <input
-                                type="text"
-                                value={headerData.customBgColor}
-                                onChange={(e) => updateHeaderData({ customBgColor: e.target.value })}
-                                className="w-full text-xs font-mono px-1.5 py-1 border rounded"
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="text-[10px] text-slate-500 block mb-1">Text Color</label>
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="color"
-                                value={headerData.customTextColor || "#1e293b"}
-                                onChange={(e) => updateHeaderData({ customTextColor: e.target.value, textColor: e.target.value })}
-                                className="w-6 h-6 rounded cursor-pointer border-0 p-0"
-                              />
-                              <input
-                                type="text"
-                                value={headerData.customTextColor || "#1e293b"}
-                                onChange={(e) => updateHeaderData({ customTextColor: e.target.value, textColor: e.target.value })}
-                                className="w-full text-xs font-mono px-1.5 py-1 border rounded"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Header Layout */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Header Layout
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {HEADER_LAYOUTS.map((lay) => {
-                          const isSelected = headerData.layout === lay.id;
-                          return (
-                            <button
-                              key={lay.id}
-                              type="button"
-                              onClick={() => {
-                                updateHeaderData({ layout: lay.id });
-                                showToast(`Header layout: ${lay.label}`);
-                              }}
-                              className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-all ${
-                                isSelected
-                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              {lay.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Header CTA & Tagline Toggles */}
-                    <div className="space-y-2 pt-1 border-t border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-slate-700 font-medium">Header CTA Button</span>
-                        <input
-                          type="checkbox"
-                          checked={headerData.showCta}
-                          onChange={(e) => updateHeaderData({ showCta: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {headerData.showCta && (
-                        <div className="space-y-2 pt-1 pl-2 border-l-2 border-slate-300">
-                          <input
-                            type="text"
-                            value={headerData.ctaText}
-                            onChange={(e) => updateHeaderData({ ctaText: e.target.value })}
-                            placeholder="Button label"
-                            className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
-                          />
-                          <div>
-                            <label className="text-[11px] text-slate-500 block mb-1">Links to</label>
-                            <select
-                              value={headerData.ctaPageId || ""}
-                              onChange={(e) => updateHeaderData({ ctaPageId: e.target.value || null })}
-                              className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400 bg-white"
-                            >
-                              <option value="">Auto-detect (Contact page, if any)</option>
-                              {pages.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="grid grid-cols-4 gap-1">
-                            {["solid", "outline", "pill", "gradient"].map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={() => updateHeaderData({ ctaStyle: st })}
-                                className={`py-1 text-[11px] capitalize rounded border ${
-                                  headerData.ctaStyle === st
-                                    ? "bg-slate-900 border-slate-900 text-white font-bold"
-                                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                }`}
-                              >
-                                {st}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-slate-700 font-medium">Brand Tagline</span>
-                        <input
-                          type="checkbox"
-                          checked={headerData.showTagline}
-                          onChange={(e) => updateHeaderData({ showTagline: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {headerData.showTagline && (
-                        <input
-                          type="text"
-                          value={headerData.tagline}
-                          onChange={(e) => updateHeaderData({ tagline: e.target.value })}
-                          placeholder="Brand tagline"
-                          className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* ── SECTION 2: HERO SECTION THEMES & PRESETS ── */}
-                {(themesSubTab === "all" || themesSubTab === "hero") && (
-                  <div className="border-t border-slate-100 pt-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-slate-800" />
-                        <span className="text-xs font-bold tracking-wider text-slate-800 uppercase">
-                          Hero Banner Themes
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400 font-medium">
-                        {HERO_THEMES.length} presets
-                      </span>
-                    </div>
-
-                    {/* Hero Section Visibility Toggle */}
-                    <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-slate-900">Hero Section Visibility</div>
-                        <div className="text-[11px] text-slate-500">Show or delete hero banner on this page</div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showHero}
-                        onChange={(e) => {
-                          updateShowHero(e.target.checked);
-                          showToast(e.target.checked ? "Hero section displayed" : "Hero section hidden");
-                        }}
-                        className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Hero Text Colour Control */}
-                    <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-900">Hero Text Colour</span>
-                        {heroData.textColor && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              updateHeroData({ textColor: "" });
-                              showToast("Hero text colour reset to theme default");
-                            }}
-                            className="text-[10px] text-slate-500 hover:text-slate-800 font-medium"
-                          >
-                            Reset
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
-                          <input
-                            type="color"
-                            value={heroData.textColor || themeTextColor || "#000000"}
-                            onChange={(e) => updateHeroData({ textColor: e.target.value })}
-                            className="w-5 h-5 rounded cursor-pointer border-0 p-0"
-                          />
-                          <span className="font-mono text-xs uppercase">
-                            {heroData.textColor || themeTextColor || "Theme Default"}
-                          </span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Hero Theme Presets Grid */}
-                    <div className="grid grid-cols-1 gap-2">
-                      {HERO_THEMES.map((th) => {
-                        const isSelected = heroData.theme === th.id;
-                        return (
-                          <button
-                            key={th.id}
-                            type="button"
-                            onClick={() => {
-                              clearThemeStickers();
-                              updateHeroData({ theme: th.id });
-                              showToast(`Hero theme "${th.name}" applied`);
-                            }}
-                            className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all shadow-2xs ${
-                              isSelected
-                                ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10 font-medium"
-                                : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                            }`}
-                          >
-                            <span
-                              className="w-5 h-5 rounded-full border border-slate-300 shrink-0 shadow-2xs"
-                              style={{ background: th.previewBg }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-semibold text-slate-900 truncate">{th.name}</div>
-                              <div className="text-[10px] text-slate-400 truncate">{th.desc}</div>
-                            </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Hero Layout */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Hero Layout
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {HERO_LAYOUTS.map((lay) => {
-                          const isSelected = heroData.layout === lay.id;
-                          return (
-                            <button
-                              key={lay.id}
-                              type="button"
-                              onClick={() => {
-                                updateHeroData({ layout: lay.id });
-                                showToast(`Hero layout: ${lay.label}`);
-                              }}
-                              className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-all ${
-                                isSelected
-                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              {lay.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Hero Height */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Hero Height
-                      </label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {HERO_HEIGHTS.map((h) => {
-                          const isSelected = heroData.height === h.id;
-                          return (
-                            <button
-                              key={h.id}
-                              type="button"
-                              onClick={() => {
-                                updateHeroData({ height: h.id });
-                                showToast(`Hero height: ${h.label}`);
-                              }}
-                              className={`py-1.5 px-1 rounded-lg text-xs font-medium border transition-all text-center ${
-                                isSelected
-                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              {h.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Hero Elements Toggles */}
-                    <div className="space-y-2 pt-1 border-t border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-slate-700 font-medium">Hero Badge</span>
-                        <input
-                          type="checkbox"
-                          checked={heroData.showBadge}
-                          onChange={(e) => updateHeroData({ showBadge: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {heroData.showBadge && (
-                        <input
-                          type="text"
-                          value={heroData.badgeText}
-                          onChange={(e) => updateHeroData({ badgeText: e.target.value })}
-                          placeholder="Badge text"
-                          className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
-                        />
-                      )}
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-slate-700 font-medium">Hero Subtitle</span>
-                        <input
-                          type="checkbox"
-                          checked={heroData.showSubtitle}
-                          onChange={(e) => updateHeroData({ showSubtitle: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {heroData.showSubtitle && (
-                        <textarea
-                          rows={2}
-                          value={heroData.subtitle}
-                          onChange={(e) => updateHeroData({ subtitle: e.target.value })}
-                          placeholder="Hero description"
-                          className="w-full text-xs border border-slate-200 rounded-lg p-2 outline-none focus:border-slate-400 resize-none"
-                        />
-                      )}
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-slate-700 font-medium">Primary CTA Button</span>
-                        <input
-                          type="checkbox"
-                          checked={heroData.showPrimaryBtn}
-                          onChange={(e) => updateHeroData({ showPrimaryBtn: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {heroData.showPrimaryBtn && (
-                        <input
-                          type="text"
-                          value={heroData.primaryBtnText}
-                          onChange={(e) => updateHeroData({ primaryBtnText: e.target.value })}
-                          placeholder="Primary button text"
-                          className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
-                        />
-                      )}
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-slate-700 font-medium">Secondary Button</span>
-                        <input
-                          type="checkbox"
-                          checked={heroData.showSecondaryBtn}
-                          onChange={(e) => updateHeroData({ showSecondaryBtn: e.target.checked })}
-                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                        />
-                      </div>
-                      {heroData.showSecondaryBtn && (
-                        <input
-                          type="text"
-                          value={heroData.secondaryBtnText}
-                          onChange={(e) => updateHeroData({ secondaryBtnText: e.target.value })}
-                          placeholder="Secondary button text"
-                          className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
-                        />
-                      )}
-
-                      {/* Split Showcase Card options when layout is split */}
-                      {heroData.layout === "split" && (
-                        <div className="pt-2 border-t border-slate-100 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs text-slate-700 font-medium">Showcase Spotlight Card</span>
-                            <input
-                              type="checkbox"
-                              checked={heroData.showSpotlight !== false}
-                              onChange={(e) => updateHeroData({ showSpotlight: e.target.checked })}
-                              className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
-                            />
-                          </div>
-                          {heroData.showSpotlight !== false && (
-                            <div className="space-y-2 pt-1 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
-                              <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-500">Spotlight Tagline</label>
-                                <input
-                                  type="text"
-                                  value={heroData.spotlightTag || ""}
-                                  onChange={(e) => updateHeroData({ spotlightTag: e.target.value })}
-                                  placeholder="Featured Spotlight"
-                                  className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
-                                />
-                              </div>
-                              <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-500">Card Title</label>
-                                <input
-                                  type="text"
-                                  value={heroData.spotlightTitle ?? ""}
-                                  onChange={(e) => updateHeroData({ spotlightTitle: e.target.value })}
-                                  placeholder={siteName || "The Grand Azure"}
-                                  className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
-                                />
-                              </div>
-                              <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-500">Description</label>
-                                <textarea
-                                  rows={2}
-                                  value={heroData.spotlightDesc || ""}
-                                  onChange={(e) => updateHeroData({ spotlightDesc: e.target.value })}
-                                  placeholder="Curated culinary elegance, crafted with passion and precision."
-                                  className="w-full text-xs border border-slate-200 rounded-lg p-2 bg-white outline-none focus:border-slate-400 resize-none"
-                                />
-                              </div>
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <div>
-                                  <label className="text-[10px] uppercase font-bold text-slate-500">Info Note</label>
-                                  <input
-                                    type="text"
-                                    value={heroData.spotlightInfo || ""}
-                                    onChange={(e) => updateHeroData({ spotlightInfo: e.target.value })}
-                                    placeholder="Open Everyday"
-                                    className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="text-[10px] uppercase font-bold text-slate-500">Action Text</label>
-                                  <input
-                                    type="text"
-                                    value={heroData.spotlightAction || ""}
-                                    onChange={(e) => updateHeroData({ spotlightAction: e.target.value })}
-                                    placeholder="Reserve Table →"
-                                    className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
-                                  />
-                                </div>
-                              </div>
-                              <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-500">Action Link URL</label>
-                                <input
-                                  type="text"
-                                  value={heroData.spotlightActionUrl || "#"}
-                                  onChange={(e) => updateHeroData({ spotlightActionUrl: e.target.value })}
-                                  placeholder="#reservations or https://..."
-                                  className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Hero Photo & Background */}
-                    <div className="border-t border-slate-100 pt-3 space-y-2.5">
-                      <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Hero Photo & Scrim
-                      </div>
-                      {heroImage ? (
-                        <div>
-                          <button
-                            onClick={() => openFileBrowser((dataUrl) => setHeroImage(dataUrl))}
-                            className="relative group/hphoto w-full aspect-[16/7] rounded-xl bg-cover bg-center border border-slate-200 block overflow-hidden shadow-xs"
-                            style={{ backgroundImage: `url(${heroImage})` }}
-                            title="Replace hero photo"
-                          >
-                            <span className="absolute inset-0 rounded-xl bg-black/35 flex items-center justify-center opacity-0 group-hover/hphoto:opacity-100 transition-all">
-                              <span className="flex items-center gap-1.5 bg-white/95 px-3 py-1.5 rounded-full text-xs text-slate-800 shadow font-medium">
-                                <Pencil className="w-3 h-3" /> Replace photo
-                              </span>
+                            <span className="text-[9px] font-semibold text-slate-700 truncate w-full text-center mt-1">
+                              {item.name.replace(/^(Peeled\s*|Badge\s*|Icon\s*)/i, "")}
                             </span>
                           </button>
-                          <div className="flex items-center justify-between mt-2">
-                            <button
-                              onClick={() => {
-                                const prev = heroImage;
-                                setHeroImage(null);
-                                showToast("Hero photo removed", () => setHeroImage(prev));
-                              }}
-                              className="flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-medium"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Remove photo
-                            </button>
-                            <span className="text-[11px] text-slate-500">
-                              Scrim: {heroData.overlayOpacity ?? 60}%
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="90"
-                            step="5"
-                            value={heroData.overlayOpacity ?? 60}
-                            onChange={(e) => updateHeroData({ overlayOpacity: parseInt(e.target.value, 10) })}
-                            className="w-full accent-slate-900 h-1.5 bg-slate-200 rounded-lg cursor-pointer mt-1"
-                          />
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => openFileBrowser((dataUrl) => setHeroImage(dataUrl))}
-                          className="w-full aspect-[16/7] rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-slate-800 hover:text-slate-800 hover:bg-slate-50 transition-all"
-                        >
-                          <ImageIcon className="w-5 h-5" />
-                          <span className="text-xs font-medium">Browse for hero background photo</span>
-                        </button>
-                      )}
+                        ))}
                     </div>
 
-                    {/* Hero Video & Background */}
-                    <div className="border-t border-slate-100 pt-3 space-y-2.5">
-                      <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Hero Background Video
-                      </div>
-                      {heroVideo ? (
-                        <div>
-                          <div className="relative w-full aspect-[16/7] rounded-xl border border-slate-200 overflow-hidden shadow-xs bg-black">
-                            <video
-                              src={heroVideo}
-                              className="w-full h-full object-cover"
-                              muted
-                              loop
-                              autoPlay
-                              playsInline
-                            />
-                          </div>
-                          <div className="flex items-center justify-between mt-2">
-                            <button
-                              onClick={() => {
-                                const prev = heroVideo;
-                                setHeroVideo(null);
-                                showToast("Hero video removed", () => setHeroVideo(prev));
-                              }}
-                              className="flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-medium"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Remove video
-                            </button>
-                            <button
-                              onClick={() => openFileBrowser((dataUrl) => setHeroVideo(dataUrl), "video/*")}
-                              className="text-xs text-slate-700 hover:text-slate-900 font-medium"
-                            >
-                              Replace video
-                            </button>
-                          </div>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            Video plays behind the hero content; the scrim opacity above still applies on top of it.
-                          </p>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => openFileBrowser((dataUrl) => setHeroVideo(dataUrl), "video/*")}
-                          className="w-full aspect-[16/7] rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-slate-800 hover:text-slate-800 hover:bg-slate-50 transition-all"
-                        >
-                          <Video className="w-5 h-5" />
-                          <span className="text-xs font-medium">Browse for hero background video</span>
-                          <span className="text-[10px] text-slate-300">MP4 recommended, up to {MAX_VIDEO_SIZE_MB}MB</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                    {/* Open Full Collection Library Modal Button */}
+                    <button
+                      type="button"
+                      onClick={() => setIconsModalOpen(true)}
+                      className="clay-btn w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform group"
+                    >
+                      <span>Browse All Stickers &amp; Icons</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-teal-400 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
 
-                {/* ── SECTION 3: TYPOGRAPHY & FONT STYLES ── */}
-                {(themesSubTab === "all" || themesSubTab === "typography") && (
-                  <div className="border-t border-slate-100 pt-4 space-y-5">
-                    {/* Text Style (Font Family) */}
-                    <div>
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <Type className="w-4 h-4 text-slate-800" />
-                          <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
-                            Font Style
-                          </span>
-                        </div>
-                        <span className="text-xs text-slate-400 font-medium">{THEME_FONTS.length} styles</span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {THEME_FONTS.map((f) => {
-                          const isActive = themeFont === f.id;
-                          return (
-                            <button
-                              key={f.id}
-                              onClick={() => updateThemeFont(f.id)}
-                              className={`relative text-left p-3 rounded-xl border transition-all shadow-2xs group ${
-                                isActive
-                                  ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10"
-                                  : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-1">
-                                <span
-                                  className={`text-2xl leading-none font-medium transition-transform group-hover:scale-105 ${
-                                    isActive ? "text-slate-900 font-bold" : "text-slate-700"
-                                  }`}
-                                  style={{ fontFamily: f.family }}
-                                >
-                                  {f.preview}
-                                </span>
-                                {isActive && (
-                                  <div className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center">
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                  </div>
-                                )}
-                              </div>
-                              <div
-                                className="font-semibold text-xs text-slate-900 truncate"
-                                style={{ fontFamily: f.family }}
-                              >
-                                {f.name}
-                              </div>
-                              <div className="text-[10px] text-slate-400 truncate mt-0.5">{f.category}</div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Title Text Size */}
-                    <div className="border-t border-slate-100 pt-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-1.5">
-                          <CaseUpper className="w-4 h-4 text-slate-800" />
-                          <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
-                            Title Size
-                          </span>
-                        </div>
-                        <span className="text-xs font-semibold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-full">
-                          {themeTitleSize} px
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-1.5 mb-3">
-                        {TITLE_SIZE_PRESETS.map((p) => {
-                          const isSelected = themeTitleSize === p.value;
-                          return (
-                            <button
-                              type="button"
-                              key={p.value}
-                              onClick={() => {
-                                updateThemeTitleSize(p.value);
-                                showToast(`Title size set to ${p.value}px`);
-                              }}
-                              className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
-                                isSelected
-                                  ? "bg-slate-900 text-white shadow-xs"
-                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                              }`}
-                            >
-                              {p.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <span className="text-[11px] text-slate-400 font-medium">28px</span>
-                        <input
-                          type="range"
-                          min="28"
-                          max="96"
-                          step="2"
-                          value={themeTitleSize}
-                          onChange={(e) => updateThemeTitleSize(parseInt(e.target.value, 10))}
-                          className="flex-1 accent-slate-900 cursor-pointer h-1.5 bg-slate-200 rounded-lg appearance-none"
-                        />
-                        <span className="text-[11px] text-slate-400 font-medium">96px</span>
-                      </div>
-                    </div>
-
-                    {/* Font Weight & Italic */}
-                    <div className="border-t border-slate-100 pt-4">
-                      <div className="text-xs font-bold tracking-wider text-slate-700 uppercase mb-2.5">
-                        Font Weight & Style
-                      </div>
-                      <div className="flex gap-1.5 flex-wrap mb-2.5">
-                        {FONT_WEIGHT_OPTIONS.map((w) => {
-                          const isSelected = themeFontWeight === w.value;
-                          return (
-                            <button
-                              type="button"
-                              key={w.value}
-                              onClick={() => {
-                                updateThemeFontWeight(w.value);
-                                showToast(`Weight: ${w.label}`);
-                              }}
-                              className={`flex-1 min-w-[50px] py-1.5 text-xs rounded-lg font-semibold transition-all text-center ${
-                                isSelected
-                                  ? "bg-slate-900 text-white shadow-xs"
-                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                              }`}
-                              style={{ fontWeight: w.value }}
-                            >
-                              {w.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
+                    {/* Clear Stickers from Canvas Button if stickers present */}
+                    {blocks.some((b) => (b.type === "sticker" || b.type === "icon") && b.subType !== "logo-sticker") && (
                       <button
                         type="button"
                         onClick={() => {
-                          const next = themeFontStyle === "italic" ? "normal" : "italic";
-                          updateThemeFontStyle(next);
-                          showToast(next === "italic" ? "Italic style enabled" : "Normal font style");
+                          clearThemeStickers();
+                          showToast("All stickers cleared from page");
                         }}
-                        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-                          themeFontStyle === "italic"
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                        }`}
+                        className="w-full py-1.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <span className="italic font-serif">I</span>
-                        <span>{themeFontStyle === "italic" ? "Italic (Active)" : "Italic (Off)"}</span>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove Stickers from Page</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Restaurant Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>Restaurant Widgets</span>
+                      <span className="clay-pill text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-mono">4 items</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={insertMenu}
+                        className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-orange-400 text-slate-700 hover:text-orange-600 transition-all group text-left"
+                      >
+                        <div className="clay-bubble w-7 h-7 bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                          <UtensilsCrossed className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs font-medium">Menu</span>
+                      </button>
+                      <button
+                        onClick={insertHours}
+                        className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-blue-400 text-slate-700 hover:text-blue-600 transition-all group text-left"
+                      >
+                        <div className="clay-bubble w-7 h-7 bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                          <Clock className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs font-medium">Hours</span>
+                      </button>
+                      <button
+                        onClick={insertReservation}
+                        className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-emerald-400 text-slate-700 hover:text-emerald-600 transition-all group text-left"
+                      >
+                        <div className="clay-bubble w-7 h-7 bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                          <CalendarCheck className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs font-medium">Book Table</span>
+                      </button>
+                      <button
+                        onClick={insertGallery}
+                        className="clay-card clay-card-interactive flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-purple-400 text-slate-700 hover:text-purple-600 transition-all group text-left"
+                      >
+                        <div className="clay-bubble w-7 h-7 bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                          <Images className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs font-medium">Gallery</span>
                       </button>
                     </div>
+                  </div>
 
-                    {/* Body Text Size */}
-                    <div className="border-t border-slate-100 pt-4">
-                      <div className="text-xs font-bold tracking-wider text-slate-700 uppercase mb-2.5">
-                        Body Text Size
+                  {/* More Blocks list */}
+                  <div className="space-y-1.5 pt-1 border-t border-slate-200/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      Components &amp; Media
+                    </div>
+                    <div className="space-y-1">
+                      {[
+                        { onClick: () => insertForm("contact"), Icon: ClipboardList, label: "Form Filling (Contact & Leads)" },
+                        { onClick: insertCollapsible, Icon: ChevronsUpDown, label: "Collapsible Group" },
+                        { onClick: insertToc, Icon: List, label: "Table of Contents" },
+                        { onClick: insertCarousel, Icon: GalleryHorizontal, label: "Image Carousel" },
+                        { onClick: insertButton, Icon: RectangleHorizontal, label: "Button Component" },
+                        { onClick: insertDivider, Icon: Minus, label: "Divider Line" },
+                        { onClick: insertSpacer, Icon: Space, label: "Spacer" },
+                        { onClick: insertSocial, Icon: Share2, label: "Social Links" },
+                        { onClick: insertPlaceholder, Icon: SquareDashedBottom, label: "Placeholder Box" },
+                        { onClick: insertYoutube, Icon: Youtube, label: "YouTube Embed" },
+                        { onClick: insertCalendar, Icon: Calendar, label: "Calendar Event" },
+                      ].map(({ onClick, Icon, label }) => (
+                        <button
+                          key={label}
+                          onClick={onClick}
+                          className="clay-card-interactive w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/70 hover:bg-white text-slate-700 text-left transition-all border border-slate-200/50 group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-900 transition-colors" />
+                            <span className="text-xs font-medium text-slate-700 group-hover:text-slate-900">{label}</span>
+                          </div>
+                          <Plus className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 opacity-0 group-hover:opacity-100 transition-all" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Layout Blocks */}
+                  <div className="pt-2 border-t border-slate-200/60">
+                    <button
+                      onClick={() => setBlocksOpen((o) => !o)}
+                      className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 hover:text-slate-700 transition-colors"
+                    >
+                      <span>Layout Blocks</span>
+                      <ChevronUp className={`w-3.5 h-3.5 transition-transform ${blocksOpen ? "" : "rotate-180"}`} />
+                    </button>
+
+                    {blocksOpen && (
+                      <div className="grid grid-cols-2 gap-2.5 animate-in fade-in duration-150">
+                        {BLOCK_VARIANTS.map((variant) => (
+                          <div
+                            key={variant}
+                            onClick={() => insertLayout(variant)}
+                            className="clay-card clay-card-interactive aspect-[4/3] border border-slate-200/90 rounded-2xl hover:border-slate-800 cursor-pointer transition-all overflow-hidden bg-white group p-1"
+                          >
+                            <BlockThumb variant={variant} />
+                          </div>
+                        ))}
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {BODY_SIZE_PRESETS.map((b) => {
-                          const isSelected = themeBodySize === b.value;
-                          return (
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {tab === "pages" && (
+                <div className="flex-1 p-4 overflow-y-auto no-scrollbar space-y-4">
+                  <div>
+                    <span className="text-xs font-extrabold tracking-wider text-slate-800 uppercase">Site Pages</span>
+                    <p className="text-[11px] text-slate-400">Manage structure &amp; navigation</p>
+                  </div>
+
+                  <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60">
+                    <button
+                      type="button"
+                      onClick={() => setSiteModeChoice("single")}
+                      className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${siteMode === "single"
+                        ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
+                        : "text-slate-500 hover:text-slate-900"
+                        }`}
+                    >
+                      Single page website
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSiteModeChoice("multi")}
+                      className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${siteMode !== "single"
+                        ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
+                        : "text-slate-500 hover:text-slate-900"
+                        }`}
+                    >
+                      Multiple page website
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400">
+                      {siteMode === "single"
+                        ? `${pages.length} section${pages.length === 1 ? "" : "s"} · locked`
+                        : `${pages.length} page${pages.length === 1 ? "" : "s"}`}
+                    </span>
+                    <button
+                      onClick={addPage}
+                      disabled={siteMode === "single"}
+                      title={siteMode === "single" ? "This site is locked to a single page" : "Add page"}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 ${siteMode === "single"
+                        ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                        : "clay-btn-primary"
+                        }`}
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add page
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {pages.map((p) => {
+                      const isCurrent = p.id === currentPageId;
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => goToPage(p.id)}
+                          className={`clay-card-interactive flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-all ${isCurrent
+                            ? "clay-card-tinted border-blue-400/80 shadow-xs ring-2 ring-blue-500/20"
+                            : "bg-white border-slate-200/80 text-slate-700 hover:border-slate-300"
+                            }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`clay-bubble w-7 h-7 flex items-center justify-center shrink-0 ${isCurrent ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                              <Layers className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold truncate block">{p.name}</span>
+                              {isCurrent && (
+                                <span className="text-[9px] font-semibold text-blue-600">Active Page</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
                             <button
-                              type="button"
-                              key={b.value}
-                              onClick={() => {
-                                updateThemeBodySize(b.value);
-                                showToast(`Body text: ${b.label}`);
-                              }}
-                              className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
-                                isSelected
-                                  ? "border-slate-900 bg-slate-50 text-slate-900 ring-1 ring-slate-900/10 font-medium"
-                                  : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                              }`}
+                              onClick={(e) => { e.stopPropagation(); renamePage(p.id); }}
+                              className="clay-btn w-7 h-7 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors"
+                              title="Rename page"
                             >
-                              <div className="font-semibold text-xs">{b.label}</div>
-                              <div className="text-[10px] text-slate-400">{b.desc}</div>
+                              <Pencil className="w-3 h-3" />
                             </button>
-                          );
-                        })}
+                            {pages.length > 1 && siteMode !== "single" && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); removePage(p.id); }}
+                                className="clay-btn w-7 h-7 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 transition-colors"
+                                title="Delete page"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="clay-card p-3 rounded-2xl text-[11px] text-slate-500 border border-slate-200/60 bg-white/60 flex items-center gap-2">
+                    <span className="text-sm">💡</span>
+                    <span>
+                      {siteMode === "single"
+                        ? "Click any page above to jump straight to that section and edit it — visitors scroll to it instead of leaving the page."
+                        : "Click any page above to switch views and customize individual layout content."}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {tab === "themes" && (
+                <div className="flex-1 p-4 overflow-y-auto no-scrollbar space-y-4">
+                  <div className="clay-inset flex p-1 rounded-2xl gap-1 border border-white/60 overflow-x-auto">
+                    {[
+                      { id: "all", label: "All" },
+                      { id: "festivals", label: "Festivals 🎉" },
+                      { id: "header", label: "Header" },
+                      { id: "hero", label: "Hero" },
+                      { id: "typography", label: "Fonts" },
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setThemesSubTab(st.id)}
+                        className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${themesSubTab === st.id
+                          ? "clay-card text-slate-900 shadow-xs font-bold scale-[1.02]"
+                          : "text-slate-500 hover:text-slate-900"
+                          }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Active Theme Summary Card */}
+                  <div className="clay-card p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Theme Overview</span>
+                      <span className="clay-pill flex items-center gap-1 text-[11px] font-semibold text-slate-900 bg-white border border-slate-200/80 px-2 py-0.5 rounded-full shadow-2xs">
+                        <Sparkles className="w-3 h-3 text-amber-500" /> Live
+                      </span>
+                    </div>
+                    <div className="space-y-2 pt-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Header Theme:</span>
+                        <span className="font-semibold text-slate-800 capitalize">
+                          {HEADER_THEMES.find((t) => t.id === headerData.theme)?.name || headerData.theme}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Hero Theme:</span>
+                        <span className="font-semibold text-slate-800 capitalize">
+                          {HERO_THEMES.find((t) => t.id === heroData.theme)?.name || heroData.theme}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Font Typography:</span>
+                        <span className="font-semibold text-slate-800" style={{ fontFamily: activeFontObj.family }}>
+                          {activeFontObj.name} ({themeTitleSize}px)
+                        </span>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Text Colour */}
-                    <div className="border-t border-slate-100 pt-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-1.5">
-                          <TextColorIcon className="w-4 h-4 text-slate-800" />
-                          <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">Text Colour</span>
+                  {/* ── POPULAR FESTIVAL THEMES (INDIA & WORLD) ── */}
+                  {(themesSubTab === "all" || themesSubTab === "festivals") && (
+                    <div className="clay-card-tinted p-4 rounded-2xl border border-amber-200/80 shadow-xs space-y-3.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="clay-bubble w-7 h-7 bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                            <Sparkles className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                              Popular Festival Themes
+                            </div>
+                            <div className="text-[10px] text-slate-500 font-medium">
+                              1-click themes for India &amp; World popular festivals
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-xs"
-                            style={{ backgroundColor: themeTextColor }}
-                          />
-                          <span className="text-xs font-mono text-slate-500 uppercase">{themeTextColor}</span>
-                        </div>
+                        <span className="clay-pill text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900">
+                          {FESTIVAL_THEMES.length} Themes
+                        </span>
                       </div>
 
-                      <div className="flex gap-2 flex-wrap mb-3">
-                        {TEXT_COLOR_PRESETS.map((c) => (
+                      {/* Region Filter Buttons */}
+                      <div className="clay-inset flex items-center gap-1 p-1 rounded-xl border border-slate-200/80 shadow-2xs">
+                        {[
+                          { id: "all", label: "All (12)" },
+                          { id: "india", label: "🇮🇳 India (6)" },
+                          { id: "world", label: "🌍 World (6)" },
+                        ].map((rf) => (
                           <button
+                            key={rf.id}
                             type="button"
-                            key={c}
-                            onClick={() => updateThemeTextColor(c)}
-                            className={`w-7 h-7 rounded-full border shadow-2xs transition-transform hover:scale-110 flex items-center justify-center ${
-                              themeTextColor.toLowerCase() === c.toLowerCase()
-                                ? "border-slate-900 ring-2 ring-slate-900/20 scale-110"
-                                : "border-slate-200"
-                            }`}
-                            style={{ backgroundColor: c }}
-                            title={c}
+                            onClick={() => setFestivalFilter(rf.id)}
+                            className={`flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all ${festivalFilter === rf.id
+                              ? "clay-card text-white bg-slate-900 shadow-2xs font-bold"
+                              : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                              }`}
                           >
-                            {themeTextColor.toLowerCase() === c.toLowerCase() && (
-                              <Check className={`w-3.5 h-3.5 ${c === "#ffffff" || c === "#f8fafc" ? "text-black" : "text-white"}`} />
-                            )}
+                            {rf.label}
                           </button>
                         ))}
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl flex-1 transition-colors">
-                          <input
-                            type="color"
-                            value={themeTextColor}
-                            onChange={(e) => updateThemeTextColor(e.target.value)}
-                            className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
-                          />
-                          <span className="font-medium">Custom colour</span>
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => updateThemeTextColor("#000000")}
-                          className="text-xs text-slate-500 hover:text-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 font-medium"
-                          title="Reset text colour to black"
-                        >
-                          Reset
-                        </button>
+                      {/* Festival Cards */}
+                      <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                        {FESTIVAL_THEMES.filter((f) => festivalFilter === "all" || f.region === festivalFilter).map((fest) => {
+                          return (
+                            <div
+                              key={fest.id}
+                              className="clay-card clay-card-interactive p-3 rounded-2xl border border-slate-200/90 bg-white hover:border-amber-400 transition-all space-y-2 group"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-2xl select-none" role="img" aria-label={fest.name}>
+                                    {fest.emoji}
+                                  </span>
+                                  <div>
+                                    <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                                      <span>{fest.name}</span>
+                                      <span className="text-[10px] text-slate-400 font-normal">({fest.flag})</span>
+                                    </div>
+                                    <div className="text-[10px] text-slate-500 line-clamp-1">
+                                      {fest.tagline}
+                                    </div>
+                                  </div>
+                                </div>
+                                <span className="clay-pill text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                                  {fest.region === "india" ? "India" : "World"}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
+                                    style={{ backgroundColor: fest.colors.primary }}
+                                    title="Primary Color"
+                                  />
+                                  <span
+                                    className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
+                                    style={{ backgroundColor: fest.colors.secondary }}
+                                    title="Secondary Color"
+                                  />
+                                  <span
+                                    className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
+                                    style={{ backgroundColor: fest.colors.accent }}
+                                    title="Accent Color"
+                                  />
+                                  <span
+                                    className="clay-bubble w-4 h-4 rounded-full border border-slate-300 shadow-2xs"
+                                    style={{ backgroundColor: fest.colors.bg }}
+                                    title="Canvas Bg"
+                                  />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  {fest.id === "eid" ? (
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertSticker({
+                                            id: `sticker-eid-moon-${Date.now()}`,
+                                            name: "Eid Crescent Moon & Lantern",
+                                            subType: "sticker-eid-moon",
+                                            category: "festivals",
+                                            size: "lg",
+                                          }, {
+                                            size: "lg",
+                                            lockMode: "page",
+                                          })
+                                        }
+                                        className="clay-pill px-2 py-1 rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                                        title="Add Eid Crescent Moon sticker to page"
+                                      >
+                                        <span>🌙 Moon</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertSticker({
+                                            id: `sticker-eid-mosque-${Date.now()}`,
+                                            name: "Eid Grand Mosque & Minarets",
+                                            subType: "sticker-eid-mosque",
+                                            category: "festivals",
+                                            size: "lg",
+                                          }, {
+                                            size: "lg",
+                                            lockMode: "page",
+                                          })
+                                        }
+                                        className="clay-pill px-2 py-1 rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                                        title="Add Eid Grand Mosque sticker to page"
+                                      >
+                                        <span>🕌 Mosque</span>
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        insertSticker({
+                                          id: `fest-sticker-${fest.id}`,
+                                          name: `${fest.name} Sticker`,
+                                          subType: "image-sticker",
+                                          category: "festivals",
+                                          src: `/stickers/sticker-${fest.id}.png`,
+                                        })
+                                      }
+                                      className="clay-pill px-2.5 py-1 rounded-xl text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[10px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                                      title={`Add ${fest.name} sticker to page`}
+                                    >
+                                      <span>🏷️ Add Sticker</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApplyFestivalTheme(fest)}
+                                    className="clay-btn-primary px-3 py-1 rounded-xl text-white text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer"
+                                  >
+                                    <Sparkles className="w-3 h-3 text-amber-400" />
+                                    <span>Apply to Site</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Reset All Theme Defaults */}
-                <div className="border-t border-slate-100 pt-5 pb-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateThemeFont("google-sans");
-                      updateThemeTitleSize(56);
-                      updateThemeFontWeight("300");
-                      updateThemeFontStyle("normal");
-                      updateThemeBodySize("text-base");
-                      updateThemeTextColor("#000000");
-                      updateHeaderData({
-                        theme: "minimal",
-                        layout: "standard",
-                        showTagline: false,
-                        showCta: true,
-                        ctaText: "Get in Touch",
-                        ctaStyle: "solid",
-                        isSticky: false,
-                      });
-                      updateHeroData({
-                        theme: "midnight",
-                        layout: "center",
-                        height: "medium",
-                        showBadge: true,
-                        showSubtitle: true,
-                        showPrimaryBtn: true,
-                        showSecondaryBtn: true,
-                        overlayOpacity: 60,
-                      });
-                      setHeroColor(initialHeroColor || "#2f3b40");
-                      updateSiteBgColor("#ffffff");
-                      updateShowHero(true);
-                      updateShowSiteHeader(true);
-                      resetHeroTitlePos();
-                      resetHeroSubtitlePos();
-                      resetHeroBadgePos();
-                      resetHeroButtonsPos();
-                      resetHeroSiteNamePos();
-                      resetHeroSpotlightPos();
-                      clearThemeStickers();
-                      showToast("All themes & settings reset to defaults");
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset all themes to defaults
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Floating Toast Notification with Undo */}
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-2xl z-50 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150 border border-slate-700/50">
-          <span>{typeof toast === "string" ? toast : toast.message}</span>
-          {toast.onUndo && (
-            <button
-              onClick={() => {
-                toast.onUndo();
-                setToast(null);
-              }}
-              className="text-blue-400 hover:text-blue-300 font-semibold text-xs uppercase tracking-wider pl-2 border-l border-slate-700"
-            >
-              Undo
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Share modal */}
-      {modal === "share" && (
-        <Modal title="Share with people" onClose={() => setModal(null)}>
-          <input
-            value={inviteEmail}
-            onChange={(e) => setInviteEmail(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && sendInvite()}
-            placeholder="Add people by email"
-            className="w-full mb-2 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400"
-          />
-          <div className="flex gap-2 mb-1.5">
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value)}
-              title="Permission this person gets on the site"
-              data-bs-toggle="tooltip"
-              data-bs-placement="top"
-              className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
-            >
-              <option value="Editor">Editor</option>
-              <option value="Viewer">Viewer</option>
-            </select>
-            <button onClick={sendInvite} className="w-28 shrink-0 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-all shadow-xs active:scale-95">
-              <Send className="w-3.5 h-3.5" /> Send
-            </button>
-          </div>
-          <p className="text-[11px] text-slate-400 mb-4">
-            Editors can make changes to the site; Viewers can only preview it.
-          </p>
-
-          {collaborators.length > 0 ? (
-            <div className="space-y-1.5 mb-4">
-              {collaborators.map((collab, i) => {
-                const { email, role } = typeof collab === "string" ? { email: collab, role: "Editor" } : collab;
-                return (
-                  <div key={i} className="flex items-center justify-between gap-2 text-xs text-slate-700 py-2 px-3 rounded-xl hover:bg-slate-50 border border-slate-200/80">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
-                        {email[0]?.toUpperCase()}
+                  {/* Site Canvas Background Colour Control */}
+                  <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Palette className="w-4 h-4 text-slate-800" />
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                          Site Canvas Background
+                        </span>
                       </div>
-                      <span className="truncate font-medium">{email}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <select
-                        value={role}
-                        onChange={(e) => {
-                          const newRole = e.target.value;
-                          setCollaborators((c) => c.map((item, idx) => {
-                            if (idx !== i) return item;
-                            const cur = typeof item === "string" ? { email: item, role: "Editor" } : item;
-                            return { ...cur, role: newRole };
-                          }));
-                        }}
-                        title="Change this person's permission"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="top"
-                        className="w-20 shrink-0 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold outline-none focus:border-slate-400 bg-white cursor-pointer text-slate-600"
-                      >
-                        <option value="Editor">Editor</option>
-                        <option value="Viewer">Viewer</option>
-                      </select>
                       <button
+                        type="button"
                         onClick={() => {
-                          setCollaborators((c) => c.filter((_, idx) => idx !== i));
-                          showToast(`Removed ${email}`);
+                          const nextBg = getRandomSiteBgColor();
+                          updateSiteBgColor(nextBg);
+                          showToast(`Random background applied: ${nextBg}`);
                         }}
-                        className="w-6 h-6 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition-colors"
-                        title="Remove collaborator"
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold shadow-2xs flex items-center gap-1 transition-all active:scale-95"
+                        title="Shuffle a new random background color"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <span>🎲 Shuffle</span>
                       </button>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400 py-2 mb-2">No one else has access yet. Invite collaborators above.</p>
-          )}
-
-          {/* General access — Google Docs-style link permissions, right inside Share */}
-          <div className="pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-1.5 mb-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">General access</p>
-              <span
-                className="text-slate-400"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                title="Controls who else, beyond the people invited above, can open this site"
-              >
-                <AlertCircle className="w-3 h-3" />
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value)}
-                className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
-              >
-                <option>Restricted</option>
-                <option>Anyone with the link</option>
-                <option>Public on the web</option>
-              </select>
-              {visibility !== "Restricted" && (
-                <select
-                  value={linkAccessRole}
-                  onChange={(e) => setLinkAccessRole(e.target.value)}
-                  title="Permission granted to anyone who opens the link"
-                  data-bs-toggle="tooltip"
-                  data-bs-placement="top"
-                  className="w-28 shrink-0 border border-slate-200 rounded-xl px-2.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
-                >
-                  <option value="Viewer">Viewer</option>
-                  <option value="Editor">Editor</option>
-                </select>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5">
-              {visibility === "Restricted"
-                ? "Only people added above can open this site."
-                : `Anyone with the link can open it as ${linkAccessRole === "Editor" ? "an Editor" : "a Viewer"}.`}
-            </p>
-          </div>
-        </Modal>
-      )}
-
-      {/* Settings modal */}
-      {modal === "settings" && (
-        <Modal title="Site settings" onClose={() => setModal(null)}>
-          {/* Brand Logo Section */}
-          <div className="mb-4 p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Brand Logo
-              </label>
-              <span className="text-[10px] text-slate-400">Header &amp; Branding</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center overflow-hidden p-1">
-                  {logo ? (
-                    <img src={logo} alt="Brand Logo" className="w-full h-full object-contain" />
-                  ) : (
-                    <Upload className="w-4 h-4 text-slate-400" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-800">
-                    {logo ? "Custom Logo Configured" : "No Custom Logo"}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {logo ? "Displayed on site header" : "Upload an emblem or monogram"}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSiteLogoModalOpen(true)}
-                  className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{logo ? "Change" : "Upload Logo"}</span>
-                </button>
-                {logo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateLogo(null);
-                      showToast("Brand logo removed");
-                    }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                    title="Remove logo"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Site name</label>
-          <input
-            value={siteName}
-            onChange={(e) => setSiteName(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-4"
-          />
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Visibility</label>
-          <select
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-5 bg-white cursor-pointer"
-          >
-            <option>Restricted</option>
-            <option>Anyone with the link</option>
-            <option>Public on the web</option>
-          </select>
-          <button
-            onClick={() => { setModal(null); showToast("Settings saved"); }}
-            className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-xs active:scale-95"
-          >
-            Save Settings
-          </button>
-        </Modal>
-      )}
-
-      {/* Dedicated Site Logo Upload Modal */}
-      <SiteLogoUploadModal
-        isOpen={siteLogoModalOpen}
-        onClose={() => setSiteLogoModalOpen(false)}
-        currentLogo={logo}
-        onSaveLogo={(newLogo) => {
-          updateLogo(newLogo);
-          updateHeaderData({ showLogo: true });
-          showToast("Brand logo updated successfully");
-        }}
-        onRemoveLogo={() => {
-          updateLogo(null);
-          showToast("Brand logo removed");
-        }}
-      />
-
-      {/* Version history modal */}
-      {modal === "history" && (
-        <Modal title="Version history" onClose={() => setModal(null)}>
-          <ul className="text-xs text-slate-600 space-y-3">
-            <li className="flex justify-between font-medium items-center p-2 rounded-lg bg-slate-50 border border-slate-200/60">
-              <span className="font-semibold text-slate-900">Current version</span>
-              <span className="text-slate-400 text-[11px]">Just now</span>
-            </li>
-            {blocks.length > 0 && (
-              <li className="flex justify-between font-medium items-center p-2 rounded-lg hover:bg-slate-50">
-                <span>{blocks.length} block{blocks.length > 1 ? "s" : ""} active</span>
-                <span className="text-slate-400 text-[11px]">This session</span>
-              </li>
-            )}
-            <li className="flex justify-between font-medium items-center p-2 rounded-lg hover:bg-slate-50">
-              <span>Site created</span>
-              <span className="text-slate-400 text-[11px]">Today</span>
-            </li>
-          </ul>
-        </Modal>
-      )}
-
-      {/* Stickers & DuoTone Icons Collection Modal */}
-      {iconsModalOpen && (
-        <IconsAndStickersModal
-          onClose={() => setIconsModalOpen(false)}
-          onInsert={(preset, overrides) => {
-            insertSticker(preset, overrides);
-            setIconsModalOpen(false);
-          }}
-        />
-      )}
-
-      {/* Connect Custom Domain Modal */}
-      <ConnectDomainModal
-        isOpen={domainModalOpen}
-        onClose={() => setDomainModalOpen(false)}
-        currentDomain={customDomain}
-        onSaveDomain={handleSaveDomain}
-        siteName={siteName}
-      />
-
-      {/* Publish Modal — collects a required subdomain (and optional custom domain) before going live */}
-      {publishModalOpen && (
-        <Modal title="Publish your website" onClose={() => setPublishModalOpen(false)}>
-          <form onSubmit={confirmPublish} className="space-y-4">
-            <div>
-              <label className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                <span>Subdomain</span>
-                <span
-                  className="text-rose-500"
-                  data-bs-toggle="tooltip"
-                  data-bs-placement="top"
-                  title="This field is required — your site needs a subdomain to go live"
-                >
-                  *
-                </span>
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={subdomain}
-                  onChange={(e) => {
-                    setSubdomain(e.target.value);
-                    if (publishError) setPublishError("");
-                  }}
-                  placeholder="e.g. lumina-artisan-cafe"
-                  required
-                  className={`w-full pl-3 pr-24 py-2.5 text-xs sm:text-sm border rounded-xl outline-none focus:ring-2 transition-all font-medium text-slate-800 ${
-                    publishError ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:border-blue-500 focus:ring-blue-500/20"
-                  }`}
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-mono">
-                  .sitesapp.io
-                </span>
-              </div>
-              {publishError ? (
-                <p className="mt-1.5 text-[11px] text-rose-600 font-medium">{publishError}</p>
-              ) : (
-                <p className="mt-1.5 text-[11px] text-slate-400">Your free live link — always included.</p>
-              )}
-            </div>
-
-            <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                <span>Custom Domain</span>
-                <span className="normal-case font-medium text-slate-400">(optional)</span>
-                <span
-                  className="text-slate-400"
-                  data-bs-toggle="tooltip"
-                  data-bs-placement="top"
-                  title="Connect a domain you already own instead of using the free subdomain"
-                >
-                  <AlertCircle className="w-3 h-3" />
-                </span>
-              </label>
-              <input
-                type="text"
-                value={customDomain}
-                onChange={(e) => setCustomDomain(e.target.value)}
-                placeholder="e.g. www.luminaartisancafe.com"
-                className="w-full px-3 py-2.5 text-xs sm:text-sm border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-medium text-slate-800"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setPublishModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Publish</span>
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-      {/* Section Background Customization Modal */}
-      <SectionBackgroundModal
-        isOpen={Boolean(activeSectionBgBlock)}
-        onClose={() => setActiveSectionBgBlock(null)}
-        block={activeSectionBgBlock}
-        onUpdateBlock={(updater) => {
-          if (!activeSectionBgBlock) return;
-          updateBlock(activeSectionBgBlock.id, updater);
-          setActiveSectionBgBlock((prev) => (prev ? { ...prev, ...updater(prev) } : null));
-        }}
-      />
-
-      {/* In-app prompt dialog — replaces the native browser "localhost says"
-          popup for every URL/name entry across the editor. */}
-      {promptState && (
-        <Modal title="Enter a value" onClose={() => resolvePrompt(null)}>
-          <p className="text-xs text-slate-500 mb-3 whitespace-pre-line">{promptState.message}</p>
-          <input
-            autoFocus
-            value={promptValue}
-            onChange={(e) => setPromptValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") resolvePrompt(promptValue);
-              if (e.key === "Escape") resolvePrompt(null);
-            }}
-            className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-4"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => resolvePrompt(null)}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => resolvePrompt(promptValue)}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs active:scale-95"
-            >
-              OK
-            </button>
-          </div>
-        </Modal>
-      )}
-    </div>
-    </PromptContext.Provider>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-slate-200/90 animate-in zoom-in-95 duration-150"
-      >
-        <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/**
- * IconsAndStickersModal
- * Inspired by the user reference screenshots:
- * - DuoTone Vector Icon Collection browser (Search, Categories, Card Grid)
- * - Deep navy inspector card with live sticker preview, peeled badge text customizer, and 1-click insert!
- */
-function IconsAndStickersModal({ onClose, onInsert }) {
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedItem, setSelectedItem] = useState(() => STICKERS_AND_ICONS_DATA[0]);
-
-  // Live overrides for inspector
-  const [companyName, setCompanyName] = useState("COMPANY NAME");
-  const [slogan, setSlogan] = useState("YOUR SLOGAN GOES HERE");
-  const [estYear, setEstYear] = useState("EST. 2026");
-  const [accentColor, setAccentColor] = useState("#00e5a3");
-  const [strokeColor, setStrokeColor] = useState("#0d1b2a");
-  const [fillColor, setFillColor] = useState("#ffffff");
-  const [tilt, setTilt] = useState(-3);
-  const [size, setSize] = useState("md");
-
-  // When selection changes, update defaults
-  const handleSelectItem = (item) => {
-    setSelectedItem(item);
-    if (item.accent) setAccentColor(item.accent);
-    if (item.stroke) setStrokeColor(item.stroke);
-    if (item.fill) setFillColor(item.fill);
-  };
-
-  const filteredItems = STICKERS_AND_ICONS_DATA.filter((item) => {
-    const matchesCat =
-      activeCategory === "all"
-        ? true
-        : item.category === activeCategory;
-    const matchesSearch =
-      !searchQuery.trim() ||
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.tags && item.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
-    return matchesCat && matchesSearch;
-  });
-
-  const isSticker = selectedItem?.type === "sticker";
-
-  return (
-    <div
-      className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] max-h-[760px] flex flex-col overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200"
-      >
-        {/* Top Header Bar */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0 bg-slate-50/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 text-white flex items-center justify-center shadow-md shadow-teal-500/20">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 leading-tight">Icons & Stickers Collection</h2>
-              <p className="text-xs text-slate-500">Vector duo-tone icons & realistic peeled badge stickers</p>
-            </div>
-          </div>
-
-          {/* Search bar */}
-          <div className="relative flex-1 max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${STICKERS_AND_ICONS_DATA.length} assets...`}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-all placeholder:text-slate-400 text-slate-800"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
-              {filteredItems.length} items
-            </span>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-xl hover:bg-slate-200/80 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Categories Bar */}
-        <div className="px-6 py-2.5 border-b border-slate-100 bg-white flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
-          <button
-            onClick={() => setActiveCategory("all")}
-            className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
-              activeCategory === "all"
-                ? "bg-slate-900 text-white shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            All Assets ({STICKERS_AND_ICONS_DATA.length})
-          </button>
-          {STICKER_ICON_CATEGORIES.filter((c) => c.id !== "all").map((cat) => {
-            const count = STICKERS_AND_ICONS_DATA.filter((i) => i.category === cat.id).length;
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                  isActive
-                    ? "bg-teal-600 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                <span>{cat.name || cat.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-teal-700/60 text-white" : "bg-slate-200 text-slate-500"}`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Modal Main Content: Left Grid + Right Inspector */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left Grid */}
-          <div className="flex-1 p-6 overflow-y-auto bg-slate-50/40">
-            {filteredItems.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                <Search className="w-10 h-10 text-slate-300 mb-2" />
-                <p className="text-sm font-semibold text-slate-700">No assets found</p>
-                <p className="text-xs text-slate-400 mt-0.5">Try searching with a different term or select another category</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3.5">
-                {filteredItems.map((item) => {
-                  const isSelected = selectedItem?.id === item.id;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => handleSelectItem(item)}
-                      className={`group relative p-3 rounded-2xl bg-white border cursor-pointer transition-all flex flex-col items-center text-center ${
-                        isSelected
-                          ? "border-teal-500 ring-2 ring-teal-500/20 shadow-md scale-[1.02]"
-                          : "border-slate-200/90 hover:border-slate-300 hover:shadow-xs"
-                      }`}
-                    >
-                      {/* Badge indicator */}
-                      {item.type === "sticker" && (
-                        <span className="absolute top-1.5 right-1.5 text-[8px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
-                          Badge
+                    <div className="flex items-center gap-2">
+                      <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
+                        <input
+                          type="color"
+                          value={siteBgColor && siteBgColor.startsWith("#") ? siteBgColor.slice(0, 7) : "#ffffff"}
+                          onInput={(e) => updateSiteBgColor(e.target.value)}
+                          onChange={(e) => updateSiteBgColor(e.target.value)}
+                          className="w-5 h-5 rounded cursor-pointer border-0 p-0"
+                        />
+                        <span className="font-mono text-xs uppercase font-semibold text-slate-800 truncate max-w-[130px]" title={siteBgColor}>
+                          {siteBgColor?.startsWith("linear-gradient") ? "🌈 Gradient" : siteBgColor}
                         </span>
-                      )}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateSiteBgColor("#ffffff");
+                          showToast("Canvas background set to White");
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${siteBgColor?.toLowerCase() === "#ffffff" || siteBgColor?.toLowerCase() === "white"
+                          ? "bg-white text-blue-600 border-blue-500 ring-2 ring-blue-500/20 shadow-xs"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                          }`}
+                        title="Set canvas background to white"
+                      >
+                        <span className="w-3.5 h-3.5 rounded-full bg-white border border-slate-400 shadow-2xs inline-block shrink-0" />
+                        <span>White</span>
+                      </button>
+                    </div>
+                    {/* Preset quick colors */}
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                      {RANDOM_SITE_BG_COLORS.slice(0, 12).map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            updateSiteBgColor(c);
+                            showToast(`Canvas background set to ${c === "#ffffff" ? "White" : c}`);
+                          }}
+                          style={{ backgroundColor: c }}
+                          className={`w-6 h-6 rounded-full border transition-all ${c === "#ffffff" ? "border-slate-400 shadow-xs" : "border-slate-300/60"
+                            } ${siteBgColor.toLowerCase() === c.toLowerCase() ? "ring-2 ring-blue-500 scale-110 border-blue-500" : "hover:scale-105"
+                            }`}
+                          title={c === "#ffffff" ? "White (#ffffff)" : c}
+                        />
+                      ))}
+                    </div>
+                  </div>
 
-                      {/* Icon Viewport */}
-                      <div className="w-16 h-16 flex items-center justify-center group-hover:scale-105 transition-transform my-1">
-                        {renderStickerOrIcon(item, {
-                          fill: item.fill,
-                          accent: item.accent,
-                          stroke: item.stroke,
-                          companyName: "BRAND",
-                          slogan: "EST. 2026",
+                  {/* ── SECTION 1: HEADER THEMES & LAYOUTS ── */}
+                  {(themesSubTab === "all" || themesSubTab === "header") && (
+                    <div className="border-t border-slate-100 pt-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-slate-800" />
+                          <span className="text-xs font-bold tracking-wider text-slate-800 uppercase">
+                            Header Themes
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          {HEADER_THEMES.length} styles
+                        </span>
+                      </div>
+
+                      {/* Header Section Visibility Toggle */}
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-900">Header Visibility</div>
+                          <div className="text-[11px] text-slate-500">Show or delete header navigation on this page</div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={showSiteHeader}
+                          onChange={(e) => {
+                            updateShowSiteHeader(e.target.checked);
+                            showToast(e.target.checked ? "Header displayed" : "Header hidden");
+                          }}
+                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Header Text Colour Control */}
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-900">Header Text Colour</span>
+                          {headerData.textColor && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateHeaderData({ textColor: "" });
+                                showToast("Header text colour reset to theme default");
+                              }}
+                              className="text-[10px] text-slate-500 hover:text-slate-800 font-medium"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
+                            <input
+                              type="color"
+                              value={headerData.textColor || "#1f2937"}
+                              onInput={(e) => updateHeaderData({ textColor: e.target.value })}
+                              onChange={(e) => updateHeaderData({ textColor: e.target.value })}
+                              className="w-5 h-5 rounded cursor-pointer border-0 p-0"
+                            />
+                            <span className="font-mono text-xs uppercase">
+                              {headerData.textColor || "Theme Default"}
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Header Theme Presets Grid */}
+                      <div className="grid grid-cols-1 gap-2">
+                        {HEADER_THEMES.map((th) => {
+                          const isSelected = headerData.theme === th.id;
+                          return (
+                            <button
+                              key={th.id}
+                              type="button"
+                              onClick={() => {
+                                clearThemeStickers();
+                                updateHeaderData({ theme: th.id });
+                                showToast(`Header theme "${th.name}" applied`);
+                              }}
+                              className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all shadow-2xs ${isSelected
+                                ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10 font-medium"
+                                : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                }`}
+                            >
+                              <span
+                                className="w-5 h-5 rounded-full border border-slate-300 shrink-0 shadow-2xs"
+                                style={{ background: th.previewBg }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-slate-900 truncate">{th.name}</div>
+                                <div className="text-[10px] text-slate-400 truncate">{th.desc}</div>
+                              </div>
+                              {isSelected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
+                            </button>
+                          );
                         })}
                       </div>
 
-                      <span className="text-[11px] font-semibold text-slate-700 truncate w-full mt-1.5 group-hover:text-teal-700 transition-colors">
-                        {item.name}
-                      </span>
+                      {/* Custom Header Colors if Custom */}
+                      {headerData.theme === "custom" && (
+                        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                          <div className="text-[11px] font-bold text-slate-700">Custom Header Colors</div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[10px] text-slate-500 block mb-1">Background</label>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="color"
+                                  value={headerData.customBgColor}
+                                  onInput={(e) => updateHeaderData({ customBgColor: e.target.value })}
+                                  onChange={(e) => updateHeaderData({ customBgColor: e.target.value })}
+                                  className="w-6 h-6 rounded cursor-pointer border-0 p-0"
+                                />
+                                <input
+                                  type="text"
+                                  value={headerData.customBgColor}
+                                  onChange={(e) => updateHeaderData({ customBgColor: e.target.value })}
+                                  className="w-full text-xs font-mono px-1.5 py-1 border rounded"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="text-[10px] text-slate-500 block mb-1">Text Color</label>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="color"
+                                  value={headerData.customTextColor || "#1e293b"}
+                                  onInput={(e) => updateHeaderData({ customTextColor: e.target.value, textColor: e.target.value })}
+                                  onChange={(e) => updateHeaderData({ customTextColor: e.target.value, textColor: e.target.value })}
+                                  className="w-6 h-6 rounded cursor-pointer border-0 p-0"
+                                />
+                                <input
+                                  type="text"
+                                  value={headerData.customTextColor || "#1e293b"}
+                                  onChange={(e) => updateHeaderData({ customTextColor: e.target.value, textColor: e.target.value })}
+                                  className="w-full text-xs font-mono px-1.5 py-1 border rounded"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
-                      {/* Quick Add Button on hover */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onInsert(item, {
-                            accent: item.accent,
-                            stroke: item.stroke,
-                            fill: item.fill,
-                            companyName,
-                            slogan,
-                            estYear,
-                          });
-                        }}
-                        className="opacity-0 group-hover:opacity-100 absolute inset-x-2 bottom-2 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold transition-all shadow-sm flex items-center justify-center gap-1"
-                        title="Quick Insert"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add</span>
-                      </button>
+                      {/* Header Layout */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                          Header Layout
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {HEADER_LAYOUTS.map((lay) => {
+                            const isSelected = headerData.layout === lay.id;
+                            return (
+                              <button
+                                key={lay.id}
+                                type="button"
+                                onClick={() => {
+                                  updateHeaderData({ layout: lay.id });
+                                  showToast(`Header layout: ${lay.label}`);
+                                }}
+                                className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-all ${isSelected
+                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                                  }`}
+                              >
+                                {lay.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Header CTA & Tagline Toggles */}
+                      <div className="space-y-2 pt-1 border-t border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-700 font-medium">Header CTA Button</span>
+                          <input
+                            type="checkbox"
+                            checked={headerData.showCta}
+                            onChange={(e) => updateHeaderData({ showCta: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {headerData.showCta && (
+                          <div className="space-y-2 pt-1 pl-2 border-l-2 border-slate-300">
+                            <input
+                              type="text"
+                              value={headerData.ctaText}
+                              onChange={(e) => updateHeaderData({ ctaText: e.target.value })}
+                              placeholder="Button label"
+                              className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
+                            />
+                            <div>
+                              <label className="text-[11px] text-slate-500 block mb-1">Links to</label>
+                              <select
+                                value={headerData.ctaPageId || ""}
+                                onChange={(e) => updateHeaderData({ ctaPageId: e.target.value || null })}
+                                className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400 bg-white"
+                              >
+                                <option value="">Auto-detect (Contact page, if any)</option>
+                                {pages.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="grid grid-cols-4 gap-1">
+                              {["solid", "outline", "pill", "gradient"].map((st) => (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  onClick={() => updateHeaderData({ ctaStyle: st })}
+                                  className={`py-1 text-[11px] capitalize rounded border ${headerData.ctaStyle === st
+                                    ? "bg-slate-900 border-slate-900 text-white font-bold"
+                                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    }`}
+                                >
+                                  {st}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-slate-700 font-medium">Brand Tagline</span>
+                          <input
+                            type="checkbox"
+                            checked={headerData.showTagline}
+                            onChange={(e) => updateHeaderData({ showTagline: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {headerData.showTagline && (
+                          <input
+                            type="text"
+                            value={headerData.tagline}
+                            onChange={(e) => updateHeaderData({ tagline: e.target.value })}
+                            placeholder="Brand tagline"
+                            className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── SECTION 2: HERO SECTION THEMES & PRESETS ── */}
+                  {(themesSubTab === "all" || themesSubTab === "hero") && (
+                    <div className="border-t border-slate-100 pt-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-slate-800" />
+                          <span className="text-xs font-bold tracking-wider text-slate-800 uppercase">
+                            Hero Banner Themes
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          {HERO_THEMES.length} presets
+                        </span>
+                      </div>
+
+                      {/* Hero Section Visibility Toggle */}
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-900">Hero Section Visibility</div>
+                          <div className="text-[11px] text-slate-500">Show or delete hero banner on this page</div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={showHero}
+                          onChange={(e) => {
+                            updateShowHero(e.target.checked);
+                            showToast(e.target.checked ? "Hero section displayed" : "Hero section hidden");
+                          }}
+                          className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Hero Text Colour Control */}
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-900">Hero Text Colour</span>
+                          {heroData.textColor && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateHeroData({ textColor: "" });
+                                showToast("Hero text colour reset to theme default");
+                              }}
+                              className="text-[10px] text-slate-500 hover:text-slate-800 font-medium"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
+                            <input
+                              type="color"
+                              value={heroData.textColor || themeTextColor || "#000000"}
+                              onInput={(e) => updateHeroData({ textColor: e.target.value })}
+                              onChange={(e) => updateHeroData({ textColor: e.target.value })}
+                              className="w-5 h-5 rounded cursor-pointer border-0 p-0"
+                            />
+                            <span className="font-mono text-xs uppercase">
+                              {heroData.textColor || themeTextColor || "Theme Default"}
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Hero Theme Presets Grid */}
+                      <div className="grid grid-cols-1 gap-2">
+                        {HERO_THEMES.map((th) => {
+                          const isSelected = heroData.theme === th.id;
+                          return (
+                            <button
+                              key={th.id}
+                              type="button"
+                              onClick={() => {
+                                clearThemeStickers();
+                                updateHeroData({ theme: th.id });
+                                showToast(`Hero theme "${th.name}" applied`);
+                              }}
+                              className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all shadow-2xs ${isSelected
+                                ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10 font-medium"
+                                : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                }`}
+                            >
+                              <span
+                                className="w-5 h-5 rounded-full border border-slate-300 shrink-0 shadow-2xs"
+                                style={{ background: th.previewBg }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-slate-900 truncate">{th.name}</div>
+                                <div className="text-[10px] text-slate-400 truncate">{th.desc}</div>
+                              </div>
+                              {isSelected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Hero Layout */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                          Hero Layout
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {HERO_LAYOUTS.map((lay) => {
+                            const isSelected = heroData.layout === lay.id;
+                            return (
+                              <button
+                                key={lay.id}
+                                type="button"
+                                onClick={() => {
+                                  updateHeroData({ layout: lay.id });
+                                  showToast(`Hero layout: ${lay.label}`);
+                                }}
+                                className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-all ${isSelected
+                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                                  }`}
+                              >
+                                {lay.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Hero Height */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                          Hero Height
+                        </label>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {HERO_HEIGHTS.map((h) => {
+                            const isSelected = heroData.height === h.id;
+                            return (
+                              <button
+                                key={h.id}
+                                type="button"
+                                onClick={() => {
+                                  updateHeroData({ height: h.id });
+                                  showToast(`Hero height: ${h.label}`);
+                                }}
+                                className={`py-1.5 px-1 rounded-lg text-xs font-medium border transition-all text-center ${isSelected
+                                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                                  }`}
+                              >
+                                {h.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Hero Elements Toggles */}
+                      <div className="space-y-2 pt-1 border-t border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-700 font-medium">Hero Badge</span>
+                          <input
+                            type="checkbox"
+                            checked={heroData.showBadge}
+                            onChange={(e) => updateHeroData({ showBadge: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {heroData.showBadge && (
+                          <input
+                            type="text"
+                            value={heroData.badgeText}
+                            onChange={(e) => updateHeroData({ badgeText: e.target.value })}
+                            placeholder="Badge text"
+                            className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
+                          />
+                        )}
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-slate-700 font-medium">Hero Subtitle</span>
+                          <input
+                            type="checkbox"
+                            checked={heroData.showSubtitle}
+                            onChange={(e) => updateHeroData({ showSubtitle: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {heroData.showSubtitle && (
+                          <textarea
+                            rows={2}
+                            value={heroData.subtitle}
+                            onChange={(e) => updateHeroData({ subtitle: e.target.value })}
+                            placeholder="Hero description"
+                            className="w-full text-xs border border-slate-200 rounded-lg p-2 outline-none focus:border-slate-400 resize-none"
+                          />
+                        )}
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-slate-700 font-medium">Primary CTA Button</span>
+                          <input
+                            type="checkbox"
+                            checked={heroData.showPrimaryBtn}
+                            onChange={(e) => updateHeroData({ showPrimaryBtn: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {heroData.showPrimaryBtn && (
+                          <input
+                            type="text"
+                            value={heroData.primaryBtnText}
+                            onChange={(e) => updateHeroData({ primaryBtnText: e.target.value })}
+                            placeholder="Primary button text"
+                            className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
+                          />
+                        )}
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-slate-700 font-medium">Secondary Button</span>
+                          <input
+                            type="checkbox"
+                            checked={heroData.showSecondaryBtn}
+                            onChange={(e) => updateHeroData({ showSecondaryBtn: e.target.checked })}
+                            className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                          />
+                        </div>
+                        {heroData.showSecondaryBtn && (
+                          <input
+                            type="text"
+                            value={heroData.secondaryBtnText}
+                            onChange={(e) => updateHeroData({ secondaryBtnText: e.target.value })}
+                            placeholder="Secondary button text"
+                            className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-slate-400"
+                          />
+                        )}
+
+                        {/* Split Showcase Card options when layout is split */}
+                        {heroData.layout === "split" && (
+                          <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-slate-700 font-medium">Showcase Spotlight Card</span>
+                              <input
+                                type="checkbox"
+                                checked={heroData.showSpotlight !== false}
+                                onChange={(e) => updateHeroData({ showSpotlight: e.target.checked })}
+                                className="w-4 h-4 accent-slate-900 rounded cursor-pointer"
+                              />
+                            </div>
+                            {heroData.showSpotlight !== false && (
+                              <div className="space-y-2 pt-1 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                <div>
+                                  <label className="text-[10px] uppercase font-bold text-slate-500">Spotlight Tagline</label>
+                                  <input
+                                    type="text"
+                                    value={heroData.spotlightTag || ""}
+                                    onChange={(e) => updateHeroData({ spotlightTag: e.target.value })}
+                                    placeholder="Featured Spotlight"
+                                    className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[10px] uppercase font-bold text-slate-500">Card Title</label>
+                                  <input
+                                    type="text"
+                                    value={heroData.spotlightTitle ?? ""}
+                                    onChange={(e) => updateHeroData({ spotlightTitle: e.target.value })}
+                                    placeholder={siteName || "The Grand Azure"}
+                                    className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[10px] uppercase font-bold text-slate-500">Description</label>
+                                  <textarea
+                                    rows={2}
+                                    value={heroData.spotlightDesc || ""}
+                                    onChange={(e) => updateHeroData({ spotlightDesc: e.target.value })}
+                                    placeholder="Curated culinary elegance, crafted with passion and precision."
+                                    className="w-full text-xs border border-slate-200 rounded-lg p-2 bg-white outline-none focus:border-slate-400 resize-none"
+                                  />
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <div>
+                                    <label className="text-[10px] uppercase font-bold text-slate-500">Info Note</label>
+                                    <input
+                                      type="text"
+                                      value={heroData.spotlightInfo || ""}
+                                      onChange={(e) => updateHeroData({ spotlightInfo: e.target.value })}
+                                      placeholder="Open Everyday"
+                                      className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[10px] uppercase font-bold text-slate-500">Action Text</label>
+                                    <input
+                                      type="text"
+                                      value={heroData.spotlightAction || ""}
+                                      onChange={(e) => updateHeroData({ spotlightAction: e.target.value })}
+                                      placeholder="Reserve Table →"
+                                      className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
+                                    />
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="text-[10px] uppercase font-bold text-slate-500">Action Link URL</label>
+                                  <input
+                                    type="text"
+                                    value={heroData.spotlightActionUrl || "#"}
+                                    onChange={(e) => updateHeroData({ spotlightActionUrl: e.target.value })}
+                                    placeholder="#reservations or https://..."
+                                    className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:border-slate-400"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Hero Photo & Background */}
+                      <div className="border-t border-slate-100 pt-3 space-y-2.5">
+                        <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          Hero Photo & Scrim
+                        </div>
+                        {heroImage ? (
+                          <div>
+                            <button
+                              onClick={() => openFileBrowser((dataUrl) => setHeroImage(dataUrl))}
+                              className="relative group/hphoto w-full aspect-[16/7] rounded-xl bg-cover bg-center border border-slate-200 block overflow-hidden shadow-xs"
+                              style={{ backgroundImage: `url(${heroImage})` }}
+                              title="Replace hero photo"
+                            >
+                              <span className="absolute inset-0 rounded-xl bg-black/35 flex items-center justify-center opacity-0 group-hover/hphoto:opacity-100 transition-all">
+                                <span className="flex items-center gap-1.5 bg-white/95 px-3 py-1.5 rounded-full text-xs text-slate-800 shadow font-medium">
+                                  <Pencil className="w-3 h-3" /> Replace photo
+                                </span>
+                              </span>
+                            </button>
+                            <div className="flex items-center justify-between mt-2">
+                              <button
+                                onClick={() => {
+                                  const prev = heroImage;
+                                  setHeroImage(null);
+                                  showToast("Hero photo removed", () => setHeroImage(prev));
+                                }}
+                                className="flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-medium"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Remove photo
+                              </button>
+                              <span className="text-[11px] text-slate-500">
+                                Scrim: {heroData.overlayOpacity ?? 60}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="90"
+                              step="5"
+                              value={heroData.overlayOpacity ?? 60}
+                              onChange={(e) => updateHeroData({ overlayOpacity: parseInt(e.target.value, 10) })}
+                              className="w-full accent-slate-900 h-1.5 bg-slate-200 rounded-lg cursor-pointer mt-1"
+                            />
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => openFileBrowser((dataUrl) => setHeroImage(dataUrl))}
+                            className="w-full aspect-[16/7] rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-slate-800 hover:text-slate-800 hover:bg-slate-50 transition-all"
+                          >
+                            <ImageIcon className="w-5 h-5" />
+                            <span className="text-xs font-medium">Browse for hero background photo</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Hero Video & Background */}
+                      <div className="border-t border-slate-100 pt-3 space-y-2.5">
+                        <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          Hero Background Video
+                        </div>
+                        {heroVideo ? (
+                          <div>
+                            <div className="relative w-full aspect-[16/7] rounded-xl border border-slate-200 overflow-hidden shadow-xs bg-black">
+                              <video
+                                src={heroVideo}
+                                className="w-full h-full object-cover"
+                                muted
+                                loop
+                                autoPlay
+                                playsInline
+                              />
+                            </div>
+                            <div className="flex items-center justify-between mt-2">
+                              <button
+                                onClick={() => {
+                                  const prev = heroVideo;
+                                  setHeroVideo(null);
+                                  showToast("Hero video removed", () => setHeroVideo(prev));
+                                }}
+                                className="flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-medium"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Remove video
+                              </button>
+                              <button
+                                onClick={() => openFileBrowser((dataUrl) => setHeroVideo(dataUrl), "video/*")}
+                                className="text-xs text-slate-700 hover:text-slate-900 font-medium"
+                              >
+                                Replace video
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-1">
+                              Video plays behind the hero content; the scrim opacity above still applies on top of it.
+                            </p>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => openFileBrowser((dataUrl) => setHeroVideo(dataUrl), "video/*")}
+                            className="w-full aspect-[16/7] rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-slate-800 hover:text-slate-800 hover:bg-slate-50 transition-all"
+                          >
+                            <Video className="w-5 h-5" />
+                            <span className="text-xs font-medium">Browse for hero background video</span>
+                            <span className="text-[10px] text-slate-300">MP4 recommended, up to {MAX_VIDEO_SIZE_MB}MB</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── SECTION 3: TYPOGRAPHY & FONT STYLES ── */}
+                  {(themesSubTab === "all" || themesSubTab === "typography") && (
+                    <div className="border-t border-slate-100 pt-4 space-y-5">
+                      {/* Text Style (Font Family) */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <Type className="w-4 h-4 text-slate-800" />
+                            <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
+                              Font Style
+                            </span>
+                          </div>
+                          <span className="text-xs text-slate-400 font-medium">{THEME_FONTS.length} styles</span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {THEME_FONTS.map((f) => {
+                            const isActive = themeFont === f.id;
+                            return (
+                              <button
+                                key={f.id}
+                                onClick={() => updateThemeFont(f.id)}
+                                className={`relative text-left p-3 rounded-xl border transition-all shadow-2xs group ${isActive
+                                  ? "border-slate-900 bg-slate-50/80 ring-2 ring-slate-900/10"
+                                  : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                  }`}
+                              >
+                                <div className="flex items-center justify-between mb-1">
+                                  <span
+                                    className={`text-2xl leading-none font-medium transition-transform group-hover:scale-105 ${isActive ? "text-slate-900 font-bold" : "text-slate-700"
+                                      }`}
+                                    style={{ fontFamily: f.family }}
+                                  >
+                                    {f.preview}
+                                  </span>
+                                  {isActive && (
+                                    <div className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center">
+                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  className="font-semibold text-xs text-slate-900 truncate"
+                                  style={{ fontFamily: f.family }}
+                                >
+                                  {f.name}
+                                </div>
+                                <div className="text-[10px] text-slate-400 truncate mt-0.5">{f.category}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Title Text Size */}
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-1.5">
+                            <CaseUpper className="w-4 h-4 text-slate-800" />
+                            <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
+                              Title Size
+                            </span>
+                          </div>
+                          <span className="text-xs font-semibold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-full">
+                            {themeTitleSize} px
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-1.5 mb-3">
+                          {TITLE_SIZE_PRESETS.map((p) => {
+                            const isSelected = themeTitleSize === p.value;
+                            return (
+                              <button
+                                type="button"
+                                key={p.value}
+                                onClick={() => {
+                                  updateThemeTitleSize(p.value);
+                                  showToast(`Title size set to ${p.value}px`);
+                                }}
+                                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${isSelected
+                                  ? "bg-slate-900 text-white shadow-xs"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                  }`}
+                              >
+                                {p.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="text-[11px] text-slate-400 font-medium">28px</span>
+                          <input
+                            type="range"
+                            min="28"
+                            max="96"
+                            step="2"
+                            value={themeTitleSize}
+                            onChange={(e) => updateThemeTitleSize(parseInt(e.target.value, 10))}
+                            className="flex-1 accent-slate-900 cursor-pointer h-1.5 bg-slate-200 rounded-lg appearance-none"
+                          />
+                          <span className="text-[11px] text-slate-400 font-medium">96px</span>
+                        </div>
+                      </div>
+
+                      {/* Font Weight & Italic */}
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="text-xs font-bold tracking-wider text-slate-700 uppercase mb-2.5">
+                          Font Weight & Style
+                        </div>
+                        <div className="flex gap-1.5 flex-wrap mb-2.5">
+                          {FONT_WEIGHT_OPTIONS.map((w) => {
+                            const isSelected = themeFontWeight === w.value;
+                            return (
+                              <button
+                                type="button"
+                                key={w.value}
+                                onClick={() => {
+                                  updateThemeFontWeight(w.value);
+                                  showToast(`Weight: ${w.label}`);
+                                }}
+                                className={`flex-1 min-w-[50px] py-1.5 text-xs rounded-lg font-semibold transition-all text-center ${isSelected
+                                  ? "bg-slate-900 text-white shadow-xs"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                  }`}
+                                style={{ fontWeight: w.value }}
+                              >
+                                {w.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = themeFontStyle === "italic" ? "normal" : "italic";
+                            updateThemeFontStyle(next);
+                            showToast(next === "italic" ? "Italic style enabled" : "Normal font style");
+                          }}
+                          className={`w-full py-2 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${themeFontStyle === "italic"
+                            ? "bg-slate-900 text-white"
+                            : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                            }`}
+                        >
+                          <span className="italic font-serif">I</span>
+                          <span>{themeFontStyle === "italic" ? "Italic (Active)" : "Italic (Off)"}</span>
+                        </button>
+                      </div>
+
+                      {/* Body Text Size */}
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="text-xs font-bold tracking-wider text-slate-700 uppercase mb-2.5">
+                          Body Text Size
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {BODY_SIZE_PRESETS.map((b) => {
+                            const isSelected = themeBodySize === b.value;
+                            return (
+                              <button
+                                type="button"
+                                key={b.value}
+                                onClick={() => {
+                                  updateThemeBodySize(b.value);
+                                  showToast(`Body text: ${b.label}`);
+                                }}
+                                className={`py-2 px-2.5 rounded-xl border text-left transition-all ${isSelected
+                                  ? "border-slate-900 bg-slate-50 text-slate-900 ring-1 ring-slate-900/10 font-medium"
+                                  : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                                  }`}
+                              >
+                                <div className="font-semibold text-xs">{b.label}</div>
+                                <div className="text-[10px] text-slate-400">{b.desc}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Text Colour */}
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-1.5">
+                            <TextColorIcon className="w-4 h-4 text-slate-800" />
+                            <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">Text Colour</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-xs"
+                              style={{ backgroundColor: themeTextColor }}
+                            />
+                            <span className="text-xs font-mono text-slate-500 uppercase">{themeTextColor}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2 flex-wrap mb-3">
+                          {TEXT_COLOR_PRESETS.map((c) => (
+                            <button
+                              type="button"
+                              key={c}
+                              onClick={() => updateThemeTextColor(c)}
+                              className={`w-7 h-7 rounded-full border shadow-2xs transition-transform hover:scale-110 flex items-center justify-center ${themeTextColor.toLowerCase() === c.toLowerCase()
+                                ? "border-slate-900 ring-2 ring-slate-900/20 scale-110"
+                                : "border-slate-200"
+                                }`}
+                              style={{ backgroundColor: c }}
+                              title={c}
+                            >
+                              {themeTextColor.toLowerCase() === c.toLowerCase() && (
+                                <Check className={`w-3.5 h-3.5 ${c === "#ffffff" || c === "#f8fafc" ? "text-black" : "text-white"}`} />
+                              )}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl flex-1 transition-colors">
+                            <input
+                              type="color"
+                              value={themeTextColor}
+                              onInput={(e) => updateThemeTextColor(e.target.value)}
+                              onChange={(e) => updateThemeTextColor(e.target.value)}
+                              className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
+                            />
+                            <span className="font-medium">Custom colour</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => updateThemeTextColor("#000000")}
+                            className="text-xs text-slate-500 hover:text-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 font-medium"
+                            title="Reset text colour to black"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Reset All Theme Defaults */}
+                  <div className="border-t border-slate-100 pt-5 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateThemeFont("google-sans");
+                        updateThemeTitleSize(56);
+                        updateThemeFontWeight("300");
+                        updateThemeFontStyle("normal");
+                        updateThemeBodySize("text-base");
+                        updateThemeTextColor("#000000");
+                        updateHeaderData({
+                          theme: "minimal",
+                          layout: "standard",
+                          showTagline: false,
+                          showCta: true,
+                          ctaText: "Get in Touch",
+                          ctaStyle: "solid",
+                          isSticky: false,
+                        });
+                        updateHeroData({
+                          theme: "midnight",
+                          layout: "center",
+                          height: "medium",
+                          showBadge: true,
+                          showSubtitle: true,
+                          showPrimaryBtn: true,
+                          showSecondaryBtn: true,
+                          overlayOpacity: 60,
+                        });
+                        setHeroColor(initialHeroColor || "#2f3b40");
+                        updateSiteBgColor("#ffffff");
+                        updateShowHero(true);
+                        updateShowSiteHeader(true);
+                        resetHeroTitlePos();
+                        resetHeroSubtitlePos();
+                        resetHeroBadgePos();
+                        resetHeroButtonsPos();
+                        resetHeroSiteNamePos();
+                        resetHeroSpotlightPos();
+                        clearThemeStickers();
+                        showToast("All themes & settings reset to defaults");
+                      }}
+                      className="w-full py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Reset all themes to defaults
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ── BRANDING TAB ── */}
+              {tab === "branding" && (
+                <div className="flex-1 overflow-y-auto no-scrollbar p-4 pb-12">
+                  <Suspense fallback={
+                    <div className="flex items-center justify-center py-12">
+                      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  }>
+                    <BusinessBrandingForm
+                      siteId={sId}
+                      compact
+                      onSaved={(branding) => {
+                        // Sync the editor's live state with the saved branding
+                        const headerPatch = {};
+                        if (branding.businessName) {
+                          setSiteName(branding.businessName);
+                          headerPatch.siteName = branding.businessName;
+                        }
+                        if (branding.logoUrl !== undefined) {
+                          updateLogo(branding.logoUrl || null);
+                          if (branding.logoUrl) {
+                            headerPatch.showLogo = true;
+                          }
+                        }
+                        if (Object.keys(headerPatch).length > 0) {
+                          updateHeaderData(headerPatch);
+                        }
+                        showToast("Business branding updated!");
+                      }}
+                    />
+                  </Suspense>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Floating Toast Notification with Undo */}
+        {toast && (
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-2xl z-50 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150 border border-slate-700/50">
+            <span>{typeof toast === "string" ? toast : toast.message}</span>
+            {toast.onUndo && (
+              <button
+                onClick={() => {
+                  toast.onUndo();
+                  setToast(null);
+                }}
+                className="text-blue-400 hover:text-blue-300 font-semibold text-xs uppercase tracking-wider pl-2 border-l border-slate-700"
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Share modal */}
+        {modal === "share" && (
+          <Modal title="Share with people" onClose={() => setModal(null)}>
+            <input
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && sendInvite()}
+              placeholder="Add people by email"
+              className="w-full mb-2 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400"
+            />
+            <div className="flex gap-2 mb-1.5">
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value)}
+                title="Permission this person gets on the site"
+                data-bs-toggle="tooltip"
+                data-bs-placement="top"
+                className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
+              >
+                <option value="Editor">Editor</option>
+                <option value="Viewer">Viewer</option>
+              </select>
+              <button onClick={sendInvite} className="w-28 shrink-0 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-all shadow-xs active:scale-95">
+                <Send className="w-3.5 h-3.5" /> Send
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400 mb-4">
+              Editors can make changes to the site; Viewers can only preview it.
+            </p>
+
+            {collaborators.length > 0 ? (
+              <div className="space-y-1.5 mb-4">
+                {collaborators.map((collab, i) => {
+                  const { email, role } = typeof collab === "string" ? { email: collab, role: "Editor" } : collab;
+                  return (
+                    <div key={i} className="flex items-center justify-between gap-2 text-xs text-slate-700 py-2 px-3 rounded-xl hover:bg-slate-50 border border-slate-200/80">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                          {email[0]?.toUpperCase()}
+                        </div>
+                        <span className="truncate font-medium">{email}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <select
+                          value={role}
+                          onChange={(e) => {
+                            const newRole = e.target.value;
+                            setCollaborators((c) => c.map((item, idx) => {
+                              if (idx !== i) return item;
+                              const cur = typeof item === "string" ? { email: item, role: "Editor" } : item;
+                              return { ...cur, role: newRole };
+                            }));
+                          }}
+                          title="Change this person's permission"
+                          data-bs-toggle="tooltip"
+                          data-bs-placement="top"
+                          className="w-20 shrink-0 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold outline-none focus:border-slate-400 bg-white cursor-pointer text-slate-600"
+                        >
+                          <option value="Editor">Editor</option>
+                          <option value="Viewer">Viewer</option>
+                        </select>
+                        <button
+                          onClick={() => {
+                            setCollaborators((c) => c.filter((_, idx) => idx !== i));
+                            showToast(`Removed ${email}`);
+                          }}
+                          className="w-6 h-6 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition-colors"
+                          title="Remove collaborator"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-2 mb-2">No one else has access yet. Invite collaborators above.</p>
             )}
-          </div>
 
-          {/* Right Inspector Drawer (Inspired by Image 1's dark collection card) */}
-          <div className="w-80 md:w-96 bg-[#0d1b2a] text-slate-200 p-5 flex flex-col justify-between border-l border-slate-800 overflow-y-auto">
-            <div className="space-y-4">
-              {/* Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Inspector & Preview</span>
-                </div>
-                <span className="text-[10px] font-semibold text-teal-300 bg-teal-950/80 border border-teal-800/60 px-2 py-0.5 rounded-full">
-                  {selectedItem?.type === "sticker" ? "Peeled Sticker" : "DuoTone Icon"}
+            {/* General access — Google Docs-style link permissions, right inside Share */}
+            <div className="pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-1.5 mb-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">General access</p>
+                <span
+                  className="text-slate-400"
+                  data-bs-toggle="tooltip"
+                  data-bs-placement="top"
+                  title="Controls who else, beyond the people invited above, can open this site"
+                >
+                  <AlertCircle className="w-3 h-3" />
                 </span>
               </div>
-
-              {/* Live Preview Stage */}
-              <div className="w-full h-44 rounded-2xl bg-gradient-to-b from-[#132338] to-[#0d1724] border border-slate-700/60 flex items-center justify-center relative overflow-hidden shadow-inner">
-                {/* Subtle checkered pattern */}
-                <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:12px_12px] pointer-events-none" />
-
-                <div
-                  style={{
-                    width: size === "sm" ? "80px" : size === "md" ? "120px" : size === "lg" ? "150px" : "170px",
-                    height: size === "sm" ? "80px" : size === "md" ? "120px" : size === "lg" ? "150px" : "170px",
-                    transform: `rotate(${tilt}deg)`,
-                    transition: "transform 0.15s ease-out, width 0.15s ease-out, height 0.15s ease-out",
-                  }}
-                  className="flex items-center justify-center filter drop-shadow-xl"
+              <div className="flex items-center gap-2">
+                <select
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value)}
+                  className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
                 >
-                  {renderStickerOrIcon(selectedItem, {
-                    fill: fillColor,
-                    accent: accentColor,
-                    stroke: strokeColor,
-                    companyName,
-                    slogan,
-                    estYear,
-                    subText: "WWW.YOURWEBSITE.COM",
-                  })}
-                </div>
+                  <option>Restricted</option>
+                  <option>Anyone with the link</option>
+                  <option>Public on the web</option>
+                </select>
+                {visibility !== "Restricted" && (
+                  <select
+                    value={linkAccessRole}
+                    onChange={(e) => setLinkAccessRole(e.target.value)}
+                    title="Permission granted to anyone who opens the link"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="top"
+                    className="w-28 shrink-0 border border-slate-200 rounded-xl px-2.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 bg-white cursor-pointer"
+                  >
+                    <option value="Viewer">Viewer</option>
+                    <option value="Editor">Editor</option>
+                  </select>
+                )}
               </div>
+              <p className="text-[11px] text-slate-400 mt-1.5">
+                {visibility === "Restricted"
+                  ? "Only people added above can open this site."
+                  : `Anyone with the link can open it as ${linkAccessRole === "Editor" ? "an Editor" : "a Viewer"}.`}
+              </p>
+            </div>
+          </Modal>
+        )}
 
-              {/* Title & Tag */}
-              <div>
-                <h3 className="text-sm font-bold text-white">{selectedItem?.name}</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  {isSticker ? "Circular badge with photorealistic paper peel effect" : "High quality DuoTone vector graphic"}
-                </p>
+        {/* Settings modal */}
+        {modal === "settings" && (
+          <Modal title="Site settings" onClose={() => setModal(null)}>
+            {/* Brand Logo Section */}
+            <div className="mb-4 p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Brand Logo
+                </label>
+                <span className="text-[10px] text-slate-400">Header &amp; Branding</span>
               </div>
-
-              {/* Size & Tilt Controls */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-                  <span>Size Preset</span>
-                  <div className="flex items-center gap-1">
-                    {["sm", "md", "lg", "xl"].map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => setSize(s)}
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase transition-colors ${
-                          size === s ? "bg-teal-500 text-slate-950" : "bg-slate-800 text-slate-400 hover:bg-slate-700"
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    ))}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center overflow-hidden p-1">
+                    {logo ? (
+                      <img src={logo} alt="Brand Logo" className="w-full h-full object-contain" />
+                    ) : (
+                      <Upload className="w-4 h-4 text-slate-400" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-800">
+                      {logo ? "Custom Logo Configured" : "No Custom Logo"}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {logo ? "Displayed on site header" : "Upload an emblem or monogram"}
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-                  <span>Playful Tilt</span>
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSiteLogoModalOpen(true)}
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{logo ? "Change" : "Upload Logo"}</span>
+                  </button>
+                  {logo && (
                     <button
-                      onClick={() => setTilt((t) => Math.max(-15, t - 3))}
-                      className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs"
-                    >
-                      -
-                    </button>
-                    <span className="font-mono text-[10px] text-teal-300 w-8 text-center">{tilt}°</span>
-                    <button
-                      onClick={() => setTilt((t) => Math.min(15, t + 3))}
-                      className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs"
-                    >
-                      +
-                    </button>
-                    <button
-                      onClick={() => setTilt(0)}
-                      className="text-[9px] text-slate-500 hover:text-slate-300 px-1 py-0.5 rounded ml-1"
-                    >
-                      0°
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Color Presets */}
-              <div className="space-y-1.5 pt-1">
-                <span className="text-[11px] text-slate-400 font-semibold block">DuoTone Color Schemes</span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[
-                    { label: "Teal", accent: "#00e5a3", stroke: "#0d1b2a", fill: "#ffffff" },
-                    { label: "Cyan", accent: "#00d2ff", stroke: "#0f172a", fill: "#ffffff" },
-                    { label: "Amber", accent: "#f59e0b", stroke: "#1c1917", fill: "#ffffff" },
-                    { label: "Dark", accent: "#ffffff", stroke: "#111827", fill: "#111827" },
-                  ].map((scheme) => (
-                    <button
-                      key={scheme.label}
+                      type="button"
                       onClick={() => {
-                        setAccentColor(scheme.accent);
-                        setStrokeColor(scheme.stroke);
-                        setFillColor(scheme.fill);
+                        updateLogo(null);
+                        showToast("Brand logo removed");
                       }}
-                      className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 flex items-center gap-1.5 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      title="Remove logo"
                     >
-                      <div className="w-3.5 h-3.5 rounded-full border border-white/20 flex items-center justify-center overflow-hidden shrink-0">
-                        <div className="w-1/2 h-full" style={{ backgroundColor: scheme.stroke }} />
-                        <div className="w-1/2 h-full" style={{ backgroundColor: scheme.accent }} />
-                      </div>
-                      <span className="text-[10px] text-slate-300 font-medium">{scheme.label}</span>
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                  ))}
+                  )}
                 </div>
               </div>
-
-              {/* If Peeled Sticker: Text customization */}
-              {isSticker && (
-                <div className="space-y-2 pt-2 border-t border-slate-800">
-                  <span className="text-[11px] text-slate-300 font-bold block">Customize Sticker Copy</span>
-                  <div className="space-y-1.5">
-                    <div>
-                      <label className="text-[10px] text-slate-400 block mb-0.5">Company / Badge Name</label>
-                      <input
-                        type="text"
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                        className="w-full px-2 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-teal-500 font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-400 block mb-0.5">Slogan / Arc Tagline</label>
-                      <input
-                        type="text"
-                        value={slogan}
-                        onChange={(e) => setSlogan(e.target.value)}
-                        className="w-full px-2 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-400 block mb-0.5">Badge Year</label>
-                      <input
-                        type="text"
-                        value={estYear}
-                        onChange={(e) => setEstYear(e.target.value)}
-                        className="w-full px-2 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* Bottom Action Button (styled exactly like the "Download collection" button in reference Image 1) */}
-            <div className="pt-4 border-t border-slate-800 mt-4">
-              <button
-                onClick={() =>
-                  onInsert(selectedItem, {
-                    accent: accentColor,
-                    stroke: strokeColor,
-                    fill: fillColor,
-                    companyName,
-                    slogan,
-                    estYear,
-                    size,
-                    tilt,
-                  })
-                }
-                className="w-full py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-500/20 transition-all active:scale-98"
-              >
-                <Download className="w-4 h-4" />
-                <span>Insert into Page</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * FloatingCanvasSticker
- * Free-floating vector sticker / icon with Canva-style drag & drop positioning and Z-Index layering.
- */
-function FloatingCanvasSticker({
-  block,
-  containerRef,
-  isSelected,
-  onSelect,
-  onUpdate,
-  onDelete,
-  previewMode,
-}) {
-  const requestPrompt = useContext(PromptContext);
-  const [pos, setPos] = useState(() => block.position || { x: 380, y: 220 });
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef(null);
-
-  useEffect(() => {
-    if (block.position) {
-      setPos(block.position);
-    }
-  }, [block.position]);
-
-  const size = block.size || "md";
-  const sizeMap = {
-    sm: { w: 76, h: 76 },
-    md: { w: 128, h: 128 },
-    lg: { w: 180, h: 180 },
-    xl: { w: 240, h: 240 },
-  };
-  const currentSize = sizeMap[size] || sizeMap.md;
-  const tilt = block.tilt ?? -3;
-  const zIndex = block.zIndex ?? 35;
-  const isPeeledSticker = block.subType && block.subType.startsWith("sticker-");
-
-  const handlePointerDown = (e) => {
-    if (previewMode || block.isLocked) return;
-    if (e.button !== 0) return; // left click only
-    if (e.target.closest("button") || e.target.closest("input") || e.target.closest("label")) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect();
-
-    const container = containerRef?.current;
-    if (!container) return;
-
-    const containerRect = container.getBoundingClientRect();
-
-    dragStartRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      initialX: pos.x,
-      initialY: pos.y,
-      containerRect,
-    };
-
-    setIsDragging(true);
-
-    const onPointerMove = (moveEvent) => {
-      if (!dragStartRef.current) return;
-      const dx = moveEvent.clientX - dragStartRef.current.startX;
-      const dy = moveEvent.clientY - dragStartRef.current.startY;
-
-      const maxW = Math.max(100, dragStartRef.current.containerRect.width - currentSize.w);
-      const newX = Math.max(0, Math.min(maxW, dragStartRef.current.initialX + dx));
-      const newY = Math.max(0, dragStartRef.current.initialY + dy);
-
-      setPos({ x: Math.round(newX), y: Math.round(newY) });
-    };
-
-    const onPointerUp = () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      setIsDragging(false);
-      dragStartRef.current = null;
-      setPos((finalPos) => {
-        onUpdate((b) => ({ ...b, position: finalPos }));
-        return finalPos;
-      });
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-  };
-
-  const changeZIndex = (delta) => {
-    const nextZ = Math.max(1, Math.min(99, zIndex + delta));
-    onUpdate((b) => ({ ...b, zIndex: nextZ }));
-  };
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        left: `${pos.x}px`,
-        top: `${pos.y}px`,
-        zIndex,
-        width: `${currentSize.w}px`,
-        height: `${currentSize.h}px`,
-        cursor: previewMode ? "default" : block.isLocked ? "pointer" : isDragging ? "grabbing" : "grab",
-        userSelect: "none",
-        touchAction: "none",
-        transition: isDragging ? "none" : "box-shadow 0.15s",
-      }}
-      onPointerDown={handlePointerDown}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!previewMode) onSelect();
-      }}
-      className={`group/floating-sticker ${
-        isSelected && !previewMode ? "ring-2 ring-teal-500 ring-offset-2 ring-offset-transparent rounded-2xl" : ""
-      }`}
-    >
-      {/* Position Freeze Lock Badge */}
-      {block.isLocked && !previewMode && (
-        <div
-          className="absolute top-1 right-1 z-20 w-5 h-5 rounded-full bg-amber-500/90 text-slate-950 flex items-center justify-center shadow-md cursor-pointer pointer-events-auto"
-          title="Sticker position is locked. Click sticker to unlock."
-          onClick={(e) => {
-            e.stopPropagation();
-            onUpdate((b) => ({ ...b, isLocked: false }));
-          }}
-        >
-          <Lock className="w-2.5 h-2.5" />
-        </div>
-      )}
-
-      {/* Visual Canvas Element */}
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          transform: `rotate(${tilt}deg)`,
-          transition: "transform 0.15s ease-out",
-        }}
-        className="relative hover:scale-105 transition-transform filter drop-shadow-xl"
-      >
-        {renderStickerOrIcon(block, {
-          fill: block.fill,
-          accent: block.accent,
-          stroke: block.stroke,
-          companyName: block.companyName,
-          slogan: block.slogan,
-          estYear: block.estYear,
-          subText: block.subText,
-          src: block.src,
-        })}
-      </div>
-
-      {/* Floating Canva-style Toolbar (visible when selected or on hover) */}
-      {!previewMode && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className={`absolute -top-12 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 bg-slate-900/95 text-white px-2.5 py-1 rounded-xl shadow-2xl border border-slate-700/80 backdrop-blur-md transition-opacity whitespace-nowrap text-xs ${
-            isSelected || isDragging ? "opacity-100 pointer-events-auto" : "opacity-0 group-hover/floating-sticker:opacity-100 pointer-events-auto"
-          }`}
-        >
-          {/* Grab Drag Indicator */}
-          <div className="flex items-center gap-1 pr-1.5 border-r border-slate-700 text-slate-300 font-semibold cursor-grab active:cursor-grabbing">
-            <Move className="w-3 h-3 text-teal-400" />
-            <span className="text-[10px]">{block.isLocked ? "Frozen" : "Move"}</span>
-          </div>
-
-          {/* Position Lock / Unlock Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextLocked = !block.isLocked;
-              onUpdate((b) => ({ ...b, isLocked: nextLocked }));
-            }}
-            className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all ${
-              block.isLocked
-                ? "bg-amber-500/25 text-amber-300 border border-amber-400/50 shadow-xs"
-                : "text-slate-300 hover:text-white hover:bg-slate-800"
-            }`}
-            title={
-              block.isLocked
-                ? "Sticker position is locked in place. Click to unlock"
-                : "Lock sticker position to freeze drag movement"
-            }
-          >
-            {block.isLocked ? (
-              <>
-                <Lock className="w-3 h-3 text-amber-400" />
-                <span>Locked</span>
-              </>
-            ) : (
-              <>
-                <Unlock className="w-3 h-3 text-slate-400" />
-                <span>Lock</span>
-              </>
-            )}
-          </button>
-
-          {/* Scroll Anchor Toggle: Lock to Page (scrolls with section) vs Pin to Viewport */}
-          <button
-            type="button"
-            onClick={() => {
-              const isCurrentlyScreen = block.lockMode === "screen";
-              const nextLockMode = isCurrentlyScreen ? "page" : "screen";
-              if (nextLockMode === "screen") {
-                const scrollY = containerRef?.current?.scrollTop || 0;
-                const screenY = Math.max(60, pos.y - scrollY);
-                onUpdate((b) => ({ ...b, lockMode: "screen", position: { x: pos.x, y: screenY } }));
-              } else {
-                const scrollY = containerRef?.current?.scrollTop || 0;
-                const pageY = Math.max(0, pos.y + scrollY);
-                onUpdate((b) => ({ ...b, lockMode: "page", position: { x: pos.x, y: pageY } }));
-              }
-            }}
-            className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all ${
-              block.lockMode === "screen"
-                ? "bg-purple-500/25 text-purple-300 border border-purple-400/50"
-                : "bg-blue-500/25 text-blue-300 border border-blue-400/50"
-            }`}
-            title={
-              block.lockMode === "screen"
-                ? "Pinned to Viewport (stays fixed on screen as page scrolls). Click to lock to page content."
-                : "Locked to Page (stays in its section, scrolls naturally with page). Click to pin to viewport."
-            }
-          >
-            {block.lockMode === "screen" ? (
-              <>
-                <Pin className="w-2.5 h-2.5 text-purple-400" />
-                <span>Pinned to Screen</span>
-              </>
-            ) : (
-              <>
-                <Anchor className="w-2.5 h-2.5 text-blue-400" />
-                <span>Locked to Page</span>
-              </>
-            )}
-          </button>
-
-          {/* Z-Index Controls */}
-          <div className="flex items-center gap-1 px-1 border-r border-slate-700">
-            <span className="text-[9px] uppercase font-bold text-slate-400">Layer</span>
-            <button
-              type="button"
-              onClick={() => changeZIndex(-5)}
-              className="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-300"
-              title="Send layer backwards (-5)"
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Site name</label>
+            <input
+              value={siteName}
+              onChange={(e) => setSiteName(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-4"
+            />
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Visibility</label>
+            <select
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-5 bg-white cursor-pointer"
             >
-              -
+              <option>Restricted</option>
+              <option>Anyone with the link</option>
+              <option>Public on the web</option>
+            </select>
+            <button
+              onClick={() => { setModal(null); showToast("Settings saved"); }}
+              className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-xs active:scale-95"
+            >
+              Save Settings
             </button>
-            <span className="font-mono text-[10px] font-bold text-teal-300 min-w-[28px] text-center bg-slate-800/80 px-1 py-0.5 rounded border border-slate-700">
-              z:{zIndex}
-            </span>
-            <button
-              type="button"
-              onClick={() => changeZIndex(5)}
-              className="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-300"
-              title="Bring layer forward (+5)"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              onClick={() => onUpdate((b) => ({ ...b, zIndex: 60 }))}
-              className="text-[9px] font-bold text-teal-400 hover:text-white px-1"
-              title="Bring to Front (z: 60)"
-            >
-              Front
-            </button>
-          </div>
+          </Modal>
+        )}
 
-          {/* Tilt */}
-          <button
-            type="button"
-            onClick={() => onUpdate((b) => ({ ...b, tilt: ((b.tilt ?? -3) + 6 > 15 ? -15 : (b.tilt ?? -3) + 6) }))}
-            className="flex items-center gap-1 text-[10px] font-semibold text-slate-300 hover:text-teal-300 px-1"
-            title="Tilt angle"
-          >
-            <RotateCcw className="w-2.5 h-2.5" />
-            <span>{tilt}°</span>
-          </button>
-
-          {/* Size */}
-          <div className="flex items-center gap-0.5 bg-slate-800 p-0.5 rounded text-[9px] font-bold text-slate-400">
-            {["sm", "md", "lg", "xl"].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => onUpdate((b) => ({ ...b, size: s }))}
-                className={`px-1 py-0.5 rounded uppercase ${
-                  size === s ? "bg-teal-500 text-slate-950 font-black" : "hover:text-white"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          {/* Upload / Replace custom logo image */}
-          {(block.subType === "logo-sticker" || block.logoSrc) && (
-            <label
-              className="flex items-center gap-1 text-[10px] font-semibold text-teal-300 hover:text-teal-200 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-              title="Replace brand logo with an image file"
-            >
-              <Upload className="w-2.5 h-2.5" />
-              <span>Logo</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      onUpdate((b) => ({ ...b, logoSrc: ev.target.result }));
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-              />
-            </label>
-          )}
-
-          {/* Edit text for peeled stickers or logo stickers */}
-          {(isPeeledSticker || block.subType === "logo-sticker") && (
-            <button
-              type="button"
-              onClick={async () => {
-                const nextName = await requestPrompt("Edit Sticker / Brand Title", block.companyName || "BRAND NAME");
-                if (nextName !== null) {
-                  const nextSlogan = await requestPrompt("Edit Slogan / Tagline", block.slogan || block.subText || "OFFICIAL LOGO");
-                  onUpdate((b) => ({
-                    ...b,
-                    companyName: nextName.trim() || b.companyName,
-                    slogan: nextSlogan !== null ? nextSlogan.trim() : b.slogan,
-                    subText: nextSlogan !== null ? nextSlogan.trim() : b.subText,
-                  }));
-                }
+        {/* Dedicated Site Logo Upload Modal */}
+        {siteLogoModalOpen && (
+          <Suspense fallback={null}>
+            <SiteLogoUploadModal
+              isOpen={siteLogoModalOpen}
+              onClose={() => setSiteLogoModalOpen(false)}
+              currentLogo={logo}
+              onSaveLogo={(newLogo) => {
+                updateLogo(newLogo);
+                updateHeaderData({ showLogo: true });
+                showToast("Brand logo updated successfully");
               }}
-              className="flex items-center gap-1 text-[10px] font-semibold text-amber-300 hover:text-amber-200 px-1"
-              title="Edit sticker text"
+              onRemoveLogo={() => {
+                updateLogo(null);
+                showToast("Brand logo removed");
+              }}
+            />
+          </Suspense>
+        )}
+
+        {/* Interactive Logo Crop & Zoom Modal for Direct Upload / Edit */}
+        {logoCropSrc && (
+          <Suspense fallback={null}>
+            <LogoCropModal
+              src={logoCropSrc}
+              onClose={() => setLogoCropSrc(null)}
+              onApply={(croppedUrl) => {
+                updateLogo(croppedUrl);
+                updateHeaderData({ showLogo: true });
+                setLogoCropSrc(null);
+                showToast("Brand logo cropped and updated");
+              }}
+            />
+          </Suspense>
+        )}
+
+        {/* Version history modal */}
+        {modal === "history" && (
+          <Modal title="Version history" onClose={() => setModal(null)}>
+            <ul className="text-xs text-slate-600 space-y-3">
+              <li className="flex justify-between font-medium items-center p-2 rounded-lg bg-slate-50 border border-slate-200/60">
+                <span className="font-semibold text-slate-900">Current version</span>
+                <span className="text-slate-400 text-[11px]">Just now</span>
+              </li>
+              {blocks.length > 0 && (
+                <li className="flex justify-between font-medium items-center p-2 rounded-lg hover:bg-slate-50">
+                  <span>{blocks.length} block{blocks.length > 1 ? "s" : ""} active</span>
+                  <span className="text-slate-400 text-[11px]">This session</span>
+                </li>
+              )}
+              <li className="flex justify-between font-medium items-center p-2 rounded-lg hover:bg-slate-50">
+                <span>Site created</span>
+                <span className="text-slate-400 text-[11px]">Today</span>
+              </li>
+            </ul>
+          </Modal>
+        )}
+
+        {/* Stickers & DuoTone Icons Collection Modal */}
+        {iconsModalOpen && (
+          <Suspense fallback={null}>
+            <IconsAndStickersModal
+              onClose={() => setIconsModalOpen(false)}
+              onInsert={(preset, overrides) => {
+                insertSticker(preset, overrides);
+                setIconsModalOpen(false);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {/* Connect Custom Domain Modal */}
+        {domainModalOpen && (
+          <Suspense fallback={null}>
+            <ConnectDomainModal
+              isOpen={domainModalOpen}
+              onClose={() => setDomainModalOpen(false)}
+              currentDomain={customDomain}
+              onSaveDomain={handleSaveDomain}
+              siteName={siteName}
+            />
+          </Suspense>
+        )}
+
+        {/* Publish Modal — collects a required subdomain (and optional custom domain) before going live */}
+        {publishModalOpen && (
+          <Modal title="Publish your website" onClose={() => setPublishModalOpen(false)}>
+            <form onSubmit={confirmPublish} className="space-y-4">
+              <div>
+                <label className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <span>Subdomain</span>
+                  <span
+                    className="text-rose-500"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="top"
+                    title="This field is required — your site needs a subdomain to go live"
+                  >
+                    *
+                  </span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={subdomain}
+                    onChange={(e) => {
+                      setSubdomain(e.target.value);
+                      if (publishError) setPublishError("");
+                    }}
+                    placeholder="e.g. lumina-artisan-cafe"
+                    required
+                    className={`w-full pl-3 pr-24 py-2.5 text-xs sm:text-sm border rounded-xl outline-none focus:ring-2 transition-all font-medium text-slate-800 ${
+                      !subdomainAvailable || publishError
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 text-rose-900 bg-rose-50/20"
+                        : "border-slate-200 focus:border-blue-500 focus:ring-blue-500/20"
+                    }`}
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-mono">
+                    .sitesapp.io
+                  </span>
+                </div>
+                {subdomainChecking ? (
+                  <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1.5">
+                    <RefreshCw className="w-3 h-3 animate-spin text-slate-400" />
+                    Checking subdomain availability...
+                  </p>
+                ) : !subdomainAvailable ? (
+                  <p className="mt-1.5 text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                    <span>{subdomainCheckMsg || "This subdomain is already taken. Please choose another."}</span>
+                  </p>
+                ) : publishError ? (
+                  <p className="mt-1.5 text-[11px] text-rose-600 font-medium">{publishError}</p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-slate-400">Your free live link — always included.</p>
+                )}
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <span>Custom Domain</span>
+                  <span className="normal-case font-medium text-slate-400">(optional)</span>
+                  <span
+                    className="text-slate-400"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="top"
+                    title="Connect a domain you already own instead of using the free subdomain"
+                  >
+                    <AlertCircle className="w-3 h-3" />
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={customDomain}
+                  onChange={(e) => setCustomDomain(e.target.value)}
+                  placeholder="e.g. www.luminaartisancafe.com"
+                  className="w-full px-3 py-2.5 text-xs sm:text-sm border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-medium text-slate-800"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPublishModalOpen(false)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!subdomainAvailable || subdomainChecking || !subdomain.trim()}
+                  className={`px-4 py-2 text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
+                    !subdomainAvailable || subdomainChecking || !subdomain.trim()
+                      ? "opacity-50 cursor-not-allowed bg-slate-400 text-white pointer-events-none"
+                      : "text-white bg-blue-600 hover:bg-blue-700 active:scale-95"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5 text-white" />
+                  <span>Publish</span>
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+        {/* Published Box Modal with Live Link, Test Endpoints, and QR Code */}
+        {publishSuccessOpen && (
+          <Suspense fallback={null}>
+            <PublishSuccessModal
+              isOpen={publishSuccessOpen}
+              onClose={() => setPublishSuccessOpen(false)}
+              siteTitle={siteName || "My Website"}
+              publishUrl={lastPublishedUrl || (subdomain ? `http://${subdomain}.localhost:5173` : "")}
+              subdomainUrl={lastPublishedUrl || (subdomain ? `http://${subdomain}.localhost:5173` : "")}
+              directUrl={publishedDirectUrl || (subdomain ? `http://localhost:5173/?site=${encodeURIComponent(subdomain)}` : "")}
+              subdomain={subdomain}
+              publishedVersion={publishedVersion || 1}
+              publishedAt={publishedAtDate}
+              onRepublish={() => {
+                setPublishSuccessOpen(false);
+                setPublishError("");
+                setPublishModalOpen(true);
+              }}
+              onViewLive={() => {
+                const target = publishedDirectUrl || lastPublishedUrl || (subdomain ? `http://localhost:5173/?site=${encodeURIComponent(subdomain)}` : "");
+                if (target) window.open(target, "_blank", "noopener,noreferrer");
+              }}
+            />
+          </Suspense>
+        )}
+
+        {/* Section Background Customization Modal */}
+        {Boolean(activeSectionBgBlock) && (
+          <Suspense fallback={null}>
+            <SectionBackgroundModal
+              isOpen={Boolean(activeSectionBgBlock)}
+              onClose={() => setActiveSectionBgBlock(null)}
+              block={activeSectionBgBlock}
+              onUpdateBlock={(updater) => {
+                if (!activeSectionBgBlock) return;
+                updateBlock(activeSectionBgBlock.id, updater);
+                setActiveSectionBgBlock((prev) => (prev ? { ...prev, ...updater(prev) } : null));
+              }}
+            />
+          </Suspense>
+        )}
+
+        {/* Bulk Table Product Entry Modal (shown on entering E-commerce Editor or via toolbar) */}
+        {bulkProductsModalOpen && !isPublicSite && (
+          <Suspense fallback={null}>
+            <BulkEcommerceProductsModal
+              isOpen={bulkProductsModalOpen}
+              onClose={() => setBulkProductsModalOpen(false)}
+              siteId={String(sId || "electro-store")}
+              defaultBrand={siteName ? siteName.toUpperCase().slice(0, 18) : "VOLTIX"}
+              onLimitReached={() => {
+                setBulkProductsModalOpen(false);
+                setBulkPricingModalOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {bulkPricingModalOpen && !isPublicSite && (
+          <Suspense fallback={null}>
+            <ProductPricingModal
+              isOpen={bulkPricingModalOpen}
+              onClose={() => setBulkPricingModalOpen(false)}
+              siteId={String(sId || "electro-store")}
+            />
+          </Suspense>
+        )}
+
+        {/* Business Information & Branding Setup Popup on Editor Entry */}
+        {brandingModalOpen && !isPublicSite && !initialPreviewMode && typeof document !== "undefined" && createPortal(
+          <div
+            data-modal="true"
+            onClick={() => {
+              try { editorStorage.setItem(`sites_clone_branding_done_${sId}`, "1"); } catch {}
+              setBrandingModalOpen(false);
+            }}
+            className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto"
+          >
+            <div
+              data-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg my-auto animate-in zoom-in-95 duration-150"
             >
-              <Pencil className="w-2.5 h-2.5" />
-              <span>Edit</span>
-            </button>
-          )}
+              <Suspense fallback={
+                <div className="bg-white rounded-3xl p-8 flex items-center justify-center shadow-2xl">
+                  <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+              }>
+                <BusinessBrandingForm
+                  siteId={sId}
+                  onClose={() => {
+                    try { editorStorage.setItem(`sites_clone_branding_done_${sId}`, "1"); } catch {}
+                    setBrandingModalOpen(false);
+                  }}
+                  onSkip={() => {
+                    try { editorStorage.setItem(`sites_clone_branding_done_${sId}`, "1"); } catch {}
+                    setBrandingModalOpen(false);
+                  }}
+                  onSaved={(branding) => {
+                    const headerPatch = {};
+                    if (branding.businessName) {
+                      setSiteName(branding.businessName);
+                      headerPatch.siteName = branding.businessName;
+                    }
+                    if (branding.logoUrl !== undefined) {
+                      updateLogo(branding.logoUrl || null);
+                      if (branding.logoUrl) {
+                        headerPatch.showLogo = true;
+                      }
+                    }
+                    if (Object.keys(headerPatch).length > 0) {
+                      updateHeaderData(headerPatch);
+                    }
+                    try { editorStorage.setItem(`sites_clone_branding_done_${sId}`, "1"); } catch {}
+                    setBrandingModalOpen(false);
+                    showToast("Business branding saved and applied!");
+                  }}
+                />
+              </Suspense>
+            </div>
+          </div>,
+          document.body
+        )}
 
-          {/* Mode toggle to Pin as section block */}
-          <button
-            type="button"
-            onClick={() => onUpdate((b) => ({ ...b, mode: "inline" }))}
-            className="flex items-center gap-1 text-[9px] font-semibold text-slate-400 hover:text-white px-1"
-            title="Pin as standard section block"
-          >
-            <Pin className="w-2.5 h-2.5" />
-            <span>Pin</span>
-          </button>
-
-          {/* Delete */}
-          <button
-            type="button"
-            onClick={onDelete}
-            className="w-5 h-5 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center"
-            title="Delete sticker"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
-        </div>
-      )}
-
-      {/* Interactive Corner Resize Handles */}
-      {!previewMode && isSelected && !block.isLocked && (
-        <>
-          <div
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              const nextSizes = ["sm", "md", "lg", "xl"];
-              const currentIdx = nextSizes.indexOf(size);
-              const nextIdx = (currentIdx + 1) % nextSizes.length;
-              onUpdate((b) => ({ ...b, size: nextSizes[nextIdx] }));
-            }}
-            className="absolute -bottom-2.5 -right-2.5 w-7 h-7 flex items-center justify-center cursor-nwse-resize z-40 touch-none select-none group/sh"
-            title="Touch / click to resize sticker"
-          >
-            <span className="w-3.5 h-3.5 rounded-full bg-teal-500 border-2 border-white shadow-md group-hover/sh:scale-125 transition-transform pointer-events-none" />
-          </div>
-          <div
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              const nextSizes = ["sm", "md", "lg", "xl"];
-              const currentIdx = nextSizes.indexOf(size);
-              const prevIdx = (currentIdx - 1 + nextSizes.length) % nextSizes.length;
-              onUpdate((b) => ({ ...b, size: nextSizes[prevIdx] }));
-            }}
-            className="absolute -top-2.5 -left-2.5 w-7 h-7 flex items-center justify-center cursor-nwse-resize z-40 touch-none select-none group/sh"
-            title="Touch / click to resize sticker"
-          >
-            <span className="w-3.5 h-3.5 rounded-full bg-teal-500 border-2 border-white shadow-md group-hover/sh:scale-125 transition-transform pointer-events-none" />
-          </div>
-        </>
-      )}
-    </div>
+        {/* In-app prompt dialog — replaces the native browser "localhost says"
+          popup for every URL/name entry across the editor. */}
+        {promptState && (
+          <Modal title="Enter a value" onClose={() => resolvePrompt(null)}>
+            <p className="text-xs text-slate-500 mb-3 whitespace-pre-line">{promptState.message}</p>
+            <input
+              autoFocus
+              value={promptValue}
+              onChange={(e) => setPromptValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") resolvePrompt(promptValue);
+                if (e.key === "Escape") resolvePrompt(null);
+              }}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-slate-400 mb-4"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => resolvePrompt(null)}
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => resolvePrompt(promptValue)}
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs active:scale-95"
+              >
+                OK
+              </button>
+            </div>
+          </Modal>
+        )}
+      </div>
+    </PromptContext.Provider>
   );
 }
+

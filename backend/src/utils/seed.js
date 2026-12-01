@@ -1,48 +1,42 @@
 /**
- * Optional helper: creates one demo user and one demo site so you can
- * try the API immediately.
+ * Optional helper: creates a super-admin and an editor demo account.
  *
- * Usage: npm run seed
+ *   npm run seed
+ *
+ * Credentials come from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (defaults are for local
+ * development only — never run the defaults against a production database).
  */
 require("dotenv").config();
 const connectDB = require("../config/db");
 const User = require("../models/User");
-const Site = require("../models/Site");
+
+async function ensure(email, name, password, role) {
+  let user = await User.findOne({ email });
+  if (user) {
+    console.log(`Already exists: ${email} (${user.role})`);
+    return user;
+  }
+  user = await User.create({ name, email, password, role });
+  console.log(`Created ${role}: ${email}`);
+  return user;
+}
 
 async function seed() {
+  if (process.env.NODE_ENV === "production" && !process.env.SEED_ADMIN_PASSWORD) {
+    console.error("Refusing to seed production with the default password. Set SEED_ADMIN_PASSWORD.");
+    process.exit(1);
+  }
   await connectDB();
 
-  const email = "demo@example.com";
-  let user = await User.findOne({ email });
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@example.com").toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "password123";
 
-  if (!user) {
-    user = await User.create({
-      name: "Demo User",
-      email,
-      password: "password123",
-    });
-    console.log(`Created demo user: ${email} / password123`);
-  } else {
-    console.log(`Demo user already exists: ${email}`);
+  await ensure(adminEmail, "Super Admin", adminPassword, "super_admin");
+  if (process.env.NODE_ENV !== "production") {
+    await ensure("demo@example.com", "Demo User", "password123", "editor");
   }
 
-  const existingSite = await Site.findOne({ owner: user._id });
-  if (!existingSite) {
-    await Site.create({
-      owner: user._id,
-      title: "Third Wave Coffee",
-      pageTitle: "Slow mornings, good coffee.",
-      heroColor: "#3e2723",
-      thumb: "cafe",
-      blocks: [],
-      siteBgColor: "#ffffff",
-    });
-    console.log("Created demo site: Third Wave Coffee");
-  } else {
-    console.log("Demo site already exists");
-  }
-
-  console.log("Seed complete.");
+  console.log("Seed complete. Demo sites/CRM data are created by the app itself on first login.");
   process.exit(0);
 }
 

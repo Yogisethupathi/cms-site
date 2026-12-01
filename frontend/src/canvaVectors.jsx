@@ -306,21 +306,664 @@ export const FESTIVAL_VECTOR_ITEMS = [
   }
 ];
 
-export const CANVA_VECTOR_CATEGORIES = [
+export const COMIC_STICKER_ITEMS = [
   {
-    id: "festival-stickers",
-    title: "🎉 Festival Stickers & Sheets",
-    items: FESTIVAL_STICKER_ITEMS
+    id: "comic-pow",
+    type: "vector-graphic",
+    name: "POW! Action Burst",
+    subType: "comic-pow",
+    width: 140,
+    height: 120,
+    fill: "#facc15",
+    accent: "#ef4444",
+    stroke: "#111827",
+    text: "POW!",
+    desc: "Explosive comic book POW action starburst",
+    tags: ["comic", "pow", "action", "burst", "superhero", "cartoon", "popart", "sticker"]
   },
   {
-    id: "festivals-vectors",
-    title: "🎉 Festive SVGs & Motifs",
-    items: FESTIVAL_VECTOR_ITEMS
+    id: "comic-boom",
+    type: "vector-graphic",
+    name: "BOOM! Explosion",
+    subType: "comic-boom",
+    width: 145,
+    height: 125,
+    fill: "#f97316",
+    accent: "#facc15",
+    stroke: "#111827",
+    text: "BOOM!",
+    desc: "Dynamic comic cloud explosion with speed lines",
+    tags: ["comic", "boom", "explosion", "fire", "burst", "action", "sticker"]
+  },
+  {
+    id: "comic-wow",
+    type: "vector-graphic",
+    name: "WOW! Starburst",
+    subType: "comic-wow",
+    width: 135,
+    height: 115,
+    fill: "#ec4899",
+    accent: "#06b6d4",
+    stroke: "#111827",
+    text: "WOW!",
+    desc: "Retro pop-art halftone WOW bubble starburst",
+    tags: ["comic", "wow", "popart", "retro", "surprise", "starburst", "sticker"]
+  },
+  {
+    id: "comic-bang",
+    type: "vector-graphic",
+    name: "BANG! Sound Effect",
+    subType: "comic-bang",
+    width: 140,
+    height: 115,
+    fill: "#dc2626",
+    accent: "#fef08a",
+    stroke: "#111827",
+    text: "BANG!",
+    desc: "High-impact action gunshot comic sound effect",
+    tags: ["comic", "bang", "action", "sound", "impact", "bullet", "sticker"]
+  },
+  {
+    id: "comic-zap",
+    type: "vector-graphic",
+    name: "ZAP! Lightning Badge",
+    subType: "comic-zap",
+    width: 125,
+    height: 125,
+    fill: "#8b5cf6",
+    accent: "#fde047",
+    stroke: "#111827",
+    text: "ZAP!",
+    desc: "Electric high-voltage comic lightning bolt badge",
+    tags: ["comic", "zap", "lightning", "electric", "energy", "shock", "sticker"]
+  },
+  {
+    id: "comic-pop",
+    type: "vector-graphic",
+    name: "POP! Retro Bubble",
+    subType: "comic-pop",
+    width: 130,
+    height: 115,
+    fill: "#a855f7",
+    accent: "#84cc16",
+    stroke: "#111827",
+    text: "POP!",
+    desc: "Sweet candy pastel retro comic pop badge",
+    tags: ["comic", "pop", "bubble", "retro", "candy", "sticker"]
+  },
+  {
+    id: "comic-speech-bubble",
+    type: "vector-graphic",
+    name: "Comic Speech Bubble",
+    subType: "comic-speech-bubble",
+    width: 150,
+    height: 110,
+    fill: "#ffffff",
+    accent: "#111827",
+    stroke: "#111827",
+    text: "SAY SOMETHING!",
+    desc: "Classic dialogue speech bubble with editable text",
+    tags: ["comic", "speech", "bubble", "dialogue", "talk", "chat", "text", "sticker"]
+  },
+  {
+    id: "comic-hero-shield",
+    type: "vector-graphic",
+    name: "Superhero Star Shield",
+    subType: "comic-hero-shield",
+    width: 130,
+    height: 130,
+    fill: "#2563eb",
+    accent: "#dc2626",
+    stroke: "#111827",
+    desc: "Classic superhero concentric star shield badge",
+    tags: ["comic", "hero", "shield", "superhero", "star", "america", "sticker"]
+  }
+];
+
+export const BUSINESS_STICKER_ITEMS = [
+  {
+    id: "biz-best-seller",
+    type: "vector-graphic",
+    name: "Best Seller Gold Ribbon",
+    subType: "biz-best-seller",
+    width: 135,
+    height: 145,
+    fill: "#f59e0b",
+    accent: "#ffffff",
+    stroke: "#b45309",
+    text: "BEST SELLER",
+    desc: "Golden award medallion with draped dual ribbon tails",
+    tags: ["business", "bestseller", "ribbon", "award", "gold", "medal", "sticker"]
+  },
+  {
+    id: "biz-quality-guarantee",
+    type: "vector-graphic",
+    name: "100% Quality Guaranteed",
+    subType: "biz-quality-guarantee",
+    width: 130,
+    height: 130,
+    fill: "#eab308",
+    accent: "#1e293b",
+    stroke: "#854d0e",
+    text: "100% GUARANTEE",
+    desc: "Official certification guarantee seal with laurel wreath",
+    tags: ["business", "quality", "guarantee", "warranty", "certified", "seal", "sticker"]
+  },
+  {
+    id: "biz-verified-badge",
+    type: "vector-graphic",
+    name: "Verified & Trusted Shield",
+    subType: "biz-verified-badge",
+    width: 120,
+    height: 135,
+    fill: "#0284c7",
+    accent: "#ffffff",
+    stroke: "#0369a1",
+    text: "VERIFIED",
+    desc: "Hexagonal trust seal with checkmark for businesses",
+    tags: ["business", "verified", "trusted", "shield", "security", "check", "sticker"]
+  },
+  {
+    id: "biz-limited-offer",
+    type: "vector-graphic",
+    name: "Limited Time Offer Tag",
+    subType: "biz-limited-offer",
+    width: 140,
+    height: 120,
+    fill: "#dc2626",
+    accent: "#ffffff",
+    stroke: "#991b1b",
+    text: "LIMITED OFFER",
+    desc: "Urgency promo badge with stopwatch clock icon",
+    tags: ["business", "limited", "offer", "sale", "urgent", "clock", "discount", "sticker"]
+  },
+  {
+    id: "biz-free-shipping",
+    type: "vector-graphic",
+    name: "Free Fast Shipping",
+    subType: "biz-free-shipping",
+    width: 145,
+    height: 100,
+    fill: "#059669",
+    accent: "#ffffff",
+    stroke: "#047857",
+    text: "FREE SHIPPING",
+    desc: "Delivery van express shipping badge",
+    tags: ["business", "shipping", "delivery", "free", "truck", "commerce", "sticker"]
+  },
+  {
+    id: "biz-top-rated",
+    type: "vector-graphic",
+    name: "Top Rated 5-Star Seal",
+    subType: "biz-top-rated",
+    width: 145,
+    height: 90,
+    fill: "#0f172a",
+    accent: "#fbbf24",
+    stroke: "#334155",
+    text: "TOP RATED",
+    desc: "Customer review trust rating pill with 5 gold stars",
+    tags: ["business", "rating", "review", "stars", "trusted", "quality", "sticker"]
+  },
+  {
+    id: "biz-secure-checkout",
+    type: "vector-graphic",
+    name: "100% Secure Checkout",
+    subType: "biz-secure-checkout",
+    width: 130,
+    height: 125,
+    fill: "#10b981",
+    accent: "#ffffff",
+    stroke: "#065f46",
+    text: "SECURE CHECKOUT",
+    desc: "Security padlock shield for safe transactions",
+    tags: ["business", "secure", "lock", "security", "checkout", "payment", "sticker"]
+  },
+  {
+    id: "biz-new-arrival",
+    type: "vector-graphic",
+    name: "New Arrival Badge",
+    subType: "biz-new-arrival",
+    width: 135,
+    height: 95,
+    fill: "#8b5cf6",
+    accent: "#ffffff",
+    stroke: "#6d28d9",
+    text: "NEW ARRIVAL",
+    desc: "Modern trendy retail corner badge with sparkles",
+    tags: ["business", "new", "arrival", "trend", "retail", "shop", "tag", "sticker"]
+  }
+];
+
+export const POSTER_STICKER_ITEMS = [
+  {
+    id: "poster-big-sale",
+    type: "vector-graphic",
+    name: "BIG SALE 50% OFF",
+    subType: "poster-big-sale",
+    width: 140,
+    height: 130,
+    fill: "#fde047",
+    accent: "#e11d48",
+    stroke: "#9f1239",
+    text: "BIG SALE 50% OFF",
+    desc: "High-voltage jagged starburst discount price sticker",
+    tags: ["poster", "sale", "discount", "50%", "price", "burst", "sticker"]
+  },
+  {
+    id: "poster-save-the-date",
+    type: "vector-graphic",
+    name: "Save The Date Calendar",
+    subType: "poster-save-the-date",
+    width: 125,
+    height: 130,
+    fill: "#ea580c",
+    accent: "#ffffff",
+    stroke: "#c2410c",
+    text: "SAVE THE DATE",
+    desc: "Event calendar reminder badge with pinned heart",
+    tags: ["poster", "event", "calendar", "wedding", "party", "date", "invitation", "sticker"]
+  },
+  {
+    id: "poster-special-guest",
+    type: "vector-graphic",
+    name: "VIP Special Guest Pass",
+    subType: "poster-special-guest",
+    width: 120,
+    height: 140,
+    fill: "#1e1e24",
+    accent: "#fbbf24",
+    stroke: "#d97706",
+    text: "VIP PASS",
+    desc: "Concert and event VIP special guest access badge",
+    tags: ["poster", "vip", "guest", "pass", "event", "concert", "badge", "sticker"]
+  },
+  {
+    id: "poster-coming-soon",
+    type: "vector-graphic",
+    name: "Coming Soon Rubber Stamp",
+    subType: "poster-coming-soon",
+    width: 155,
+    height: 75,
+    fill: "#dc2626",
+    accent: "#ffffff",
+    stroke: "#991b1b",
+    text: "COMING SOON",
+    desc: "Angled red retro rubber stamp for upcoming launches",
+    tags: ["poster", "coming", "soon", "launch", "stamp", "teaser", "sticker"]
+  },
+  {
+    id: "poster-scan-me",
+    type: "vector-graphic",
+    name: "Scan Me QR Prompt",
+    subType: "poster-scan-me",
+    width: 125,
+    height: 130,
+    fill: "#0f172a",
+    accent: "#38bdf8",
+    stroke: "#1e293b",
+    text: "SCAN ME",
+    desc: "Call-to-action smartphone QR code scanning prompt",
+    tags: ["poster", "scan", "qr", "menu", "code", "phone", "cta", "sticker"]
+  },
+  {
+    id: "poster-organic-eco",
+    type: "vector-graphic",
+    name: "100% Natural Organic Seal",
+    subType: "poster-organic-eco",
+    width: 125,
+    height: 125,
+    fill: "#15803d",
+    accent: "#ffffff",
+    stroke: "#166534",
+    text: "100% ORGANIC",
+    desc: "Eco kraft leaf seal for organic food & natural products",
+    tags: ["poster", "organic", "natural", "eco", "green", "healthy", "food", "sticker"]
+  },
+  {
+    id: "poster-handmade",
+    type: "vector-graphic",
+    name: "Handmade With Love",
+    subType: "poster-handmade",
+    width: 125,
+    height: 125,
+    fill: "#f43f5e",
+    accent: "#ffffff",
+    stroke: "#be123c",
+    text: "HANDMADE",
+    desc: "Artisan craft stamp with stitched hearts",
+    tags: ["poster", "handmade", "love", "craft", "heart", "artisan", "custom", "sticker"]
+  },
+  {
+    id: "poster-hot-deal",
+    type: "vector-graphic",
+    name: "Hot Deal Flame Badge",
+    subType: "poster-hot-deal",
+    width: 120,
+    height: 135,
+    fill: "#ea580c",
+    accent: "#facc15",
+    stroke: "#9a3412",
+    text: "HOT DEAL!",
+    desc: "Blazing fire flame badge for promotional hot sales",
+    tags: ["poster", "hot", "deal", "fire", "flame", "sale", "promo", "sticker"]
+  }
+];
+
+export const CALENDAR_STICKER_ITEMS = [
+  // ── Months ──
+  {
+    id: "sticker-january",
+    type: "vector-graphic",
+    name: "January",
+    subType: "cal-january",
+    fill: "#0284c7",
+    accent: "#38bdf8",
+    width: 140,
+    height: 90,
+    desc: "Frosty winter January bold typography sticker",
+    tags: ["january", "month", "winter", "calendar", "new year", "typography", "sticker"]
+  },
+  {
+    id: "sticker-february",
+    type: "vector-graphic",
+    name: "February",
+    subType: "cal-february",
+    fill: "#9333ea",
+    accent: "#f472b6",
+    width: 140,
+    height: 90,
+    desc: "3D purple dotted bubble February sticker",
+    tags: ["february", "month", "valentine", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-march",
+    type: "vector-graphic",
+    name: "March",
+    subType: "cal-march",
+    fill: "#059669",
+    accent: "#34d399",
+    width: 140,
+    height: 90,
+    desc: "Green striped 3D cyan shadow March sticker",
+    tags: ["march", "month", "spring", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-april",
+    type: "vector-graphic",
+    name: "April",
+    subType: "cal-april",
+    fill: "#f59e0b",
+    accent: "#fde047",
+    width: 140,
+    height: 90,
+    desc: "Golden yellow wavy shaded April sticker",
+    tags: ["april", "month", "easter", "spring", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-may",
+    type: "vector-graphic",
+    name: "May",
+    subType: "cal-may",
+    fill: "#e11d48",
+    accent: "#fda4af",
+    width: 140,
+    height: 90,
+    desc: "Blooming spring May typography sticker",
+    tags: ["may", "month", "spring", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-june",
+    type: "vector-graphic",
+    name: "June",
+    subType: "cal-june",
+    fill: "#ea580c",
+    accent: "#fbbf24",
+    width: 140,
+    height: 90,
+    desc: "Sunny bright June summer sticker",
+    tags: ["june", "month", "summer", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-july",
+    type: "vector-graphic",
+    name: "July",
+    subType: "cal-july",
+    fill: "#0891b2",
+    accent: "#22d3ee",
+    width: 140,
+    height: 90,
+    desc: "Vibrant mid-summer July typography sticker",
+    tags: ["july", "month", "summer", "vacation", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-august",
+    type: "vector-graphic",
+    name: "August",
+    subType: "cal-august",
+    fill: "#d97706",
+    accent: "#fbbf24",
+    width: 140,
+    height: 90,
+    desc: "Golden sunset August sticker",
+    tags: ["august", "month", "summer", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-september",
+    type: "vector-graphic",
+    name: "September",
+    subType: "cal-september",
+    fill: "#c2410c",
+    accent: "#fbbf24",
+    width: 140,
+    height: 90,
+    desc: "Autumn back-to-school September sticker",
+    tags: ["september", "month", "autumn", "fall", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-october",
+    type: "vector-graphic",
+    name: "October",
+    subType: "cal-october",
+    fill: "#ea580c",
+    accent: "#facc15",
+    width: 140,
+    height: 90,
+    desc: "Spooky fall pumpkin October sticker",
+    tags: ["october", "month", "halloween", "fall", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-november",
+    type: "vector-graphic",
+    name: "November",
+    subType: "cal-november",
+    fill: "#b45309",
+    accent: "#fde68a",
+    width: 140,
+    height: 90,
+    desc: "Harvest Thanksgiving November sticker",
+    tags: ["november", "month", "thanksgiving", "fall", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-december",
+    type: "vector-graphic",
+    name: "December",
+    subType: "cal-december",
+    fill: "#dc2626",
+    accent: "#16a34a",
+    width: 140,
+    height: 90,
+    desc: "Holiday Christmas festive December sticker",
+    tags: ["december", "month", "christmas", "holiday", "winter", "calendar", "typography", "sticker"]
+  },
+
+  // ── Days of the Week ──
+  {
+    id: "sticker-monday",
+    type: "vector-graphic",
+    name: "Monday",
+    subType: "cal-monday",
+    fill: "#4f46e5",
+    accent: "#38bdf8",
+    width: 140,
+    height: 90,
+    desc: "Fresh start Monday typography sticker",
+    tags: ["monday", "day", "week", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-tuesday",
+    type: "vector-graphic",
+    name: "Tuesday",
+    subType: "cal-tuesday",
+    fill: "#7c3aed",
+    accent: "#c4b5fd",
+    width: 140,
+    height: 90,
+    desc: "Arched dotted purple Tuesday sticker",
+    tags: ["tuesday", "day", "week", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-wednesday",
+    type: "vector-graphic",
+    name: "Wednesday",
+    subType: "cal-wednesday",
+    fill: "#0d9488",
+    accent: "#5eead4",
+    width: 145,
+    height: 90,
+    desc: "Mid-week hump day Wednesday typography sticker",
+    tags: ["wednesday", "day", "week", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-thursday",
+    type: "vector-graphic",
+    name: "Thursday",
+    subType: "cal-thursday",
+    fill: "#ea580c",
+    accent: "#fef08a",
+    width: 140,
+    height: 90,
+    desc: "Throwback Thursday typography sticker",
+    tags: ["thursday", "day", "week", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-friday",
+    type: "vector-graphic",
+    name: "Friday",
+    subType: "cal-friday",
+    fill: "#db2777",
+    accent: "#fde047",
+    width: 140,
+    height: 90,
+    desc: "TGIF Weekend celebration Friday sticker",
+    tags: ["friday", "day", "week", "tgif", "weekend", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-saturday",
+    type: "vector-graphic",
+    name: "Saturday",
+    subType: "cal-saturday",
+    fill: "#8b5cf6",
+    accent: "#fb7185",
+    width: 140,
+    height: 90,
+    desc: "Party & fun Saturday typography sticker",
+    tags: ["saturday", "day", "week", "weekend", "party", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-sunday",
+    type: "vector-graphic",
+    name: "Sunday",
+    subType: "cal-sunday",
+    fill: "#f59e0b",
+    accent: "#fef08a",
+    width: 140,
+    height: 90,
+    desc: "Sunny relaxing Sunday typography sticker",
+    tags: ["sunday", "day", "week", "weekend", "relax", "calendar", "typography", "sticker"]
+  },
+
+  // ── Seasons ──
+  {
+    id: "sticker-spring",
+    type: "vector-graphic",
+    name: "Spring",
+    subType: "cal-spring",
+    fill: "#10b981",
+    accent: "#f472b6",
+    width: 140,
+    height: 90,
+    desc: "Fresh floral pastel Spring season sticker",
+    tags: ["spring", "season", "bloom", "flowers", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-summer",
+    type: "vector-graphic",
+    name: "Summer",
+    subType: "cal-summer",
+    fill: "#06b6d4",
+    accent: "#f59e0b",
+    width: 140,
+    height: 90,
+    desc: "Tropical sunny vacation Summer season sticker",
+    tags: ["summer", "season", "sun", "beach", "vacation", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-autumn",
+    type: "vector-graphic",
+    name: "Autumn",
+    subType: "cal-autumn",
+    fill: "#b91c1c",
+    accent: "#f59e0b",
+    width: 140,
+    height: 90,
+    desc: "Cozy warm foliage Autumn season sticker",
+    tags: ["autumn", "fall", "season", "leaves", "calendar", "typography", "sticker"]
+  },
+  {
+    id: "sticker-winter",
+    type: "vector-graphic",
+    name: "Winter",
+    subType: "cal-winter",
+    fill: "#0284c7",
+    accent: "#38bdf8",
+    width: 140,
+    height: 90,
+    desc: "Frosty snowflake chilly Winter season sticker",
+    tags: ["winter", "season", "snow", "ice", "calendar", "typography", "sticker"]
+  }
+];
+
+export const CANVA_VECTOR_CATEGORIES = [
+  {
+    id: "calendar-stickers",
+    title: "📅 Days, Months & Seasons",
+    items: CALENDAR_STICKER_ITEMS
+  },
+  {
+    id: "comic-stickers",
+    title: "💥 Comic Book Stickers",
+    items: COMIC_STICKER_ITEMS
+  },
+  {
+    id: "business-stickers",
+    title: "💼 Business & Trust Seals",
+    items: BUSINESS_STICKER_ITEMS
+  },
+  {
+    id: "poster-stickers",
+    title: "🏷️ Poster & Sale Stickers",
+    items: POSTER_STICKER_ITEMS
   },
   {
     id: "peeled-stickers",
     title: "Peeled Badges & Stickers",
     items: PEELED_STICKER_ITEMS
+  },
+  {
+    id: "festivals-vectors",
+    title: "🎉 Festive SVGs & Motifs",
+    items: FESTIVAL_VECTOR_ITEMS
   },
   {
     id: "modern-vectors",
@@ -557,7 +1200,23 @@ export function renderCanvaVector(el) {
   if (el?.type === "logo" || el?.type === "image") {
     return null;
   }
-  if (el?.subType === "image-sticker" || (el?.type === "sticker" && el?.src)) {
+
+  // Intercept calendar sticker items (whether legacy image-sticker, with broken src, or new cal- subType)
+  let subType = el?.subType;
+  if (!subType || subType === "image-sticker") {
+    if (typeof el?.src === "string") {
+      const match = el.src.match(/sticker-(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|spring|summer|autumn|winter)/);
+      if (match) subType = `cal-${match[1]}`;
+    } else if (typeof el?.id === "string") {
+      const match = el.id.match(/(?:vector-)?sticker-(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|spring|summer|autumn|winter)/);
+      if (match) subType = `cal-${match[1]}`;
+    }
+  } else if (subType.startsWith("sticker-") && /sticker-(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|spring|summer|autumn|winter)/.test(subType)) {
+    subType = subType.replace("sticker-", "cal-");
+  }
+
+  // Only render <img> if it is truly an image sticker AND not intercepted by calendar stickers
+  if (!subType?.startsWith("cal-") && (el?.subType === "image-sticker" || (el?.type === "sticker" && el?.src))) {
     return (
       <div className="w-full h-full flex items-center justify-center select-none overflow-hidden" style={{ opacity: el.opacity ?? 1 }}>
         <img
@@ -571,15 +1230,22 @@ export function renderCanvaVector(el) {
   }
 
   if (
-    el.subType &&
-    (el.subType.startsWith("sticker-") ||
-      el.subType.startsWith("icon-") ||
-      el.subType.startsWith("vector-prism") ||
-      el.subType.startsWith("vector-isometric") ||
-      el.subType.startsWith("vector-retro-banner") ||
-      el.subType.startsWith("vector-cyber") ||
-      el.subType.startsWith("vector-scalloped") ||
-      el.subType.startsWith("vector-neo"))
+    !subType?.startsWith("cal-") &&
+    ((el.subType &&
+      (el.subType.startsWith("sticker-") ||
+        el.subType.startsWith("icon-") ||
+        el.subType.startsWith("badge-") ||
+        el.subType.startsWith("ribbon-") ||
+        el.subType.startsWith("frame-") ||
+        el.subType.startsWith("tag-") ||
+        el.subType.startsWith("cta-") ||
+        el.subType.startsWith("vector-prism") ||
+        el.subType.startsWith("vector-isometric") ||
+        el.subType.startsWith("vector-retro-banner") ||
+        el.subType.startsWith("vector-cyber") ||
+        el.subType.startsWith("vector-scalloped") ||
+        el.subType.startsWith("vector-neo"))) ||
+    el.assetKey)
   ) {
     return renderStickerOrIcon(el, {
       fill: el.fill,
@@ -597,7 +1263,714 @@ export function renderCanvaVector(el) {
   const accent = el.accent || "#ffffff";
   const opacity = el.opacity ?? 1;
 
-  switch (el.subType) {
+  switch (subType || el.subType) {
+    // ══════════════════════════════════════════════════════════
+    // ── CALENDAR STICKERS (Months, Days & Seasons) ──
+    // ══════════════════════════════════════════════════════════
+    case "cal-january":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-jan-${el.id || "1"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#0284c7" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#e0f2fe" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-jan-${el.id || "1"})`} />
+          <path d="M 8 26 C 18 28 26 21 34 26 C 44 32 52 22 62 25 C 72 29 80 20 90 26 C 100 31 112 21 122 25 L 122 18 C 122 15 120 13 117 13 L 23 13 C 15 13 8 15 8 20 Z" fill="#ffffff" opacity="0.9" />
+          <g stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity="0.95">
+            <line x1="114" y1="28" x2="114" y2="42" />
+            <line x1="107" y1="35" x2="121" y2="35" />
+            <line x1="109" y1="30" x2="119" y2="40" />
+            <line x1="109" y1="40" x2="119" y2="30" />
+            <line x1="22" y1="58" x2="22" y2="68" strokeWidth="1.2" />
+            <line x1="17" y1="63" x2="27" y2="63" strokeWidth="1.2" />
+            <line x1="19" y1="60" x2="25" y2="66" strokeWidth="1.2" />
+            <line x1="19" y1="66" x2="25" y2="60" strokeWidth="1.2" />
+          </g>
+          <polygon points="102,56 104,61 109,63 104,65 102,70 100,65 95,63 100,61" fill="#ffffff" opacity="0.9" />
+          <polygon points="32,36 33,39 36,40 33,41 32,44 31,41 28,40 31,39" fill="#f0f9ff" opacity="0.8" />
+          <text x="70" y="55" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#0369a1" letterSpacing="1">
+            JANUARY
+          </text>
+          <text x="69" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            JANUARY
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="800" fill="#e0f2fe" letterSpacing="2">
+            ❄ WINTER SEASON ❄
+          </text>
+        </svg>
+      );
+
+    case "cal-february":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-feb-${el.id || "2"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#c084fc" />
+              <stop offset="100%" stopColor="#9333ea" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="22" fill="#ffffff" stroke="#f3e8ff" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="19" fill={fill !== "#f59e0b" ? fill : `url(#grad-feb-${el.id || "2"})`} />
+          {[20, 32, 44, 56, 68, 80, 92, 104, 116].map((cx, i) => (
+            <circle key={i} cx={cx} cy="22" r={i % 2 === 0 ? "2.5" : "1.8"} fill="#ffffff" opacity="0.25" />
+          ))}
+          <path d="M 22 34 C 22 30 25 28 28 28 C 30 28 32 29 33 31 C 34 29 36 28 38 28 C 41 28 44 30 44 34 C 44 40 33 46 33 46 C 33 46 22 40 22 34 Z" fill="#f472b6" stroke="#ffffff" strokeWidth="1.2" />
+          <path d="M 104 52 C 104 49 106 47 108 47 C 110 47 111 48 112 49 C 113 48 114 47 116 47 C 118 47 120 49 120 52 C 120 56 112 61 112 61 C 112 61 104 56 104 52 Z" fill="#fb7185" stroke="#ffffff" strokeWidth="1" />
+          <text x="70" y="54" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="21" fontWeight="900" fill="#581c87" letterSpacing="1">
+            FEBRUARY
+          </text>
+          <text x="69" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="21" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            FEBRUARY
+          </text>
+          <rect x="42" y="62" width="56" height="11" rx="5.5" fill="#fdf4ff" opacity="0.9" />
+          <text x="70" y="70" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6" fontWeight="800" fill="#9333ea" letterSpacing="1">
+            ♥ MONTH OF LOVE ♥
+          </text>
+        </svg>
+      );
+
+    case "cal-march":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-mar-${el.id || "3"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#34d399" />
+              <stop offset="100%" stopColor="#059669" />
+            </linearGradient>
+          </defs>
+          <polygon points="12,10 132,10 126,80 6,80" fill="#ffffff" stroke="#d1fae5" strokeWidth="2.5" />
+          <polygon points="14,12 130,12 124,78 8,78" fill={fill !== "#f59e0b" ? fill : `url(#grad-mar-${el.id || "3"})`} />
+          <path d="M 28 12 L 40 12 L 20 78 L 8 78 Z" fill="#ffffff" opacity="0.12" />
+          <path d="M 48 12 L 60 12 L 40 78 L 28 78 Z" fill="#ffffff" opacity="0.12" />
+          <g transform="translate(18, 26)">
+            <circle cx="10" cy="5" r="4.5" fill="#a7f3d0" stroke="#047857" strokeWidth="0.8" />
+            <circle cx="15" cy="10" r="4.5" fill="#a7f3d0" stroke="#047857" strokeWidth="0.8" />
+            <circle cx="10" cy="15" r="4.5" fill="#a7f3d0" stroke="#047857" strokeWidth="0.8" />
+            <circle cx="5" cy="10" r="4.5" fill="#a7f3d0" stroke="#047857" strokeWidth="0.8" />
+            <path d="M 10 14 Q 9 22 15 24" stroke="#047857" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          </g>
+          <text x="76" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="26" fontWeight="900" fill="#064e3b" letterSpacing="1.5">
+            MARCH
+          </text>
+          <text x="74" y="50" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="26" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            MARCH
+          </text>
+          <rect x="44" y="60" width="64" height="12" rx="3" fill="#064e3b" />
+          <text x="76" y="69" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#6ee7b7" letterSpacing="1.5">
+            ★ FRESH SPRING ★
+          </text>
+        </svg>
+      );
+
+    case "cal-april":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-apr-${el.id || "4"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fde047" />
+              <stop offset="100%" stopColor="#f59e0b" />
+            </linearGradient>
+          </defs>
+          <path d="M 10 25 C 10 16 18 10 28 10 L 112 10 C 122 10 130 16 130 25 L 126 65 C 126 74 118 80 108 80 L 24 80 C 14 80 6 74 6 65 Z" fill="#ffffff" stroke="#fef3c7" strokeWidth="2.5" />
+          <path d="M 13 26 C 13 18 20 13 29 13 L 111 13 C 120 13 127 18 127 26 L 123 63 C 123 71 116 77 107 77 L 26 77 C 17 77 10 71 10 63 Z" fill={fill !== "#f59e0b" ? fill : `url(#grad-apr-${el.id || "4"})`} />
+          <g transform="translate(108, 16)">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+              <ellipse key={deg} cx="12" cy="12" rx="3.5" ry="8" fill="#ffffff" stroke="#fef08a" strokeWidth="0.8" transform={`rotate(${deg} 12 12)`} />
+            ))}
+            <circle cx="12" cy="12" r="4.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1" />
+          </g>
+          <path d="M 14 62 Q 40 54 68 62 T 122 62" stroke="#ffffff" strokeWidth="2.5" fill="none" opacity="0.4" />
+          <text x="64" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#92400e" letterSpacing="1">
+            APRIL
+          </text>
+          <text x="62" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            APRIL
+          </text>
+          <text x="63" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="800" fill="#78350f" letterSpacing="1.2">
+            BLOOM &amp; SUNSHINE
+          </text>
+        </svg>
+      );
+
+    case "cal-may":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-may-${el.id || "5"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fb7185" />
+              <stop offset="100%" stopColor="#e11d48" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="10" width="124" height="70" rx="24" fill="#ffffff" stroke="#ffe4e6" strokeWidth="2.5" />
+          <rect x="11" y="13" width="118" height="64" rx="21" fill={fill !== "#f59e0b" ? fill : `url(#grad-may-${el.id || "5"})`} />
+          <g transform="translate(16, 18)">
+            <circle cx="12" cy="12" r="8" fill="#fda4af" />
+            <circle cx="12" cy="12" r="5" fill="#f43f5e" />
+            <circle cx="12" cy="12" r="2.5" fill="#fff1f2" />
+            <path d="M 6 18 C 2 22 4 28 10 26 C 10 26 12 20 6 18 Z" fill="#86efac" />
+          </g>
+          <polygon points="115,22 117,27 122,29 117,31 115,36 113,31 108,29 113,27" fill="#fef08a" />
+          <polygon points="106,62 107,65 110,66 107,67 106,70 105,67 102,66 105,65" fill="#fef08a" opacity="0.8" />
+          <text x="74" y="55" textAnchor="middle" fontFamily="'Impact', 'Georgia', serif" fontSize="34" fontWeight="900" fontStyle="italic" fill="#881337" letterSpacing="2">
+            MAY
+          </text>
+          <text x="72" y="53" textAnchor="middle" fontFamily="'Impact', 'Georgia', serif" fontSize="34" fontWeight="900" fontStyle="italic" fill="#ffffff" letterSpacing="2">
+            MAY
+          </text>
+          <text x="73" y="69" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="800" fill="#fff1f2" letterSpacing="2">
+            SPRING BLOSSOMS
+          </text>
+        </svg>
+      );
+
+    case "cal-june":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-jun-${el.id || "6"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#ea580c" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="18" fill="#ffffff" stroke="#fed7aa" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="15" fill={fill !== "#f59e0b" ? fill : `url(#grad-jun-${el.id || "6"})`} />
+          <g transform="translate(18, 16)">
+            {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+              <line key={deg} x1="14" y1="14" x2="14" y2="2" stroke="#fde047" strokeWidth="2" strokeLinecap="round" transform={`rotate(${deg} 14 14)`} />
+            ))}
+            <circle cx="14" cy="14" r="8" fill="#fbbf24" stroke="#ffffff" strokeWidth="1.5" />
+            <rect x="9" y="11" width="4.5" height="3.5" rx="1" fill="#1e293b" />
+            <rect x="15.5" y="11" width="4.5" height="3.5" rx="1" fill="#1e293b" />
+            <line x1="13.5" y1="12.5" x2="15.5" y2="12.5" stroke="#1e293b" strokeWidth="1" />
+          </g>
+          <path d="M 9 66 Q 30 60 55 66 T 100 66 T 131 66 L 131 77 L 9 77 Z" fill="#ffffff" opacity="0.2" />
+          <text x="74" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#7c2d12" letterSpacing="1.5">
+            JUNE
+          </text>
+          <text x="72" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            JUNE
+          </text>
+          <text x="74" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fef3c7" letterSpacing="2">
+            ☀ SUMMERTIME ☀
+          </text>
+        </svg>
+      );
+
+    case "cal-july":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-jul-${el.id || "7"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#22d3ee" />
+              <stop offset="100%" stopColor="#0891b2" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="18" fill="#ffffff" stroke="#cffafe" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="15" fill={fill !== "#f59e0b" ? fill : `url(#grad-jul-${el.id || "7"})`} />
+          <g transform="translate(108, 16)">
+            <path d="M 12 26 Q 16 12 8 4 Q 18 10 16 26" fill="#15803d" />
+            <path d="M 14 14 Q 24 8 22 2 Q 22 10 16 16" fill="#16a34a" />
+            <path d="M 11 12 Q 2 6 2 0 Q 6 8 11 14" fill="#16a34a" />
+          </g>
+          <circle cx="20" cy="24" r="3.5" fill="#fef08a" />
+          <circle cx="28" cy="20" r="2" fill="#e0f2fe" opacity="0.8" />
+          <circle cx="22" cy="32" r="1.5" fill="#e0f2fe" opacity="0.8" />
+          <text x="64" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="30" fontWeight="900" fill="#164e63" letterSpacing="2">
+            JULY
+          </text>
+          <text x="62" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="30" fontWeight="900" fill="#ffffff" letterSpacing="2">
+            JULY
+          </text>
+          <text x="63" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#cffafe" letterSpacing="1.5">
+            BEACH &amp; VACATION
+          </text>
+        </svg>
+      );
+
+    case "cal-august":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-aug-${el.id || "8"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="50%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#fed7aa" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-aug-${el.id || "8"})`} />
+          <circle cx="70" cy="32" r="18" fill="#fde047" opacity="0.3" />
+          <path d="M 52 32 A 18 18 0 0 1 88 32 Z" fill="#fde047" opacity="0.8" />
+          <line x1="8" y1="36" x2="132" y2="36" stroke="#ffffff" strokeWidth="1" opacity="0.3" />
+          <line x1="16" y1="40" x2="124" y2="40" stroke="#ffffff" strokeWidth="1" opacity="0.2" />
+          <text x="70" y="55" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#78350f" letterSpacing="1">
+            AUGUST
+          </text>
+          <text x="69" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            AUGUST
+          </text>
+          <text x="70" y="69" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fef3c7" letterSpacing="2">
+            ★ GOLDEN HOUR ★
+          </text>
+        </svg>
+      );
+
+    case "cal-september":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-sep-${el.id || "9"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#9a3412" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="16" fill="#ffffff" stroke="#ffedd5" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="13" fill={fill !== "#f59e0b" ? fill : `url(#grad-sep-${el.id || "9"})`} />
+          <rect x="13" y="17" width="114" height="56" rx="9" fill="none" stroke="#fed7aa" strokeWidth="1.2" strokeDasharray="4,2.5" />
+          <g transform="translate(18, 22)">
+            <path d="M 8 18 C 6 12 1 10 4 6 C 8 8 10 5 12 1 C 14 5 16 8 20 6 C 23 10 18 12 16 18 Z" fill="#fde047" />
+            <line x1="12" y1="18" x2="12" y2="24" stroke="#78350f" strokeWidth="1.5" />
+          </g>
+          <polygon points="118,22 120,25 124,26 120,27 118,30 116,27 112,26 116,25" fill="#fde047" />
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="19" fontWeight="900" fill="#431407" letterSpacing="0.8">
+            SEPTEMBER
+          </text>
+          <text x="69" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="19" fontWeight="900" fill="#ffffff" letterSpacing="0.8">
+            SEPTEMBER
+          </text>
+          <text x="70" y="67" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#ffedd5" letterSpacing="1.5">
+            AUTUMN VIBES
+          </text>
+        </svg>
+      );
+
+    case "cal-october":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-oct-${el.id || "10"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="100%" stopColor="#312e81" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="20" fill="#ffffff" stroke="#fed7aa" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-oct-${el.id || "10"})`} />
+          <g transform="translate(16, 20)">
+            <ellipse cx="12" cy="14" rx="10" ry="8" fill="#ea580c" />
+            <polygon points="9,12 11,14 8,14" fill="#fef08a" />
+            <polygon points="15,12 16,14 13,14" fill="#fef08a" />
+            <path d="M 8 17 Q 12 21 16 17 Z" fill="#fef08a" />
+            <rect x="11" y="4" width="2" height="3" fill="#15803d" />
+          </g>
+          <path d="M 112 18 C 108 19 106 22 106 26 C 106 31 110 34 114 34 C 111 34 109 30 110 24 Z" fill="#fde047" />
+          <path d="M 118 36 Q 122 32 126 36 Q 124 38 122 36 Q 120 38 118 36 Z" fill="#1e1b4b" />
+          <text x="70" y="54" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="23" fontWeight="900" fill="#1e1b4b" letterSpacing="1">
+            OCTOBER
+          </text>
+          <text x="69" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="23" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            OCTOBER
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fef08a" letterSpacing="1.5">
+            ★ SPOOKY SEASON ★
+          </text>
+        </svg>
+      );
+
+    case "cal-november":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-nov-${el.id || "11"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#d97706" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="18" fill="#ffffff" stroke="#fef3c7" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="15" fill={fill !== "#f59e0b" ? fill : `url(#grad-nov-${el.id || "11"})`} />
+          <g transform="translate(16, 22)">
+            <ellipse cx="6" cy="14" rx="4" ry="5" fill="#92400e" />
+            <path d="M 2 11 Q 6 8 10 11 Z" fill="#78350f" />
+            <rect x="5.5" y="6" width="1.5" height="3" fill="#451a03" />
+          </g>
+          <g transform="translate(108, 18)">
+            <line x1="12" y1="26" x2="12" y2="4" stroke="#fde68a" strokeWidth="1.5" />
+            <ellipse cx="12" cy="6" rx="2" ry="4" fill="#fde68a" />
+            <ellipse cx="9" cy="10" rx="2" ry="4" fill="#fde68a" transform="rotate(-30 9 10)" />
+            <ellipse cx="15" cy="10" rx="2" ry="4" fill="#fde68a" transform="rotate(30 15 10)" />
+          </g>
+          <text x="68" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="20" fontWeight="900" fill="#451a03" letterSpacing="1">
+            NOVEMBER
+          </text>
+          <text x="67" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="20" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            NOVEMBER
+          </text>
+          <text x="68" y="67" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fde68a" letterSpacing="1.5">
+            THANKS &amp; HARVEST
+          </text>
+        </svg>
+      );
+
+    case "cal-december":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-dec-${el.id || "12"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ef4444" />
+              <stop offset="100%" stopColor="#991b1b" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#fee2e2" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-dec-${el.id || "12"})`} />
+          <g transform="translate(18, 16)">
+            <ellipse cx="8" cy="10" rx="6" ry="3" fill="#15803d" transform="rotate(-40 8 10)" />
+            <ellipse cx="18" cy="10" rx="6" ry="3" fill="#16a34a" transform="rotate(40 18 10)" />
+            <circle cx="10" cy="14" r="3" fill="#dc2626" stroke="#ffffff" strokeWidth="0.8" />
+            <circle cx="16" cy="14" r="3" fill="#b91c1c" stroke="#ffffff" strokeWidth="0.8" />
+            <circle cx="13" cy="17" r="3" fill="#ef4444" stroke="#ffffff" strokeWidth="0.8" />
+          </g>
+          <polygon points="116,20 118,25 123,26 118,27 116,32 114,27 109,26 114,25" fill="#fde047" />
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="20" fontWeight="900" fill="#450a0a" letterSpacing="1">
+            DECEMBER
+          </text>
+          <text x="69" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="20" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            DECEMBER
+          </text>
+          <text x="70" y="67" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fef08a" letterSpacing="2">
+            ❄ HOLIDAY CHEER ❄
+          </text>
+        </svg>
+      );
+
+    // ── DAYS OF THE WEEK ──
+    case "cal-monday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-mon-${el.id || "m"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#4338ca" />
+            </linearGradient>
+          </defs>
+          <polygon points="12,10 132,10 126,80 6,80" fill="#ffffff" stroke="#e0e7ff" strokeWidth="2.5" />
+          <polygon points="14,12 130,12 124,78 8,78" fill={fill !== "#f59e0b" ? fill : `url(#grad-mon-${el.id || "m"})`} />
+          <g transform="translate(18, 20)">
+            <rect x="2" y="6" width="10" height="9" rx="2" fill="#ffffff" />
+            <path d="M 12 8 C 15 8 15 12 12 12" stroke="#ffffff" strokeWidth="1.5" fill="none" />
+            <path d="M 4 3 Q 6 1 4 0" stroke="#fde047" strokeWidth="1" fill="none" strokeLinecap="round" />
+            <path d="M 8 3 Q 10 1 8 0" stroke="#fde047" strokeWidth="1" fill="none" strokeLinecap="round" />
+          </g>
+          <polygon points="116,18 110,28 116,28 112,38 122,26 116,26" fill="#fde047" />
+          <text x="74" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="25" fontWeight="900" fill="#1e1b4b" letterSpacing="1.5">
+            MONDAY
+          </text>
+          <text x="72" y="50" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="25" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            MONDAY
+          </text>
+          <rect x="42" y="60" width="66" height="12" rx="3" fill="#1e1b4b" />
+          <text x="75" y="69" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#a5b4fc" letterSpacing="1.5">
+            ⚡ FRESH START ⚡
+          </text>
+        </svg>
+      );
+
+    case "cal-tuesday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-tue-${el.id || "t"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#a855f7" />
+              <stop offset="100%" stopColor="#6b21a8" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#f3e8ff" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-tue-${el.id || "t"})`} />
+          {[18, 30, 42, 54, 66, 78, 90, 102, 114, 126].map((cx, i) => (
+            <circle key={i} cx={cx} cy="22" r="2" fill="#ffffff" opacity="0.3" />
+          ))}
+          <polygon points="20,40 22,44 26,45 22,46 20,50 18,46 14,45 18,44" fill="#6ee7b7" />
+          <polygon points="120,40 122,44 126,45 122,46 120,50 118,46 114,45 118,44" fill="#6ee7b7" />
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="24" fontWeight="900" fill="#3b0764" letterSpacing="1">
+            TUESDAY
+          </text>
+          <text x="69" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="24" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            TUESDAY
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="7" fontWeight="900" fill="#e9d5ff" letterSpacing="2">
+            KEEP GOING
+          </text>
+        </svg>
+      );
+
+    case "cal-wednesday":
+      return (
+        <svg viewBox="0 0 145 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-wed-${el.id || "w"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#14b8a6" />
+              <stop offset="100%" stopColor="#0f766e" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="135" height="70" rx="18" fill="#ffffff" stroke="#ccfbf1" strokeWidth="2.5" />
+          <rect x="8" y="13" width="129" height="64" rx="15" fill={fill !== "#f59e0b" ? fill : `url(#grad-wed-${el.id || "w"})`} />
+          <rect x="42" y="16" width="60" height="11" rx="5.5" fill="#fde047" />
+          <text x="72" y="24" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6" fontWeight="900" fill="#0f766e" letterSpacing="1">
+            HUMP DAY
+          </text>
+          <polygon points="20,24 22,28 26,29 22,30 20,34 18,30 14,29 18,28" fill="#fde047" />
+          <polygon points="124,24 126,28 130,29 126,30 124,34 122,30 118,29 122,28" fill="#fde047" />
+          <text x="73" y="54" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="21" fontWeight="900" fill="#134e4a" letterSpacing="0.8">
+            WEDNESDAY
+          </text>
+          <text x="72" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="21" fontWeight="900" fill="#ffffff" letterSpacing="0.8">
+            WEDNESDAY
+          </text>
+          <text x="73" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#99f6e4" letterSpacing="1.5">
+            HALFWAY THERE!
+          </text>
+        </svg>
+      );
+
+    case "cal-thursday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-thu-${el.id || "th"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="100%" stopColor="#c2410c" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="16" fill="#ffffff" stroke="#ffedd5" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="13" fill={fill !== "#f59e0b" ? fill : `url(#grad-thu-${el.id || "th"})`} />
+          <path d="M 8 20 L 132 20" stroke="#fde047" strokeWidth="2" opacity="0.6" />
+          <path d="M 8 24 L 132 24" stroke="#fef08a" strokeWidth="1.5" opacity="0.4" />
+          <rect x="16" y="28" width="22" height="10" rx="3" fill="#fde047" />
+          <text x="27" y="35" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="5.5" fontWeight="900" fill="#9a3412">
+            #TBT
+          </text>
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#431407" letterSpacing="1">
+            THURSDAY
+          </text>
+          <text x="69" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            THURSDAY
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#ffedd5" letterSpacing="1.5">
+            THROWBACK VIBES
+          </text>
+        </svg>
+      );
+
+    case "cal-friday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-fri-${el.id || "f"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ec4899" />
+              <stop offset="100%" stopColor="#be185d" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#fce7f3" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-fri-${el.id || "f"})`} />
+          <g transform="translate(104, 14)">
+            <polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" fill="#fde047" stroke="#ffffff" strokeWidth="1" />
+            <text x="12" y="14" textAnchor="middle" fontFamily="'Impact', sans-serif" fontSize="6.5" fontWeight="900" fill="#831843">
+              TGIF!
+            </text>
+          </g>
+          <circle cx="20" cy="24" r="2.5" fill="#fde047" />
+          <circle cx="28" cy="30" r="1.5" fill="#ffffff" />
+          <polygon points="18,58 20,62 24,63 20,64 18,68 16,64 12,63 16,62" fill="#fde047" />
+          <text x="64" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#500724" letterSpacing="1.5">
+            FRIDAY
+          </text>
+          <text x="62" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            FRIDAY
+          </text>
+          <text x="64" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fce7f3" letterSpacing="1.5">
+            WEEKEND MODE ON
+          </text>
+        </svg>
+      );
+
+    case "cal-saturday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-sat-${el.id || "sa"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#8b5cf6" />
+              <stop offset="100%" stopColor="#6d28d9" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="22" fill="#ffffff" stroke="#ede9fe" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="19" fill={fill !== "#f59e0b" ? fill : `url(#grad-sat-${el.id || "sa"})`} />
+          <g transform="translate(18, 18)">
+            <polygon points="10,2 12,8 18,10 12,12 10,18 8,12 2,10 8,8" fill="#fde047" />
+          </g>
+          <g transform="translate(110, 52)">
+            <polygon points="8,2 9.5,6 14,7.5 9.5,9 8,14 6.5,9 2,7.5 6.5,6" fill="#fde047" />
+          </g>
+          <circle cx="118" cy="24" r="2" fill="#ffffff" opacity="0.8" />
+          <text x="70" y="52" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#2e1065" letterSpacing="1">
+            SATURDAY
+          </text>
+          <text x="69" y="50" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="22" fontWeight="900" fill="#ffffff" letterSpacing="1">
+            SATURDAY
+          </text>
+          <rect x="36" y="60" width="68" height="12" rx="4" fill="#fb7185" />
+          <text x="70" y="69" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#ffffff" letterSpacing="1.2">
+            ★ PARTY &amp; CHILL ★
+          </text>
+        </svg>
+      );
+
+    case "cal-sunday":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-sun-${el.id || "su"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fde047" />
+              <stop offset="100%" stopColor="#f59e0b" />
+            </linearGradient>
+          </defs>
+          <rect x="5" y="10" width="130" height="70" rx="20" fill="#ffffff" stroke="#fef3c7" strokeWidth="2.5" />
+          <rect x="8" y="13" width="124" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-sun-${el.id || "su"})`} />
+          <g transform="translate(18, 16)">
+            <circle cx="12" cy="12" r="7" fill="#ffffff" />
+            <circle cx="12" cy="12" r="5" fill="#f59e0b" />
+          </g>
+          <path d="M 98 28 C 98 24 102 22 106 24 C 108 21 112 21 114 24 C 117 24 120 26 120 30 L 98 30 Z" fill="#ffffff" opacity="0.8" />
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="26" fontWeight="900" fill="#78350f" letterSpacing="1.5">
+            SUNDAY
+          </text>
+          <text x="68" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="26" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            SUNDAY
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#78350f" letterSpacing="1.5">
+            RELAX &amp; RECHARGE
+          </text>
+        </svg>
+      );
+
+    // ── SEASONS ──
+    case "cal-spring":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-spr-${el.id || "sp"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#34d399" />
+              <stop offset="100%" stopColor="#059669" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="22" fill="#ffffff" stroke="#d1fae5" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="19" fill={fill !== "#f59e0b" ? fill : `url(#grad-spr-${el.id || "sp"})`} />
+          <g transform="translate(18, 16)">
+            <circle cx="10" cy="10" r="5" fill="#f472b6" />
+            <circle cx="10" cy="10" r="2.5" fill="#fde047" />
+            <path d="M 6 15 Q 12 18 16 12" stroke="#ffffff" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          </g>
+          <g transform="translate(112, 16)">
+            <path d="M 6 4 C 10 2 12 8 8 10 C 12 12 10 18 6 16 Z" fill="#fde047" />
+            <path d="M 4 4 C 0 2 -2 8 2 10 C -2 12 0 18 4 16 Z" fill="#fde047" />
+          </g>
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#064e3b" letterSpacing="1.5">
+            SPRING
+          </text>
+          <text x="68" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            SPRING
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#a7f3d0" letterSpacing="2">
+            BLOOM &amp; RENEW
+          </text>
+        </svg>
+      );
+
+    case "cal-summer":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-sum-${el.id || "sm"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#06b6d4" />
+              <stop offset="100%" stopColor="#0284c7" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="20" fill="#ffffff" stroke="#cffafe" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-sum-${el.id || "sm"})`} />
+          <circle cx="70" cy="22" r="16" fill="#fde047" />
+          <path d="M 9 64 Q 35 56 70 64 T 131 64 L 131 77 L 9 77 Z" fill="#f59e0b" opacity="0.6" />
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#0c4a6e" letterSpacing="2">
+            SUMMER
+          </text>
+          <text x="68" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#ffffff" letterSpacing="2">
+            SUMMER
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            SUN, SURF &amp; FUN
+          </text>
+        </svg>
+      );
+
+    case "cal-autumn":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-aut-${el.id || "au"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#991b1b" />
+            </linearGradient>
+          </defs>
+          <rect x="6" y="10" width="128" height="70" rx="20" fill="#ffffff" stroke="#fed7aa" strokeWidth="2.5" />
+          <rect x="9" y="13" width="122" height="64" rx="17" fill={fill !== "#f59e0b" ? fill : `url(#grad-aut-${el.id || "au"})`} />
+          <g transform="translate(18, 18)">
+            <path d="M 8 16 C 4 10 1 8 4 4 C 8 6 9 3 11 0 C 13 3 15 6 18 4 C 21 8 17 10 14 16 Z" fill="#fde047" />
+          </g>
+          <g transform="translate(108, 48)">
+            <path d="M 8 14 C 4 9 1 7 4 3 C 8 5 9 2 11 0 C 13 2 15 5 18 3 C 21 7 17 9 14 14 Z" fill="#fbbf24" opacity="0.8" />
+          </g>
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#450a0a" letterSpacing="1.5">
+            AUTUMN
+          </text>
+          <text x="68" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="27" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+            AUTUMN
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#fef08a" letterSpacing="2">
+            COZY FALL SEASON
+          </text>
+        </svg>
+      );
+
+    case "cal-winter":
+      return (
+        <svg viewBox="0 0 140 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <defs>
+            <linearGradient id={`grad-win-${el.id || "wi"}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#0369a1" />
+            </linearGradient>
+          </defs>
+          <polygon points="12,10 128,10 134,45 128,80 12,80 6,45" fill="#ffffff" stroke="#e0f2fe" strokeWidth="2.5" />
+          <polygon points="14,13 126,13 131,45 126,77 14,77 9,45" fill={fill !== "#f59e0b" ? fill : `url(#grad-win-${el.id || "wi"})`} />
+          <g stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.9">
+            <line x1="22" y1="20" x2="22" y2="34" />
+            <line x1="15" y1="27" x2="29" y2="27" />
+            <line x1="17" y1="22" x2="27" y2="32" />
+            <line x1="17" y1="32" x2="27" y2="22" />
+            <line x1="118" y1="56" x2="118" y2="70" strokeWidth="1.2" />
+            <line x1="111" y1="63" x2="125" y2="63" strokeWidth="1.2" />
+          </g>
+          <text x="70" y="53" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#082f49" letterSpacing="2">
+            WINTER
+          </text>
+          <text x="68" y="51" textAnchor="middle" fontFamily="'Impact', 'Arial Black', sans-serif" fontSize="28" fontWeight="900" fill="#ffffff" letterSpacing="2">
+            WINTER
+          </text>
+          <text x="70" y="68" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="6.5" fontWeight="900" fill="#e0f2fe" letterSpacing="1.5">
+            ❄ WINTER WONDERLAND ❄
+          </text>
+        </svg>
+      );
+
     case "y2k-window":
       return (
         <svg viewBox="0 0 180 120" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
@@ -1180,6 +2553,1142 @@ export function renderCanvaVector(el) {
           <circle cx="50" cy="21" r="2" fill={accent || "#FF5722"} />
           <circle cx="70" cy="27" r="2" fill={accent || "#FF5722"} />
           <path d="M49 18 Q45 10 52 5" stroke="#B0BEC5" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+
+    // ─── COMIC BOOK STICKERS ───
+    case "comic-pow":
+      return (
+        <svg viewBox="0 0 140 120" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <polygon
+            points="70,5 88,32 120,18 112,50 138,68 110,82 122,112 88,98 70,118 52,98 18,112 30,82 2,68 28,50 20,18 52,32"
+            fill={fill || "#facc15"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="70,18 84,38 108,28 100,52 122,68 100,80 108,102 82,90 70,105 58,90 32,102 40,80 18,68 40,52 32,28 56,38"
+            fill={accent || "#ef4444"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <circle cx="28" cy="22" r="3" fill="#facc15" stroke="#111827" strokeWidth="1.5" />
+          <circle cx="118" cy="24" r="2.5" fill="#facc15" stroke="#111827" strokeWidth="1.5" />
+          <circle cx="124" cy="94" r="3" fill="#facc15" stroke="#111827" strokeWidth="1.5" />
+          <g transform="rotate(-5 70 65)">
+            <text
+              x="72"
+              y="74"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#111827"
+              letterSpacing="1"
+            >
+              {el.text || "POW!"}
+            </text>
+            <text
+              x="70"
+              y="72"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#ffffff"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "POW!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-boom":
+      return (
+        <svg viewBox="0 0 145 125" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <path
+            d="M 45 40 C 30 35 15 50 20 68 C 10 80 20 100 38 102 C 50 115 75 118 90 106 C 108 116 130 102 130 85 C 142 70 135 48 118 45 C 120 25 98 18 82 28 C 70 15 48 20 45 40 Z"
+            fill={fill || "#f97316"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 52 46 C 40 44 32 55 35 68 C 28 78 35 92 48 94 C 58 104 78 106 88 96 C 102 104 118 92 118 80 C 126 68 120 52 108 50 C 108 34 92 28 80 36 C 72 26 56 30 52 46 Z"
+            fill={accent || "#facc15"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2"
+          />
+          <line x1="12" y1="35" x2="28" y2="46" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="130" y1="30" x2="116" y2="42" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="72" y1="10" x2="72" y2="22" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <g transform="rotate(-3 72 70)">
+            <text
+              x="74"
+              y="77"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="29"
+              fontWeight="900"
+              fill="#dc2626"
+              letterSpacing="1"
+            >
+              {el.text || "BOOM!"}
+            </text>
+            <text
+              x="72"
+              y="75"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="29"
+              fontWeight="900"
+              fill="#ffffff"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "BOOM!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-wow":
+      return (
+        <svg viewBox="0 0 135 115" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <polygon
+            points="68,6 84,32 112,18 104,46 132,60 106,76 122,102 92,94 76,112 60,94 30,102 46,76 20,60 48,46 40,18 68,32"
+            fill={fill || "#ec4899"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="68,16 80,36 102,26 96,48 118,60 98,72 110,92 86,86 74,100 62,86 38,92 50,72 30,60 52,48 46,26 68,36"
+            fill={accent || "#06b6d4"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2"
+          />
+          <circle cx="56" cy="46" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="66" cy="42" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="76" cy="42" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="86" cy="46" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="52" cy="78" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="62" cy="82" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="72" cy="82" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="82" cy="78" r="2.5" fill="#ffffff" opacity="0.8" />
+          <g transform="rotate(4 68 62)">
+            <text
+              x="70"
+              y="68"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="27"
+              fontWeight="900"
+              fill="#111827"
+              letterSpacing="1"
+            >
+              {el.text || "WOW!"}
+            </text>
+            <text
+              x="68"
+              y="66"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="27"
+              fontWeight="900"
+              fill="#fef08a"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "WOW!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-bang":
+      return (
+        <svg viewBox="0 0 140 115" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <polygon
+            points="70,4 82,34 116,14 98,46 136,54 98,66 126,98 86,88 74,112 58,88 20,102 44,70 6,56 42,46 26,16 60,34"
+            fill={fill || "#dc2626"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="70,16 80,38 104,24 92,48 120,54 92,64 110,86 82,80 72,98 60,80 34,90 50,66 22,56 50,48 38,26 62,38"
+            fill={accent || "#fef08a"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2"
+          />
+          <line x1="8" y1="36" x2="22" y2="44" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="130" y1="34" x2="114" y2="44" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="124" y1="80" x2="136" y2="90" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" />
+          <g transform="rotate(-4 70 60)">
+            <text
+              x="72"
+              y="66"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#111827"
+              letterSpacing="1"
+            >
+              {el.text || "BANG!"}
+            </text>
+            <text
+              x="70"
+              y="64"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#ffffff"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "BANG!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-zap":
+      return (
+        <svg viewBox="0 0 125 125" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <polygon
+            points="62,6 82,24 108,20 108,46 122,64 106,84 112,110 86,108 66,122 46,108 20,112 24,84 8,64 24,46 20,20 46,24"
+            fill={fill || "#8b5cf6"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="68,14 44,56 64,56 46,102 90,48 68,48 84,14"
+            fill={accent || "#fde047"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path d="M 28 36 L 36 42 L 32 46" stroke="#fde047" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M 96 82 L 104 88 L 100 92" stroke="#fde047" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <g transform="rotate(6 62 65)">
+            <text
+              x="64"
+              y="74"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#111827"
+              letterSpacing="1"
+            >
+              {el.text || "ZAP!"}
+            </text>
+            <text
+              x="62"
+              y="72"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#ffffff"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "ZAP!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-pop":
+      return (
+        <svg viewBox="0 0 130 115" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <path
+            d="M 38 24 C 20 26 12 42 16 60 C 10 74 20 96 38 98 C 50 106 78 108 92 98 C 110 102 122 84 120 66 C 124 46 110 26 92 24 C 84 14 62 12 50 20 C 44 18 40 20 38 24 Z"
+            fill={fill || "#a855f7"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+          />
+          <path
+            d="M 44 32 C 30 34 22 46 26 60 C 20 70 28 88 42 90 C 52 96 74 98 86 90 C 100 94 110 80 108 64 C 112 48 100 34 86 32 C 80 24 62 22 52 28 C 48 26 46 28 44 32 Z"
+            fill={accent || "#84cc16"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="2"
+          />
+          <ellipse cx="44" cy="38" rx="8" ry="4" fill="#ffffff" opacity="0.8" transform="rotate(-25 44 38)" />
+          <g transform="rotate(-5 65 62)">
+            <text
+              x="67"
+              y="68"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#111827"
+              letterSpacing="1"
+            >
+              {el.text || "POP!"}
+            </text>
+            <text
+              x="65"
+              y="66"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="28"
+              fontWeight="900"
+              fill="#fef08a"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              letterSpacing="1"
+            >
+              {el.text || "POP!"}
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "comic-speech-bubble":
+      return (
+        <svg viewBox="0 0 150 110" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <path
+            d="M 18 16 C 10 16 6 22 6 32 L 6 68 C 6 78 12 84 22 84 L 38 84 L 28 104 L 56 84 L 132 84 C 142 84 146 78 146 68 L 146 32 C 146 22 142 16 132 16 Z"
+            fill={fill || "#ffffff"}
+            stroke={el.stroke || "#111827"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 12 80 L 140 80"
+            stroke={accent || "#e2e8f0"}
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <text
+            x="76"
+            y="54"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize={el.text && el.text.length > 15 ? "12" : "15"}
+            fontWeight="900"
+            fill={el.color || "#111827"}
+            letterSpacing="0.5"
+          >
+            {el.text || "SAY SOMETHING!"}
+          </text>
+        </svg>
+      );
+
+    case "comic-hero-shield":
+      return (
+        <svg viewBox="0 0 130 130" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <circle cx="65" cy="65" r="58" fill={accent || "#dc2626"} stroke={el.stroke || "#111827"} strokeWidth="3" />
+          <circle cx="65" cy="65" r="46" fill="#ffffff" stroke={el.stroke || "#111827"} strokeWidth="2" />
+          <circle cx="65" cy="65" r="34" fill={accent || "#dc2626"} stroke={el.stroke || "#111827"} strokeWidth="2" />
+          <circle cx="65" cy="65" r="22" fill={fill || "#2563eb"} stroke={el.stroke || "#111827"} strokeWidth="2" />
+          <polygon
+            points="65,48 70,59 82,60 73,69 76,81 65,74 54,81 57,69 48,60 60,59"
+            fill="#ffffff"
+            stroke={el.stroke || "#111827"}
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+
+    // ─── BUSINESS & TRUST SEALS ───
+    case "biz-best-seller":
+      return (
+        <svg viewBox="0 0 135 145" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <polygon points="45,95 28,140 48,130 60,140 54,95" fill="#d97706" stroke="#b45309" strokeWidth="1.5" />
+          <polygon points="90,95 107,140 87,130 75,140 81,95" fill="#d97706" stroke="#b45309" strokeWidth="1.5" />
+          <circle cx="67.5" cy="65" r="54" fill={fill || "#f59e0b"} stroke={el.stroke || "#b45309"} strokeWidth="3" />
+          <circle cx="67.5" cy="65" r="47" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" strokeDasharray="3 2" />
+          <circle cx="67.5" cy="65" r="41" fill="#78350f" />
+          <polygon
+            points="67.5,35 70,42 78,42 71.5,47 74,54 67.5,49.5 61,54 63.5,47 57,42 65,42"
+            fill="#facc15"
+          />
+          <text
+            x="67.5"
+            y="68"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="10"
+            fontWeight="900"
+            fill="#fef08a"
+            letterSpacing="0.8"
+          >
+            {el.text ? el.text.split(" ")[0] : "BEST"}
+          </text>
+          <text
+            x="67.5"
+            y="81"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="10"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="0.8"
+          >
+            {el.text && el.text.includes(" ") ? el.text.substring(el.text.indexOf(" ") + 1) : "SELLER"}
+          </text>
+          <rect x="25" y="92" width="85" height="18" rx="4" fill="#b45309" stroke="#78350f" strokeWidth="1.5" />
+          <text
+            x="67.5"
+            y="104.5"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="9"
+            fontWeight="800"
+            fill="#fef08a"
+            letterSpacing="1"
+          >
+            ★ TOP CHOICE ★
+          </text>
+        </svg>
+      );
+
+    case "biz-quality-guarantee":
+      return (
+        <svg viewBox="0 0 130 130" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <circle cx="65" cy="65" r="58" fill={fill || "#eab308"} stroke={el.stroke || "#854d0e"} strokeWidth="2.5" />
+          <circle cx="65" cy="65" r="51" fill="#fef08a" stroke="#ca8a04" strokeWidth="1.5" />
+          <circle cx="65" cy="65" r="43" fill="#1e293b" stroke="#0f172a" strokeWidth="2" />
+          <path d="M 38 78 C 32 68 32 54 40 45" stroke="#fbbf24" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <circle cx="34" cy="52" r="2" fill="#fbbf24" />
+          <circle cx="33" cy="62" r="2" fill="#fbbf24" />
+          <circle cx="36" cy="72" r="2" fill="#fbbf24" />
+          <path d="M 92 78 C 98 68 98 54 90 45" stroke="#fbbf24" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <circle cx="96" cy="52" r="2" fill="#fbbf24" />
+          <circle cx="97" cy="62" r="2" fill="#fbbf24" />
+          <circle cx="94" cy="72" r="2" fill="#fbbf24" />
+          <text
+            x="65"
+            y="58"
+            textAnchor="middle"
+            fontFamily="'Inter', 'Arial Black', sans-serif"
+            fontSize="17"
+            fontWeight="900"
+            fill="#fbbf24"
+            letterSpacing="0.5"
+          >
+            100%
+          </text>
+          <text
+            x="65"
+            y="74"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8.5"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "GUARANTEED"}
+          </text>
+          <text
+            x="65"
+            y="85"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="6.5"
+            fontWeight="700"
+            fill="#94a3b8"
+            letterSpacing="0.8"
+          >
+            PREMIUM QUALITY
+          </text>
+        </svg>
+      );
+
+    case "biz-verified-badge":
+      return (
+        <svg viewBox="0 0 120 135" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <path
+            d="M 60 8 L 108 24 L 108 68 C 108 100 60 124 60 124 C 60 124 12 100 12 68 L 12 24 Z"
+            fill={fill || "#0284c7"}
+            stroke={el.stroke || "#0369a1"}
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 60 16 L 100 30 L 100 67 C 100 94 60 115 60 115 C 60 115 20 94 20 67 L 20 30 Z"
+            fill="none"
+            stroke="rgba(255,255,255,0.4)"
+            strokeWidth="2"
+          />
+          <circle cx="60" cy="56" r="22" fill="#ffffff" />
+          <path
+            d="M 48 56 L 56 64 L 72 48"
+            stroke="#0284c7"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <rect x="22" y="90" width="76" height="18" rx="9" fill="#ffffff" />
+          <text
+            x="60"
+            y="102.5"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8.5"
+            fontWeight="900"
+            fill="#0284c7"
+            letterSpacing="1"
+          >
+            {el.text || "VERIFIED"}
+          </text>
+        </svg>
+      );
+
+    case "biz-limited-offer":
+      return (
+        <svg viewBox="0 0 140 120" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <rect
+            x="8"
+            y="26"
+            width="124"
+            height="86"
+            rx="12"
+            fill={fill || "#dc2626"}
+            stroke={el.stroke || "#991b1b"}
+            strokeWidth="3"
+          />
+          <path
+            d="M 8 38 C 8 32 12 26 20 26 L 120 26 C 128 26 132 32 132 38 L 132 50 L 8 50 Z"
+            fill="#991b1b"
+          />
+          <circle cx="70" cy="18" r="14" fill="#ffffff" stroke="#991b1b" strokeWidth="2.5" />
+          <rect x="67" y="1" width="6" height="5" rx="1" fill="#991b1b" />
+          <line x1="70" y1="18" x2="70" y2="10" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" />
+          <line x1="70" y1="18" x2="77" y2="18" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" />
+          <text
+            x="70"
+            y="43"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8.5"
+            fontWeight="900"
+            fill="#fef08a"
+            letterSpacing="1.2"
+          >
+            ⏳ HURRY UP!
+          </text>
+          <text
+            x="70"
+            y="74"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="15"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="0.8"
+          >
+            {el.text || "LIMITED OFFER"}
+          </text>
+          <rect x="22" y="86" width="96" height="16" rx="4" fill="#fef08a" />
+          <text
+            x="70"
+            y="97.5"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8"
+            fontWeight="900"
+            fill="#991b1b"
+            letterSpacing="0.8"
+          >
+            ENDS TONIGHT 23:59
+          </text>
+        </svg>
+      );
+
+    case "biz-free-shipping":
+      return (
+        <svg viewBox="0 0 145 100" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <rect
+            x="4"
+            y="6"
+            width="137"
+            height="88"
+            rx="16"
+            fill={fill || "#059669"}
+            stroke={el.stroke || "#047857"}
+            strokeWidth="3"
+          />
+          <line x1="14" y1="28" x2="28" y2="28" stroke="#a7f3d0" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="8" y1="36" x2="22" y2="36" stroke="#a7f3d0" strokeWidth="2.5" strokeLinecap="round" />
+          <g transform="translate(32, 18) scale(0.9)">
+            <path d="M 4 28 L 4 6 L 42 6 L 42 14 L 58 14 L 66 26 L 66 28 Z" fill="#ffffff" />
+            <polygon points="46,16 56,16 62,24 46,24" fill="#059669" />
+            <circle cx="16" cy="30" r="6" fill="#1e293b" />
+            <circle cx="16" cy="30" r="2.5" fill="#ffffff" />
+            <circle cx="52" cy="30" r="6" fill="#1e293b" />
+            <circle cx="52" cy="30" r="2.5" fill="#ffffff" />
+          </g>
+          <text
+            x="72.5"
+            y="67"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="14"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="0.8"
+          >
+            {el.text || "FREE SHIPPING"}
+          </text>
+          <text
+            x="72.5"
+            y="81"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7.5"
+            fontWeight="800"
+            fill="#a7f3d0"
+            letterSpacing="0.5"
+          >
+            ON ALL ORDERS WORLDWIDE
+          </text>
+        </svg>
+      );
+
+    case "biz-top-rated":
+      return (
+        <svg viewBox="0 0 145 90" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <rect
+            x="4"
+            y="6"
+            width="137"
+            height="78"
+            rx="14"
+            fill={fill || "#0f172a"}
+            stroke={el.stroke || "#334155"}
+            strokeWidth="2.5"
+          />
+          <g transform="translate(26, 18)">
+            {[0, 19, 38, 57, 76].map((offset, i) => (
+              <polygon
+                key={i}
+                points={`${offset + 8},2 ${offset + 10.5},7 ${offset + 16},7.5 ${offset + 12},11.5 ${offset + 13.5},17 ${offset + 8},14 ${offset + 2.5},17 ${offset + 4},11.5 ${offset + 0},7.5 ${offset + 5.5},7`}
+                fill={accent || "#fbbf24"}
+              />
+            ))}
+          </g>
+          <text
+            x="72.5"
+            y="54"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="14"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "TOP RATED"}
+          </text>
+          <text
+            x="72.5"
+            y="70"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7.5"
+            fontWeight="700"
+            fill="#94a3b8"
+            letterSpacing="0.6"
+          >
+            ★★★★★ OVER 10,000+ REVIEWS
+          </text>
+        </svg>
+      );
+
+    case "biz-secure-checkout":
+      return (
+        <svg viewBox="0 0 130 125" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <path
+            d="M 65 6 L 114 22 L 114 65 C 114 96 65 118 65 118 C 65 118 16 96 16 65 L 16 22 Z"
+            fill={fill || "#10b981"}
+            stroke={el.stroke || "#065f46"}
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 52 46 L 52 34 C 52 27 58 21 65 21 C 72 21 78 27 78 34 L 78 46"
+            stroke="#ffffff"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <rect x="44" y="44" width="42" height="34" rx="6" fill="#ffffff" stroke="#065f46" strokeWidth="2" />
+          <circle cx="65" cy="58" r="3.5" fill="#065f46" />
+          <polygon points="63.5,58 66.5,58 67.5,67 62.5,67" fill="#065f46" />
+          <rect x="18" y="86" width="94" height="18" rx="4" fill="#064e3b" />
+          <text
+            x="65"
+            y="98.5"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7.5"
+            fontWeight="900"
+            fill="#a7f3d0"
+            letterSpacing="0.8"
+          >
+            {el.text || "100% SECURE CHECKOUT"}
+          </text>
+        </svg>
+      );
+
+    case "biz-new-arrival":
+      return (
+        <svg viewBox="0 0 135 95" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <polygon
+            points="6,12 118,12 130,47 118,82 6,82 18,47"
+            fill={fill || "#8b5cf6"}
+            stroke={el.stroke || "#6d28d9"}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="14,18 112,18 122,47 112,76 14,76 24,47"
+            fill="none"
+            stroke="rgba(255,255,255,0.4)"
+            strokeWidth="1.5"
+          />
+          <polygon points="34,30 36,36 42,38 36,40 34,46 32,40 26,38 32,36" fill="#fde047" />
+          <polygon points="106,50 107.5,54 112,55.5 107.5,57 106,61 104.5,57 100,55.5 104.5,54" fill="#fde047" />
+          <text
+            x="70"
+            y="43"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="14"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "NEW ARRIVAL"}
+          </text>
+          <text
+            x="70"
+            y="60"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7.5"
+            fontWeight="800"
+            fill="#fde047"
+            letterSpacing="1"
+          >
+            JUST DROPPED IN STORE
+          </text>
+        </svg>
+      );
+
+    // ─── POSTER MAKING & SALE STICKERS ───
+    case "poster-big-sale":
+      return (
+        <svg viewBox="0 0 140 130" className="w-full h-full pointer-events-none drop-shadow-xl" style={{ opacity }}>
+          <polygon
+            points="70,4 82,24 104,12 108,36 132,32 124,56 140,68 122,82 130,104 108,104 102,126 80,116 68,130 56,116 34,126 28,104 6,104 14,82 -2,68 14,56 6,32 30,36 34,12 56,24"
+            fill={fill || "#fde047"}
+            stroke={el.stroke || "#9f1239"}
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          <circle cx="68" cy="67" r="42" fill={accent || "#e11d48"} stroke="#9f1239" strokeWidth="2" />
+          <text
+            x="68"
+            y="54"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="16"
+            fontWeight="900"
+            fill="#fef08a"
+            letterSpacing="0.8"
+          >
+            BIG SALE
+          </text>
+          <text
+            x="68"
+            y="76"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="21"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="0.5"
+          >
+            {el.text ? (el.text.includes("OFF") ? el.text.replace("BIG SALE", "").trim() : el.text) : "50% OFF"}
+          </text>
+          <rect x="42" y="83" width="52" height="12" rx="3" fill="#fde047" />
+          <text
+            x="68"
+            y="92"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="6.5"
+            fontWeight="900"
+            fill="#9f1239"
+            letterSpacing="0.5"
+          >
+            SHOP NOW →
+          </text>
+        </svg>
+      );
+
+    case "poster-save-the-date":
+      return (
+        <svg viewBox="0 0 125 130" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <rect x="10" y="24" width="105" height="98" rx="10" fill="#ffffff" stroke={el.stroke || "#c2410c"} strokeWidth="2.5" />
+          <path d="M 10 34 C 10 28 14 24 20 24 L 105 24 C 111 24 115 28 115 34 L 115 50 L 10 50 Z" fill={fill || "#ea580c"} />
+          <rect x="28" y="14" width="8" height="18" rx="4" fill="#64748b" stroke="#334155" strokeWidth="1.5" />
+          <rect x="89" y="14" width="8" height="18" rx="4" fill="#64748b" stroke="#334155" strokeWidth="1.5" />
+          <text
+            x="62.5"
+            y="41"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8.5"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "SAVE THE DATE"}
+          </text>
+          <text
+            x="62.5"
+            y="64"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="8.5"
+            fontWeight="700"
+            fill="#ea580c"
+            letterSpacing="1"
+          >
+            DECEMBER
+          </text>
+          <path
+            d="M 62.5 86 C 62.5 86 44 74 44 68 C 44 62 49 58 55 58 C 59 58 62.5 61 62.5 61 C 62.5 61 66 58 70 58 C 76 58 81 62 81 68 C 81 74 62.5 86 62.5 86 Z"
+            fill="#fee2e2"
+          />
+          <text
+            x="62.5"
+            y="94"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="24"
+            fontWeight="900"
+            fill="#ea580c"
+          >
+            25
+          </text>
+          <text
+            x="62.5"
+            y="112"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7"
+            fontWeight="800"
+            fill="#64748b"
+            letterSpacing="0.8"
+          >
+            JOIN OUR CELEBRATION
+          </text>
+        </svg>
+      );
+
+    case "poster-special-guest":
+      return (
+        <svg viewBox="0 0 120 140" className="w-full h-full pointer-events-none drop-shadow-xl" style={{ opacity }}>
+          <rect
+            x="10"
+            y="16"
+            width="100"
+            height="116"
+            rx="12"
+            fill={fill || "#1e1e24"}
+            stroke={el.stroke || "#d97706"}
+            strokeWidth="3"
+          />
+          <rect x="46" y="8" width="28" height="12" rx="6" fill="#334155" stroke="#1e1e24" strokeWidth="2" />
+          <circle cx="60" cy="14" r="3" fill="#cbd5e1" />
+          <rect x="18" y="30" width="84" height="20" rx="4" fill="#fbbf24" />
+          <text
+            x="60"
+            y="44"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="12"
+            fontWeight="900"
+            fill="#1e1e24"
+            letterSpacing="1.5"
+          >
+            ★ ALL ACCESS ★
+          </text>
+          <text
+            x="60"
+            y="76"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="25"
+            fontWeight="900"
+            fill={accent || "#fbbf24"}
+            letterSpacing="1"
+          >
+            {el.text || "VIP PASS"}
+          </text>
+          <g transform="translate(24, 94)">
+            {[0, 5, 8, 14, 18, 22, 28, 32, 38, 44, 48, 54, 58, 64, 68].map((x, i) => (
+              <line key={i} x1={x} y1="0" x2={x} y2="18" stroke="#fbbf24" strokeWidth={i % 3 === 0 ? "2.5" : "1.2"} />
+            ))}
+          </g>
+          <text
+            x="60"
+            y="124"
+            textAnchor="middle"
+            fontFamily="'Courier New', monospace"
+            fontSize="6.5"
+            fontWeight="700"
+            fill="#94a3b8"
+            letterSpacing="1"
+          >
+            #SPECIAL-GUEST-001
+          </text>
+        </svg>
+      );
+
+    case "poster-coming-soon":
+      return (
+        <svg viewBox="0 0 155 75" className="w-full h-full pointer-events-none drop-shadow-md" style={{ opacity }}>
+          <g transform="rotate(-6 77.5 37.5)">
+            <rect
+              x="6"
+              y="6"
+              width="143"
+              height="63"
+              rx="6"
+              fill="none"
+              stroke={fill || "#dc2626"}
+              strokeWidth="3.5"
+              strokeDasharray="18 3 12 4"
+            />
+            <rect
+              x="11"
+              y="11"
+              width="133"
+              height="53"
+              rx="4"
+              fill="rgba(220, 38, 38, 0.08)"
+              stroke={fill || "#dc2626"}
+              strokeWidth="1.5"
+            />
+            <text
+              x="77.5"
+              y="38"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="16"
+              fontWeight="900"
+              fill={fill || "#dc2626"}
+              letterSpacing="2"
+            >
+              {el.text || "COMING SOON"}
+            </text>
+            <text
+              x="77.5"
+              y="54"
+              textAnchor="middle"
+              fontFamily="'Inter', sans-serif"
+              fontSize="7"
+              fontWeight="900"
+              fill={fill || "#dc2626"}
+              letterSpacing="1.5"
+            >
+              ★ OFFICIAL TEASER RELEASE ★
+            </text>
+          </g>
+        </svg>
+      );
+
+    case "poster-scan-me":
+      return (
+        <svg viewBox="0 0 125 130" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <rect
+            x="12"
+            y="6"
+            width="101"
+            height="118"
+            rx="14"
+            fill={fill || "#0f172a"}
+            stroke={el.stroke || "#1e293b"}
+            strokeWidth="3"
+          />
+          <rect x="20" y="16" width="85" height="84" rx="8" fill="#ffffff" />
+          <rect x="28" y="24" width="18" height="18" fill="#0f172a" />
+          <rect x="31" y="27" width="12" height="12" fill="#ffffff" />
+          <rect x="34" y="30" width="6" height="6" fill="#0f172a" />
+          <rect x="79" y="24" width="18" height="18" fill="#0f172a" />
+          <rect x="82" y="27" width="12" height="12" fill="#ffffff" />
+          <rect x="85" y="30" width="6" height="6" fill="#0f172a" />
+          <rect x="28" y="72" width="18" height="18" fill="#0f172a" />
+          <rect x="31" y="75" width="12" height="12" fill="#ffffff" />
+          <rect x="34" y="78" width="6" height="6" fill="#0f172a" />
+          <rect x="52" y="25" width="5" height="5" fill="#0f172a" />
+          <rect x="62" y="25" width="6" height="6" fill="#0f172a" />
+          <rect x="54" y="36" width="16" height="5" fill="#0f172a" />
+          <rect x="52" y="48" width="8" height="8" fill="#0f172a" />
+          <rect x="66" y="48" width="6" height="6" fill="#0f172a" />
+          <rect x="78" y="48" width="14" height="6" fill="#0f172a" />
+          <rect x="52" y="62" width="10" height="10" fill="#0f172a" />
+          <rect x="68" y="68" width="6" height="16" fill="#0f172a" />
+          <rect x="80" y="66" width="12" height="6" fill="#0f172a" />
+          <rect x="82" y="78" width="10" height="12" fill="#0f172a" />
+          <path d="M 24 32 L 24 22 L 34 22" stroke={accent || "#38bdf8"} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M 101 32 L 101 22 L 91 22" stroke={accent || "#38bdf8"} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M 24 84 L 24 94 L 34 94" stroke={accent || "#38bdf8"} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M 101 84 L 101 94 L 91 94" stroke={accent || "#38bdf8"} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <text
+            x="62.5"
+            y="114"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="11"
+            fontWeight="900"
+            fill="#38bdf8"
+            letterSpacing="1.5"
+          >
+            {el.text || "SCAN ME"}
+          </text>
+        </svg>
+      );
+
+    case "poster-organic-eco":
+      return (
+        <svg viewBox="0 0 125 125" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <circle cx="62.5" cy="62.5" r="54" fill={fill || "#15803d"} stroke={el.stroke || "#166534"} strokeWidth="3" />
+          <circle cx="62.5" cy="62.5" r="47" fill="none" stroke="#86efac" strokeWidth="2" strokeDasharray="4 3" />
+          <g transform="translate(62.5, 52)">
+            <path
+              d="M 0 16 C 0 16 -16 6 -16 -8 C -16 -18 -4 -20 0 -8 C 4 -20 16 -18 16 -8 C 16 6 0 16 0 16 Z"
+              fill="#86efac"
+              stroke="#166534"
+              strokeWidth="1.5"
+            />
+            <path d="M 0 16 L 0 -12" stroke="#166534" strokeWidth="2" strokeLinecap="round" />
+          </g>
+          <text
+            x="62.5"
+            y="82"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="12"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "100% ORGANIC"}
+          </text>
+          <text
+            x="62.5"
+            y="95"
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize="7"
+            fontWeight="800"
+            fill="#bbf7d0"
+            letterSpacing="0.8"
+          >
+            NATURAL &amp; HEALTHY
+          </text>
+        </svg>
+      );
+
+    case "poster-handmade":
+      return (
+        <svg viewBox="0 0 125 125" className="w-full h-full pointer-events-none drop-shadow-lg" style={{ opacity }}>
+          <circle cx="62.5" cy="62.5" r="54" fill={fill || "#f43f5e"} stroke={el.stroke || "#be123c"} strokeWidth="3" />
+          <circle cx="62.5" cy="62.5" r="47" fill="none" stroke="#fecdd3" strokeWidth="2" strokeDasharray="3 3" />
+          <path
+            d="M 62.5 54 C 62.5 54 48 40 48 30 C 48 22 54 18 60 18 C 64 18 62.5 22 62.5 22 C 62.5 22 61 18 65 18 C 71 18 77 22 77 30 C 77 40 62.5 54 62.5 54 Z"
+            fill="#ffffff"
+          />
+          <text
+            x="62.5"
+            y="74"
+            textAnchor="middle"
+            fontFamily="'Impact', 'Arial Black', sans-serif"
+            fontSize="13"
+            fontWeight="900"
+            fill="#ffffff"
+            letterSpacing="1"
+          >
+            {el.text || "HANDMADE"}
+          </text>
+          <text
+            x="62.5"
+            y="88"
+            textAnchor="middle"
+            fontFamily="'Inter', cursive, sans-serif"
+            fontSize="8"
+            fontWeight="700"
+            fill="#fecdd3"
+            letterSpacing="0.5"
+          >
+            WITH LOVE &amp; CARE
+          </text>
+          <circle cx="40" cy="98" r="2" fill="#fecdd3" />
+          <circle cx="62.5" cy="98" r="2" fill="#fecdd3" />
+          <circle cx="85" cy="98" r="2" fill="#fecdd3" />
+        </svg>
+      );
+
+    case "poster-hot-deal":
+      return (
+        <svg viewBox="0 0 120 135" className="w-full h-full pointer-events-none drop-shadow-xl" style={{ opacity }}>
+          <path
+            d="M 60 8 C 60 8 78 28 78 48 C 78 52 86 46 90 40 C 90 40 108 64 108 84 C 108 110 86 128 60 128 C 34 128 12 110 12 84 C 12 60 30 38 46 26 C 46 36 52 42 56 42 C 56 34 60 8 60 8 Z"
+            fill={fill || "#ea580c"}
+            stroke={el.stroke || "#9a3412"}
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 60 48 C 60 48 72 62 72 74 C 72 78 78 72 82 68 C 82 68 92 82 92 94 C 92 110 78 122 60 122 C 42 122 28 110 28 94 C 28 78 40 64 50 56 C 50 62 54 66 58 66 C 58 60 60 48 60 48 Z"
+            fill={accent || "#facc15"}
+          />
+          <g transform="rotate(-6 60 92)">
+            <rect x="10" y="80" width="100" height="24" rx="6" fill="#dc2626" stroke="#991b1b" strokeWidth="2" />
+            <text
+              x="60"
+              y="97"
+              textAnchor="middle"
+              fontFamily="'Impact', 'Arial Black', sans-serif"
+              fontSize="14"
+              fontWeight="900"
+              fill="#ffffff"
+              letterSpacing="1"
+            >
+              {el.text || "HOT DEAL!"}
+            </text>
+          </g>
         </svg>
       );
 

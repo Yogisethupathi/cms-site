@@ -1,0 +1,16 @@
+// ─── STOCK IMAGE LIBRARY (Canva-style "Images" panel) ───
+// Each item: id, name, tags (for search), url (source image), thumb (grid preview)
+export const STOCK_IMAGES = [
+  { id: "img-business-1", name: "Team Meeting", tags: ["business", "team", "office", "meeting"], url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80", thumb: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=300&q=60" },
+  { id: "img-business-2", name: "Laptop Workspace", tags: ["business", "laptop", "desk", "work"], url: "https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?w=800&q=80", thumb: "https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?w=300&q=60" },
+  { id: "img-idea-1", name: "Lightbulb Idea", tags: ["idea", "innovation", "creative", "concept"], url: "https://images.unsplash.com/photo-1465101162946-4377e57745c3?w=800&q=80", thumb: "https://images.unsplash.com/photo-1465101162946-4377e57745c3?w=300&q=60" },
+  { id: "img-growth-1", name: "Growth Chart", tags: ["growth", "chart", "analytics", "finance"], url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80", thumb: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=300&q=60" },
+  { id: "img-nature-1", name: "Mountain Landscape", tags: ["nature", "mountain", "landscape", "outdoor"], url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80", thumb: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&q=60" },
+  { id: "img-nature-2", name: "Ocean Waves", tags: ["nature", "ocean", "beach", "water", "color-blue"], url: "https://images.unsplash.com/photo-1439405326854-014607f694d7?w=800&q=80", thumb: "https://images.unsplash.com/photo-1439405326854-014607f694d7?w=300&q=60" },
+  { id: "img-food-1", name: "Coffee Drink", tags: ["food", "coffee", "drink", "cafe"], url: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&q=80", thumb: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=300&q=60" },
+  { id: "img-food-2", name: "Fresh Meal", tags: ["food", "meal", "restaurant", "healthy"], url: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&q=80", thumb: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=300&q=60" },
+  { id: "img-tech-1", name: "Code Screen", tags: ["technology", "code", "developer", "screen"], url: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&q=80", thumb: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=300&q=60" },
+  { id: "img-people-1", name: "Handshake Deal", tags: ["people", "handshake", "partnership", "business"], url: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&q=80", thumb: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=300&q=60" },
+  { id: "img-abstract-1", name: "Color Gradient", tags: ["abstract", "background", "gradient", "color-purple"], url: "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=80", thumb: "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=300&q=60" },
+  { id: "img-celebration-1", name: "Confetti Celebration", tags: ["celebration", "party", "confetti", "event"], url: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=800&q=80", thumb: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=300&q=60" },
+];

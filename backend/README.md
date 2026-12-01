@@ -1,155 +1,77 @@
 # CMS / Sites Builder — Backend API
 
-Node.js + Express + MongoDB backend for the "cms redo" frontend (the Home / Editor /
-CanvaEditor React app). It replaces every `localStorage.getItem/setItem("sites_clone_*")`
-call in the frontend with a real REST API: user accounts, per-site autosave, trash/restore,
-custom domains, and image uploads.
+Node.js + Express + MongoDB (Mongoose). It stores **everything** the frontend uses: accounts & roles, sites (with trash, favourites, custom domains, per-site editor settings), form responses, image uploads, super-admin settings/staff/audit logs, the CMS customer portal, and the Electronics-store CRM (customers, orders, activity).
 
-## Stack
-
-- Express 4
-- MongoDB + Mongoose 8
-- JWT auth (bcrypt-hashed passwords)
-- Multer for image uploads (served from `/uploads`)
-- helmet, cors, express-rate-limit, morgan, express-validator
-
-## Getting started
+## Quick start
 
 ```bash
 cd backend
-cp .env.example .env      # then edit MONGO_URI / JWT_SECRET / CLIENT_ORIGIN
+cp .env.example .env     # fill in MONGO_URI and a long random JWT_SECRET
 npm install
-npm run dev                # nodemon, http://localhost:5000
-# or
-npm start                  # plain node
-
-npm run seed                # optional: creates demo@example.com / password123
+npm run dev              # http://localhost:5000   (npm start for production)
+npm test                 # end-to-end API tests (uses a throw-away database)
+npm run seed             # creates a super-admin (see SEED_* in .env)
+npm run seed:cms         # seeds CMS customers, demo sites, and portal data
 ```
 
-You need a MongoDB instance reachable at `MONGO_URI` (local `mongod`, Docker, or
-MongoDB Atlas all work — no code changes needed).
+Needs MongoDB 5+: local `mongod`, Docker (`docker run -p 27017:27017 mongo:7`) or Atlas.
+The **first account registered becomes `super_admin`**; later sign-ups are `editor` (or custom roles like `customer` and `site_admin`).
 
-## Data model
+## Environment variables
 
-One `Site` document holds everything the frontend previously spread across many
-localStorage keys (`sites_clone_header_data_*`, `sites_clone_hero_data_*`,
-`sites_clone_theme_font_*`, `sites_clone_custom_domain_*`, etc). See
-`src/models/Site.js` for the full field list — it includes `blocks`, `headerData`,
-`heroData`, `heroTitlePos`/`heroSubtitlePos`/etc., font/color settings, `siteBgColor`,
-and `customDomain`.
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string (required) |
+| `JWT_SECRET` | ≥ 32 random chars (required). `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `CLIENT_ORIGIN` | Allowed frontend origin(s), comma separated |
+| `PUBLIC_API_URL` | Public URL of the API, used to build upload URLs (set in production) |
+| `TRUST_PROXY` | `1` when behind a proxy/platform (Render, Railway, nginx) |
+| `ALLOW_REGISTRATION` | `false` = only admins create accounts (after the first) |
+| `MAX_UPLOAD_SIZE_MB`, `JSON_BODY_LIMIT` | Limits (5 / 25mb) |
+| `AUTH_RATE_LIMIT`, `API_RATE_LIMIT` | Rate limits per 15 min per IP |
 
-## Auth
+## How the frontend is connected
 
-All `/api/sites/*` and `/api/uploads` routes require:
+The frontend still reads/writes `localStorage`, but a sync layer (`frontend/src/api/sync.js`)
+makes this API the source of truth underneath it:
+
+1. After login the app downloads the user's data (`GET /api/sync/bootstrap`) into localStorage **before React renders**.
+2. Every `localStorage.setItem/removeItem` on an app key is diffed and pushed (`POST /api/sync/changes`, debounced; unsent edits survive reloads/offline).
+3. Inline base64 images are uploaded to `/api/uploads` and stored as URLs.
+
+`src/services/syncService.js` holds the key → collection mapping:
+
+| localStorage key | Stored in |
+|---|---|
+| `sites_clone_recent_sites` / `_trash_sites` | `Site` |
+| `sites_clone_<setting>_<siteId>` (fonts, hero positions, cart colours, pages…) | `SiteSetting` |
+| `sites_clone_form_responses_<siteId>_<blockId>` | `FormResponse` |
+| `electro_store_customers / _orders / _activity_logs` | `ElectroCustomer / ElectroOrder / ElectroActivity` |
+| `cms_admin_users` / `cms_admin_audit_logs` | `StaffMember` / `AuditLog` |
+| everything else (favourites, settings, logos, carts, template edits) | `UserData` (key/value) |
+
+## API Endpoints Overview
+
+All routes except `/api/public` and `/api/auth/login`, `/api/auth/register`, `/api/auth/forgot-password`, `/api/auth/reset-password` require authentication:
 
 ```
 Authorization: Bearer <token>
 ```
 
-The token is returned from `/api/auth/register` and `/api/auth/login`.
-
-## API reference
-
-### Auth — `/api/auth`
-
-| Method | Route       | Access  | Body                              | Description               |
-|--------|-------------|---------|------------------------------------|----------------------------|
-| POST   | `/register` | Public  | `{ name, email, password }`        | Create an account          |
-| POST   | `/login`    | Public  | `{ email, password }`              | Log in, returns JWT        |
-| GET    | `/me`       | Private | —                                   | Get the current user       |
-| PUT    | `/me`       | Private | `{ name?, avatar? }`                | Update profile             |
-
-### Sites — `/api/sites` (all private)
-
-| Method | Route              | Description                                                   |
-|--------|--------------------|-----------------------------------------------------------------|
-| GET    | `/`                | List the user's non-trashed sites, most recently opened first  |
-| POST   | `/`                | Create a new site                                               |
-| GET    | `/trash`           | List trashed sites                                               |
-| GET    | `/:id`             | Get a single site                                                 |
-| PUT    | `/:id`             | Update site fields (autosave target — send only changed fields)  |
-| PATCH  | `/:id/open`        | Mark a site as just-opened (bumps it to the top)                 |
-| PUT    | `/:id/domain`      | `{ domain }` — connect a custom domain, or `{ domain: "" }` to disconnect |
-| DELETE | `/:id`             | Move a site to trash (soft delete)                                |
-| POST   | `/:id/restore`     | Restore a site out of trash                                       |
-| DELETE | `/:id/permanent`   | Permanently delete a trashed site                                  |
-
-`PUT /:id` accepts a partial body — any subset of: `title, pageTitle, thumb, blocks,
-heroColor, heroImage, siteBgColor, themeFont, titleSize, fontWeight, fontStyle,
-bodySize, textColor, showHeader, headerData, showHero, heroData, heroTitlePos,
-heroSubtitlePos, heroBadgePos, heroButtonsPos, heroSitenamePos, heroSpotlightPos`.
-Unknown fields are silently ignored, and `owner`/`isTrashed` can never be overwritten
-this way — this is what the frontend's debounced autosave should call.
-
-### Uploads — `/api/uploads` (private)
-
-`POST /` with `multipart/form-data`, field name `image`. Returns:
-
-```json
-{ "success": true, "file": { "url": "http://localhost:5000/uploads/169...-abc.png", "filename": "...", "size": 12345, "mimetype": "image/png" } }
-```
-
-Use the returned `url` as `heroImage` (or any other image field) when you `PUT /api/sites/:id`.
-
-### Public — `/api/public` (no auth — for rendering a published site by its connected domain)
-
-| Method | Route                          | Description                     |
-|--------|--------------------------------|----------------------------------|
-| GET    | `/sites/by-domain/:domain`     | Look up a published site by its `customDomain` |
-
-### Health check
-
-`GET /api/health` → `{ success: true, message: "API is healthy", time }`
-
-## Wiring it into the existing frontend
-
-The frontend currently persists everything to `localStorage` (see `Home.jsx` and
-`Editor.jsx`). To switch it to this API:
-
-1. On login, store the returned `token` (e.g. in memory + `httpOnly` cookie, or at
-   minimum `sessionStorage`) and send it as `Authorization: Bearer <token>` on every
-   request.
-2. Replace `localStorage.getItem("sites_clone_recent_sites")` with `GET /api/sites`.
-3. Replace the various `localStorage.setItem(...)` calls in `Editor.jsx` with a single
-   debounced `PUT /api/sites/:id` that sends whichever fields changed — the endpoint
-   is designed to accept partial updates so you don't need to refactor the editor's
-   internal state shape.
-4. Replace the trash logic (`sites_clone_trash_sites`) with `DELETE /api/sites/:id`,
-   `GET /api/sites/trash`, `POST /api/sites/:id/restore`, and
-   `DELETE /api/sites/:id/permanent`.
-5. Replace `ConnectDomainModal`'s `onSaveDomain` with `PUT /api/sites/:id/domain`.
-6. For `heroImage` (and any other image field) uploads, `POST` the file to
-   `/api/uploads` first, then save the returned URL via `PUT /api/sites/:id`.
-
-## Project structure
-
-```
-backend/
-├── package.json
-├── .env.example
-└── src/
-    ├── server.js            # entry point
-    ├── app.js               # express app, middleware, route mounting
-    ├── config/
-    │   ├── db.js             # mongoose connection
-    │   └── multer.js         # upload storage config
-    ├── models/
-    │   ├── User.js
-    │   └── Site.js
-    ├── middleware/
-    │   ├── auth.js           # JWT "protect" middleware
-    │   └── errorHandler.js
-    ├── controllers/
-    │   ├── authController.js
-    │   ├── siteController.js
-    │   └── uploadController.js
-    ├── routes/
-    │   ├── authRoutes.js
-    │   ├── siteRoutes.js
-    │   ├── uploadRoutes.js
-    │   └── publicRoutes.js
-    ├── utils/
-    │   ├── generateToken.js
-    │   └── seed.js           # optional demo data
-    └── uploads/               # uploaded images (served at /uploads)
-```
+- **Auth** `/api/auth` — `POST /register`, `POST /login`, `GET /me`, `PUT /me`, `PUT /password`, `POST /logout-all`, `POST /forgot-password`, `POST /reset-password`
+- **Sites** `/api/sites` — `GET /`, `POST /`, `GET /trash`, `GET /:id`, `PUT /:id`, `DELETE /:id`, `PATCH /:id/open`, `PUT /:id/domain`, `POST /:id/restore`, `DELETE /:id/permanent`
+- **CMS Portal** `/api/cms` — `GET /stats`, `GET /websites`, `GET /websites/:id`, `POST /websites`, `POST /websites/:id/sync`, `GET /websites/:id/orders`, `GET /websites/:id/enquiries`, `GET /customers`, `GET /audit-logs`
+- **Sync** `/api/sync` — `GET /bootstrap`, `POST /changes`
+- **Forms** `/api/forms` — `GET /:siteId/:blockId`, `DELETE /:siteId/:blockId/:responseId`
+- **Electro CRM** `/api/electro` — customers, orders, activity tracking
+- **Uploads** `/api/uploads` — `GET /`, `POST /`, `DELETE /:filename`, public `GET /uploads/:filename`
+- **Publish & Domains** `/api/publish` — `GET /subdomain/:name/available`, `POST /:siteId`, `POST /:siteId/unpublish`, `GET /:siteId/status`, `POST /:siteId/verify-domain`
+- **Collaborators** `/api/share` — `GET /:siteId`, `POST /:siteId/invite`, `PATCH /:siteId/members/:id`, `DELETE /:siteId/members/:id`, `PUT /:siteId/general-access`
+- **Submissions** `/api/submissions` — `GET /:siteId`, `PATCH /:siteId/:id`, `DELETE /:siteId/:id`, `GET /:siteId/export.csv`
+- **Orders & Payments** `/api/orders` — site orders, export CSV, Razorpay webhook
+- **Versions** `/api/versions` — site snapshots, backup, restore
+- **Products & Catalog** `/api/products` — site catalog, inventory, bulk imports
+- **Coupons** `/api/coupons` — discount codes, limits, validation
+- **Notifications** `/api/notifications` — system alerts, unread counts
+- **Analytics** `/api/analytics` — page views, visitors, referrers
+- **Public (no auth)** `/api/public` — `GET /sites/by-subdomain/:sub`, `GET /sites/by-domain/:domain`, `GET /sites/:id`, form submissions, public orders, tracking beacon

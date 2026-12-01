@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Crown, Undo2, Redo2, ZoomIn, ZoomOut, ChevronDown,
+  ArrowLeft, Palette, Undo2, Redo2, ZoomIn, ZoomOut, ChevronDown,
   Upload, Sparkles, Wand2, Printer, Download, CheckCircle2, SkipForward,
 } from "lucide-react";
 
@@ -58,7 +58,7 @@ export default function CanvaEditorHeader({
 
         <div className="flex items-center gap-2">
           <span className="p-1 rounded-md bg-gradient-to-tr from-amber-500 to-yellow-400 text-gray-950 shadow-xs">
-            <Crown className="w-3.5 h-3.5 fill-gray-950" />
+            <Palette className="w-3.5 h-3.5 text-gray-950" />
           </span>
           <input
             type="text"

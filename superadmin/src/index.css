@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   GLOBAL SCROLLBAR & SELECTION
+   ───────────────────────────────────────────────────────────── */
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+*,
+html,
+body {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #020617;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HIGH-CONTRAST DARK TEXT RULES
+   Forces all secondary, metadata, timestamps, and helper text
+   to render in deep, legible, dark charcoal and obsidian black
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+}
+
+/* Base text contrast overrides for light background */
+.text-slate-300:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #475569 !important;
+}
+
+.text-slate-400:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #334155 !important;
+}
+
+.text-slate-500:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #1e293b !important;
+}
+
+.text-slate-600:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #0f172a !important;
+}
+
+.text-slate-700:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #020617 !important;
+}
+
+.text-slate-800:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #020617 !important;
+}
+
+.text-slate-900:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #000000 !important;
+}
+
+.text-slate-950:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #000000 !important;
+}
+
+/* Form input, select and textarea crisp contrast */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="search"],
+select,
+textarea {
+  color: #020617 !important;
+  background-color: #ffffff !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+
+select option {
+  background-color: #ffffff !important;
+  color: #020617 !important;
+}
+

@@ -1,9 +1,425 @@
 // Dedicated, distinct SVG Flyer Template Renderers for Canva Studio.
 // Each template features unique layout patterns, authentic domain imagery, and visual assets.
 
+export function renderEnginePosterSvg(template, primary, secondary, displayHeadline, options = {}) {
+  const { hideText = false } = options;
+  const layout = template?.layoutStyle || "asymmetric-card-grid";
+  const bg = template?.colorScheme?.bg || "#ffffff";
+  const headline = displayHeadline || template?.headline || "PREMIER SERVICES";
+  const subhead = options?.subheadline || template?.subheadline || "";
+  const brand = template?.shortTitle || "BRAND";
+  const offer = options?.quote || template?.quote || "SPECIAL OFFER";
+  const contact = template?.contact || "WWW.YOURBRAND.COM";
+  const heroImg = template?.heroImage || "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80";
+  const steps = (options?.steps && options.steps.length > 0) ? options.steps : (template?.steps || [
+    { step: "01", title: "Premium Quality", desc: "Top tier standard" },
+    { step: "02", title: "Expert Care", desc: "Dedicated professionals" },
+    { step: "03", title: "Guaranteed Satisfaction", desc: "Best experience" }
+  ]);
+  const isDarkBg = bg === "#000000" || bg.startsWith("#0") || bg.startsWith("#1") || bg.startsWith("#2");
+  const textCol = isDarkBg ? "#f8fafc" : "#0f172a";
+
+  // 1. SPLIT DIAGONAL HERO
+  if (layout === "split-diagonal-hero") {
+    return (
+      <svg id="active-canva-flyer-svg" viewBox="0 0 400 565" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="565" fill={bg} />
+        {/* Slanted Top Backdrop */}
+        <polygon points="0,0 400,0 400,240 0,180" fill={primary} />
+        {/* Diagonal Accent Stripe */}
+        <polygon points="0,180 400,240 400,250 0,190" fill={secondary} opacity="0.8" />
+        {/* Cutout Photo */}
+        <image href={heroImg} x="195" y="30" width="185" height="180" preserveAspectRatio="xMidYMid slice" clipPath="url(#split-clip)" />
+        <clipPath id="split-clip">
+          <rect x="195" y="30" width="185" height="180" rx="14" />
+        </clipPath>
+        <rect x="195" y="30" width="185" height="180" rx="14" fill="none" stroke="#ffffff" strokeWidth="2.5" />
+
+        {!hideText && (
+          <>
+            <text x="24" y="35" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="900" fill="#ffffff" letterSpacing="1.5">
+              ✦ {brand.toUpperCase()}
+            </text>
+            <text x="24" y="65" fontFamily="'Impact', 'Bebas Neue', sans-serif" fontSize="24" fontWeight="900" fill="#ffffff" letterSpacing="0.5">
+              {headline.slice(0, 16)}
+            </text>
+            {headline.length > 16 && (
+              <text x="24" y="90" fontFamily="'Impact', 'Bebas Neue', sans-serif" fontSize="24" fontWeight="900" fill="#ffffff" letterSpacing="0.5">
+                {headline.slice(16, 32)}
+              </text>
+            )}
+
+            {/* Offer Ribbon */}
+            <rect x="24" y="125" width="155" height="28" rx="6" fill={secondary} />
+            <text x="32" y="143" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="800" fill="#ffffff">
+              ★ {offer.slice(0, 22)}
+            </text>
+
+            {/* Subhead Description */}
+            <text x="24" y="275" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="600" fill={textCol}>
+              {subhead.slice(0, 58)}
+            </text>
+            {subhead.length > 58 && (
+              <text x="24" y="290" fontFamily="'Inter', sans-serif" fontSize="9" fill={isDarkBg ? "#94a3b8" : "#64748b"}>
+                {subhead.slice(58, 120)}
+              </text>
+            )}
+
+            {/* 3 Step Cards */}
+            {steps.slice(0, 3).map((s, idx) => (
+              <g key={idx} transform={`translate(${24 + idx * 122}, 310)`}>
+                <rect width="112" height="96" rx="8" fill={isDarkBg ? "#18181b" : "#f8fafc"} stroke={isDarkBg ? "#27272a" : "#e2e8f0"} strokeWidth="1" />
+                <rect x="8" y="10" width="22" height="18" rx="4" fill={primary} />
+                <text x="19" y="23" fontFamily="'Inter', sans-serif" fontSize="8.5" fontWeight="900" fill="#ffffff" textAnchor="middle">
+                  {s.step || `0${idx + 1}`}
+                </text>
+                <text x="8" y="44" fontFamily="'Inter', sans-serif" fontSize="9" fontWeight="800" fill={textCol}>
+                  {(s.title || "").slice(0, 16)}
+                </text>
+                <text x="8" y="60" fontFamily="'Inter', sans-serif" fontSize="7.5" fill={isDarkBg ? "#a1a1aa" : "#64748b"}>
+                  {(s.desc || "").slice(0, 35)}...
+                </text>
+              </g>
+            ))}
+
+            {/* CTA Button */}
+            <rect x="24" y="430" width="180" height="40" rx="20" fill={primary} />
+            <text x="114" y="455" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="900" fill="#ffffff" textAnchor="middle">
+              CLAIM OFFER NOW →
+            </text>
+
+            {/* Starburst Stamp */}
+            <g transform="translate(320, 440)">
+              <circle cx="25" cy="15" r="28" fill={secondary} stroke={primary} strokeWidth="2" />
+              <text x="25" y="12" fontFamily="'Impact', sans-serif" fontSize="10" fontWeight="900" fill="#ffffff" textAnchor="middle">
+                TOP
+              </text>
+              <text x="25" y="24" fontFamily="'Impact', sans-serif" fontSize="10" fontWeight="900" fill="#ffffff" textAnchor="middle">
+                RATED
+              </text>
+            </g>
+
+            {/* Bottom Contact Strip */}
+            <rect x="0" y="515" width="400" height="50" fill={secondary} />
+            <text x="200" y="545" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="700" fill="#ffffff" textAnchor="middle">
+              📍 {contact.slice(0, 52)}
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // 2. LUXURY FRAMED EDITORIAL
+  if (layout === "luxury-framed-editorial") {
+    return (
+      <svg id="active-canva-flyer-svg" viewBox="0 0 400 565" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="565" fill={bg} />
+        {/* Double Gold Line Border */}
+        <rect x="14" y="14" width="372" height="537" fill="none" stroke={primary} strokeWidth="1.5" />
+        <rect x="18" y="18" width="364" height="529" fill="none" stroke={primary} strokeWidth="0.75" />
+        {/* Corner Flourish Diamonds */}
+        <polygon points="14,14 19,14 14,19" fill={primary} />
+        <polygon points="386,14 381,14 386,19" fill={primary} />
+        <polygon points="14,551 19,551 14,546" fill={primary} />
+        <polygon points="386,551 381,551 386,546" fill={primary} />
+
+        {!hideText && (
+          <>
+            <text x="200" y="44" fontFamily="'Cinzel', serif" fontSize="9.5" fontWeight="800" fill={primary} textAnchor="middle" letterSpacing="2.5">
+              EST. 2026 · {brand.toUpperCase()}
+            </text>
+            <text x="200" y="78" fontFamily="'Playfair Display', serif" fontSize="21" fontWeight="800" fill={textCol} textAnchor="middle">
+              {headline.slice(0, 26)}
+            </text>
+            {headline.length > 26 && (
+              <text x="200" y="100" fontFamily="'Playfair Display', serif" fontSize="21" fontWeight="800" fill={textCol} textAnchor="middle">
+                {headline.slice(26, 52)}
+              </text>
+            )}
+
+            {/* Framed Center Image */}
+            <image href={heroImg} x="85" y="125" width="230" height="175" preserveAspectRatio="xMidYMid slice" clipPath="url(#lux-clip)" />
+            <clipPath id="lux-clip">
+              <rect x="85" y="125" width="230" height="175" rx="4" />
+            </clipPath>
+            <rect x="85" y="125" width="230" height="175" rx="4" fill="none" stroke={primary} strokeWidth="1.5" />
+
+            {/* Gold Seal Medallion */}
+            <g transform="translate(65, 270)">
+              <circle cx="20" cy="20" r="22" fill={primary} stroke="#ffffff" strokeWidth="1.5" />
+              <text x="20" y="18" fontFamily="'Cinzel', serif" fontSize="7" fontWeight="900" fill="#ffffff" textAnchor="middle">
+                VERIFIED
+              </text>
+              <text x="20" y="27" fontFamily="'Inter', sans-serif" fontSize="7" fill="#fef08a" textAnchor="middle">
+                ★★★★★
+              </text>
+            </g>
+
+            {/* Subhead Poetry */}
+            <text x="200" y="330" fontFamily="'Lora', serif" fontSize="10" fontStyle="italic" fill={isDarkBg ? "#e2e8f0" : "#475569"} textAnchor="middle">
+              "{subhead.slice(0, 60)}"
+            </text>
+
+            {/* 3 Step Features */}
+            <g transform="translate(45, 360)">
+              {steps.slice(0, 3).map((s, idx) => (
+                <text key={idx} x="155" y={idx * 24} fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="700" fill={primary} textAnchor="middle">
+                  ✦ {(s.title || "").toUpperCase()}
+                </text>
+              ))}
+            </g>
+
+            {/* Luxury Embossed CTA */}
+            <rect x="110" y="445" width="180" height="38" rx="4" fill={primary} />
+            <text x="200" y="469" fontFamily="'Cinzel', serif" fontSize="10.5" fontWeight="800" fill="#ffffff" textAnchor="middle" letterSpacing="1.5">
+              RESERVE VIP EXPERIENCE
+            </text>
+
+            {/* Footer Contact */}
+            <text x="200" y="520" fontFamily="'Inter', sans-serif" fontSize="8.5" fontWeight="600" fill={primary} textAnchor="middle" letterSpacing="1">
+              {contact.slice(0, 50)}
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // 3. BOLD STARBURST PROMO / RETAIL
+  if (layout === "bold-starburst-promo") {
+    return (
+      <svg id="active-canva-flyer-svg" viewBox="0 0 400 565" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="565" fill={bg} />
+        <rect x="0" y="0" width="400" height="42" fill={secondary} />
+        {!hideText && (
+          <text x="200" y="27" fontFamily="'Inter', sans-serif" fontSize="12" fontWeight="900" fill="#ffffff" textAnchor="middle" letterSpacing="2">
+            ★ {brand.toUpperCase()} ★
+          </text>
+        )}
+
+        {/* Display Headline */}
+        {!hideText && (
+          <>
+            <text x="200" y="78" fontFamily="'Impact', 'Bebas Neue', sans-serif" fontSize="28" fontWeight="900" fill={textCol} textAnchor="middle">
+              {headline.slice(0, 22)}
+            </text>
+            {headline.length > 22 && (
+              <text x="200" y="105" fontFamily="'Impact', 'Bebas Neue', sans-serif" fontSize="28" fontWeight="900" fill={textCol} textAnchor="middle">
+                {headline.slice(22, 44)}
+              </text>
+            )}
+          </>
+        )}
+
+        {/* Center Product Image */}
+        <image href={heroImg} x="50" y="125" width="300" height="195" preserveAspectRatio="xMidYMid slice" clipPath="url(#bold-clip)" />
+        <clipPath id="bold-clip">
+          <rect x="50" y="125" width="300" height="195" rx="12" />
+        </clipPath>
+        <rect x="50" y="125" width="300" height="195" rx="12" fill="none" stroke={primary} strokeWidth="3" />
+
+        {/* Big Starburst Badge */}
+        <g transform="translate(35, 110)">
+          <circle cx="25" cy="25" r="32" fill={primary} stroke="#ffffff" strokeWidth="2.5" />
+          <text x="25" y="22" fontFamily="'Impact', sans-serif" fontSize="13" fontWeight="900" fill="#ffffff" textAnchor="middle">
+            SPECIAL
+          </text>
+          <text x="25" y="36" fontFamily="'Impact', sans-serif" fontSize="13" fontWeight="900" fill="#ffffff" textAnchor="middle">
+            DEAL
+          </text>
+        </g>
+
+        {!hideText && (
+          <>
+            {/* Swallowtail Ribbon Banner */}
+            <rect x="80" y="305" width="240" height="34" rx="6" fill={primary} />
+            <text x="200" y="327" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="900" fill="#ffffff" textAnchor="middle">
+              ✦ {offer.slice(0, 32)} ✦
+            </text>
+
+            {/* 2 Feature Boxes */}
+            <rect x="25" y="358" width="168" height="70" rx="8" fill={isDarkBg ? "#18181b" : "#f8fafc"} stroke={primary} strokeWidth="1.5" />
+            <text x="35" y="380" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="900" fill={primary}>
+              01 · {steps[0]?.title ? steps[0].title.slice(0, 18) : "Feature One"}
+            </text>
+            <text x="35" y="400" fontFamily="'Inter', sans-serif" fontSize="8" fill={isDarkBg ? "#a1a1aa" : "#64748b"}>
+              {steps[0]?.desc ? steps[0].desc.slice(0, 35) : "Guaranteed top tier experience."}...
+            </text>
+
+            <rect x="207" y="358" width="168" height="70" rx="8" fill={isDarkBg ? "#18181b" : "#f8fafc"} stroke={primary} strokeWidth="1.5" />
+            <text x="217" y="380" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="900" fill={primary}>
+              02 · {steps[1]?.title ? steps[1].title.slice(0, 18) : "Feature Two"}
+            </text>
+            <text x="217" y="400" fontFamily="'Inter', sans-serif" fontSize="8" fill={isDarkBg ? "#a1a1aa" : "#64748b"}>
+              {steps[1]?.desc ? steps[1].desc.slice(0, 35) : "Full customer support daily."}...
+            </text>
+
+            {/* Full Width Heavy CTA Button */}
+            <rect x="25" y="445" width="350" height="46" rx="10" fill={primary} />
+            <text x="200" y="474" fontFamily="'Inter', sans-serif" fontSize="13" fontWeight="900" fill="#ffffff" textAnchor="middle">
+              SHOP NOW · GRAB LIMITED PROMO ↗
+            </text>
+
+            {/* Footer */}
+            <text x="200" y="525" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="700" fill={textCol} textAnchor="middle">
+              {contact.slice(0, 50)}
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // 4. ARCH MEDALLION SHOWCASE
+  if (layout === "arch-medallion-showcase") {
+    return (
+      <svg id="active-canva-flyer-svg" viewBox="0 0 400 565" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="565" fill={bg} />
+        {!hideText && (
+          <text x="200" y="32" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="900" fill={primary} textAnchor="middle" letterSpacing="2">
+            {brand.toUpperCase()}
+          </text>
+        )}
+
+        {/* Arch Container Frame */}
+        <path d="M 80 55 A 120 120 0 0 1 320 55 L 320 280 L 80 280 Z" fill={isDarkBg ? "#18181b" : "#f1f5f9"} stroke={primary} strokeWidth="2" />
+        <image href={heroImg} x="88" y="62" width="224" height="210" preserveAspectRatio="xMidYMid slice" clipPath="url(#arch-clip)" />
+        <clipPath id="arch-clip">
+          <path d="M 88 62 A 112 112 0 0 1 312 62 L 312 272 L 88 272 Z" />
+        </clipPath>
+
+        {!hideText && (
+          <>
+            {/* Headline Over Arch */}
+            <text x="200" y="315" fontFamily="'Outfit', sans-serif" fontSize="20" fontWeight="900" fill={textCol} textAnchor="middle">
+              {headline.slice(0, 28)}
+            </text>
+
+            {/* Quote Pill */}
+            <rect x="75" y="335" width="250" height="28" rx="14" fill={primary} />
+            <text x="200" y="353" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="800" fill="#ffffff" textAnchor="middle">
+              ✦ {offer.slice(0, 32)} ✦
+            </text>
+
+            {/* Subhead */}
+            <text x="200" y="390" fontFamily="'Inter', sans-serif" fontSize="9.5" fill={isDarkBg ? "#cbd5e1" : "#475569"} textAnchor="middle">
+              {subhead.slice(0, 60)}
+            </text>
+
+            {/* Value Propositions */}
+            <g transform="translate(40, 420)">
+              {steps.slice(0, 3).map((s, idx) => (
+                <g key={idx} transform={`translate(${idx * 110}, 0)`}>
+                  <circle cx="12" cy="12" r="10" fill={secondary} />
+                  <text x="12" y="16" fontFamily="'Inter', sans-serif" fontSize="8" fontWeight="800" fill="#ffffff" textAnchor="middle">
+                    ✓
+                  </text>
+                  <text x="28" y="16" fontFamily="'Inter', sans-serif" fontSize="8.5" fontWeight="800" fill={textCol}>
+                    {(s.title || "").slice(0, 14)}
+                  </text>
+                </g>
+              ))}
+            </g>
+
+            {/* Capsule CTA */}
+            <rect x="110" y="465" width="180" height="40" rx="20" fill={secondary} />
+            <text x="200" y="490" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="800" fill="#ffffff" textAnchor="middle">
+              BOOK SESSION →
+            </text>
+
+            {/* Footer */}
+            <text x="200" y="535" fontFamily="'Inter', sans-serif" fontSize="9" fontWeight="700" fill={primary} textAnchor="middle">
+              📍 {contact.slice(0, 50)}
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // 5. ASYMMETRIC CARD GRID (General Default)
+  return (
+    <svg id="active-canva-flyer-svg" viewBox="0 0 400 565" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="565" fill={bg} />
+      {!hideText && (
+        <>
+          <text x="24" y="36" fontFamily="'Inter', sans-serif" fontSize="14" fontWeight="900" fill={primary} letterSpacing="1.5">
+            {brand.toUpperCase()}
+          </text>
+          <text x="24" y="65" fontFamily="'Inter', sans-serif" fontSize="21" fontWeight="900" fill={textCol}>
+            {headline.slice(0, 18)}
+          </text>
+          {headline.length > 18 && (
+            <text x="24" y="88" fontFamily="'Inter', sans-serif" fontSize="21" fontWeight="900" fill={textCol}>
+              {headline.slice(18, 36)}
+            </text>
+          )}
+          <text x="24" y="120" fontFamily="'Inter', sans-serif" fontSize="9" fill={isDarkBg ? "#94a3b8" : "#64748b"}>
+            {subhead.slice(0, 42)}
+          </text>
+        </>
+      )}
+
+      {/* Top Right Photo */}
+      <image href={heroImg} x="235" y="24" width="140" height="150" preserveAspectRatio="xMidYMid slice" clipPath="url(#asym-clip)" />
+      <clipPath id="asym-clip">
+        <rect x="235" y="24" width="140" height="150" rx="12" />
+      </clipPath>
+      <rect x="235" y="24" width="140" height="150" rx="12" fill="none" stroke={primary} strokeWidth="2" />
+
+      {/* Divider */}
+      <line x1="24" y1="190" x2="376" y2="190" stroke={primary} strokeWidth="2" />
+
+      {!hideText && (
+        <>
+          {/* Feature List Cards */}
+          {steps.slice(0, 3).map((s, idx) => (
+            <g key={idx} transform={`translate(24, ${205 + idx * 62})`}>
+              <rect width="352" height="52" rx="8" fill={isDarkBg ? "#18181b" : "#f8fafc"} stroke={isDarkBg ? "#27272a" : "#e2e8f0"} strokeWidth="1" />
+              <rect x="12" y="12" width="28" height="28" rx="6" fill={primary} />
+              <text x="26" y="29" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="900" fill="#ffffff" textAnchor="middle">
+                {s.step || `0${idx + 1}`}
+              </text>
+              <text x="50" y="25" fontFamily="'Inter', sans-serif" fontSize="11" fontWeight="800" fill={textCol}>
+                {(s.title || "").slice(0, 28)}
+              </text>
+              <text x="50" y="40" fontFamily="'Inter', sans-serif" fontSize="8.5" fill={isDarkBg ? "#a1a1aa" : "#64748b"}>
+                {(s.desc || "").slice(0, 50)}
+              </text>
+            </g>
+          ))}
+
+          {/* Action Row */}
+          <rect x="24" y="405" width="200" height="42" rx="10" fill={primary} />
+          <text x="124" y="431" fontFamily="'Inter', sans-serif" fontSize="12" fontWeight="900" fill="#ffffff" textAnchor="middle">
+            BOOK NOW →
+          </text>
+
+          <rect x="234" y="405" width="142" height="42" rx="10" fill={secondary} />
+          <text x="305" y="430" fontFamily="'Inter', sans-serif" fontSize="9.5" fontWeight="800" fill="#ffffff" textAnchor="middle">
+            ★ {offer.slice(0, 16)}
+          </text>
+
+          {/* Bottom Bar */}
+          <rect x="0" y="505" width="400" height="60" fill={secondary} />
+          <text x="200" y="538" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="700" fill="#ffffff" textAnchor="middle">
+            📍 {contact.slice(0, 52)}
+          </text>
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function renderSpecificCanvaSvg(template, primary, secondary, displayHeadline, options = {}) {
   const { hideText = false } = options;
   const id = template?.id;
+
+  // ─── 0. AUTOMATED INDUSTRY ENGINE POSTERS ────────────────────────────────────
+  if (template?.isEnginePoster || template?.id?.startsWith("engine-") || template?.layoutStyle) {
+    return renderEnginePosterSvg(template, primary, secondary, displayHeadline, options);
+  }
 
   // ─── 1. AZALEA FITNESS & YOGA STUDIO (User Reference Image 3) ────────────────
   if (id === "azalea-fitness") {
@@ -173,7 +589,7 @@ export function renderSpecificCanvaSvg(template, primary, secondary, displayHead
                     textAnchor="middle"
                     letterSpacing="0.2"
                   >
-                    ✦ {titleText.length > 17 ? titleText.slice(0, 16) + "…" : titleText}
+                    + {titleText.length > 17 ? titleText.slice(0, 16) + "…" : titleText}
                   </text>
                 </g>
               );
@@ -1499,10 +1915,85 @@ export function renderSpecificCanvaSvg(template, primary, secondary, displayHead
   );
 }
 
+export function renderEnginePosterMiniThumbnail(template) {
+  const primary = template?.colorScheme?.primary || "#0284c7";
+  const secondary = template?.colorScheme?.secondary || "#0f172a";
+  const bg = template?.colorScheme?.bg || "#ffffff";
+  const brand = (template?.shortTitle || "BRAND").toUpperCase();
+  const headline = template?.headline || "PROMOTION";
+  const layout = template?.layoutStyle || "asymmetric-card-grid";
+
+  if (layout === "split-diagonal-hero") {
+    return (
+      <svg viewBox="0 0 140 190" className="w-full h-full pointer-events-none select-none">
+        <rect width="140" height="190" fill={bg} />
+        <polygon points="0,0 140,0 140,80 0,60" fill={primary} />
+        <rect x="70" y="12" width="62" height="60" rx="6" fill="#ffffff" fillOpacity="0.25" stroke="#ffffff" strokeWidth="1" />
+        <text x="8" y="18" fontSize="5.5" fontWeight="900" fill="#ffffff">{brand.slice(0, 12)}</text>
+        <text x="8" y="30" fontSize="8" fontWeight="900" fill="#ffffff">{headline.slice(0, 10)}</text>
+        <text x="8" y="40" fontSize="8" fontWeight="900" fill="#ffffff">{headline.slice(10, 20)}</text>
+        <rect x="8" y="47" width="50" height="9" rx="2" fill={secondary} />
+        <text x="12" y="53.5" fontSize="4.5" fontWeight="bold" fill="#ffffff">★ SPECIAL</text>
+        <rect x="8" y="95" width="38" height="35" rx="3" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="0.75" />
+        <rect x="51" y="95" width="38" height="35" rx="3" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="0.75" />
+        <rect x="94" y="95" width="38" height="35" rx="3" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="0.75" />
+        <rect x="8" y="142" width="65" height="14" rx="7" fill={primary} />
+        <text x="40.5" y="151.5" fontSize="5" fontWeight="900" fill="#ffffff" textAnchor="middle">CLAIM OFFER</text>
+        <circle cx="115" cy="149" r="10" fill={secondary} />
+        <text x="115" y="152" fontSize="5" fontWeight="900" fill="#ffffff" textAnchor="middle">VIP</text>
+        <rect y="172" width="140" height="18" fill={secondary} />
+        <text x="70" y="183.5" fontSize="4.5" fontWeight="bold" fill="#ffffff" textAnchor="middle">📍 WWW.BRAND.COM</text>
+      </svg>
+    );
+  }
+
+  if (layout === "luxury-framed-editorial") {
+    return (
+      <svg viewBox="0 0 140 190" className="w-full h-full pointer-events-none select-none">
+        <rect width="140" height="190" fill={bg} />
+        <rect x="6" y="6" width="128" height="178" fill="none" stroke={primary} strokeWidth="1" />
+        <rect x="8" y="8" width="124" height="174" fill="none" stroke={primary} strokeWidth="0.5" />
+        <text x="70" y="18" fontSize="4" fontWeight="800" fill={primary} textAnchor="middle" letterSpacing="1">EST. 2026 · {brand.slice(0, 14)}</text>
+        <text x="70" y="32" fontSize="7" fontWeight="bold" fill={primary} textAnchor="middle">{headline.slice(0, 16)}</text>
+        <rect x="30" y="44" width="80" height="60" rx="3" fill="#18181b" stroke={primary} strokeWidth="1" />
+        <circle cx="28" cy="100" r="10" fill={primary} />
+        <text x="28" y="103" fontSize="4.5" fontWeight="bold" fill="#ffffff" textAnchor="middle">GOLD</text>
+        <text x="70" y="122" fontSize="4.5" fontStyle="italic" fill="#64748b" textAnchor="middle">"Timeless Elegance &amp; Craft"</text>
+        <text x="70" y="136" fontSize="4" fontWeight="bold" fill={primary} textAnchor="middle">✦ FEATURE ONE   ✦ FEATURE TWO</text>
+        <rect x="35" y="148" width="70" height="14" rx="2" fill={primary} />
+        <text x="70" y="157" fontSize="4.5" fontWeight="bold" fill="#ffffff" textAnchor="middle">RESERVE VIP</text>
+        <text x="70" y="176" fontSize="3.8" fontWeight="600" fill={primary} textAnchor="middle">WWW.BRAND.COM</text>
+      </svg>
+    );
+  }
+
+  // General Engine Card Thumbnail
+  return (
+    <svg viewBox="0 0 140 190" className="w-full h-full pointer-events-none select-none">
+      <rect width="140" height="190" fill={bg} />
+      <text x="10" y="18" fontSize="6" fontWeight="900" fill={primary}>{brand.slice(0, 12)}</text>
+      <text x="10" y="28" fontSize="7.5" fontWeight="900" fill="#0f172a">{headline.slice(0, 14)}</text>
+      <rect x="80" y="12" width="50" height="52" rx="4" fill="#e2e8f0" stroke={primary} strokeWidth="1" />
+      <line x1="10" y1="72" x2="130" y2="72" stroke={primary} strokeWidth="1" />
+      <rect x="10" y="80" width="120" height="18" rx="3" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="0.5" />
+      <rect x="10" y="102" width="120" height="18" rx="3" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="0.5" />
+      <rect x="10" y="124" width="120" height="18" rx="3" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="0.5" />
+      <rect x="10" y="148" width="65" height="13" rx="3" fill={primary} />
+      <text x="42.5" y="156.5" fontSize="4.5" fontWeight="bold" fill="#ffffff" textAnchor="middle">BOOK NOW</text>
+      <rect y="172" width="140" height="18" fill={secondary} />
+      <text x="70" y="183.5" fontSize="4.5" fontWeight="bold" fill="#ffffff" textAnchor="middle">📍 CONTACT &amp; LOCATION</text>
+    </svg>
+  );
+}
+
 // ─── AUTHENTIC MINI-THUMBNAIL RENDERER FOR CAROUSEL CARDS ───────────────────
 // Renders an authentic miniature version of each template's distinct visual layout
 export function renderTemplateMiniThumbnail(template) {
   const id = template.id;
+
+  if (template?.isEnginePoster || template?.id?.startsWith("engine-") || template?.layoutStyle) {
+    return renderEnginePosterMiniThumbnail(template);
+  }
 
   if (id === "azalea-fitness") {
     return (

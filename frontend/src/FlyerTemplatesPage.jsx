@@ -21,7 +21,7 @@ export default function FlyerTemplatesPage({ onBack, onOpenCanvaEditor, showToas
         </button>
         <div className="h-4 w-px bg-gray-200" />
         <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-          Canva Flyer &amp; Marketing Templates
+          Poster Design Flyer &amp; Marketing Templates
         </h1>
       </header>
 

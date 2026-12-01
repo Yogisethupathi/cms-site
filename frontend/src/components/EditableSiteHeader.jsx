@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
+import { createPortal } from "react-dom";
 import SiteLogoUploadModal from "./SiteLogoUploadModal.jsx";
+import { PromptContext } from "../Editor.jsx";
+import { getCartItems, subscribeCart } from "../utils/cartStore.js";
 import {
   UtensilsCrossed, Plus, X, Pencil, Settings, Sparkles,
   Layout, Check, ExternalLink, ArrowRight, Eye, Palette,
-  SlidersHorizontal, Upload, Trash2, RotateCcw, Type, Menu
+  SlidersHorizontal, Upload, Trash2, RotateCcw, Type, Menu, ShoppingBag
 } from "lucide-react";
 
 export const HEADER_THEMES = [
@@ -146,12 +149,14 @@ export default function EditableSiteHeader({
   openFileBrowser,
   showToast,
   onDeleteHeader,
+  siteId = "default",
+  showCart = undefined,
 }) {
   const data = {
     theme: "minimal",
     layout: "standard",
-    customBgColor: "#ffffff",
-    customTextColor: "#1e293b",
+    customBgColor: "#000000",
+    customTextColor: "#ffffff",
     textColor: "", // Custom override text color
     showLogo: true,
     showSiteName: true,
@@ -169,10 +174,43 @@ export default function EditableSiteHeader({
     ...headerData,
   };
 
+  const requestPrompt = useContext(PromptContext);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoModalOpen, setLogoModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isMobile = deviceMode === "mobile";
+
+  // Only restaurants, bakeries, food menus or sites with cart/menu have the cart enabled
+  const isFoodSite =
+    siteId === "saravana-bhavan" ||
+    siteId === "punjab-grill" ||
+    siteName?.toLowerCase().includes("saravana") ||
+    siteName?.toLowerCase().includes("punjab") ||
+    siteName?.toLowerCase().includes("baker") ||
+    siteName?.toLowerCase().includes("bakery") ||
+    siteName?.toLowerCase().includes("restaurant") ||
+    siteName?.toLowerCase().includes("cafe") ||
+    siteName?.toLowerCase().includes("diner") ||
+    siteName?.toLowerCase().includes("bistro") ||
+    siteName?.toLowerCase().includes("grill") ||
+    blocks?.some((b) => b.type === "saravana-bhavan-menu" || b.type === "punjab-grill-menu" || b.type === "cafe-menu" || b.type === "menu" || b.type === "cart");
+
+  const isCartVisible =
+    data?.showCart !== undefined
+      ? data.showCart
+      : showCart !== undefined
+      ? showCart
+      : isFoodSite;
+
+  // Cart store sync for live cart count and drawer triggering (only when cart is enabled)
+  const [cartItems, setCartItems] = useState(() => (isCartVisible ? getCartItems(siteId) : []));
+  useEffect(() => {
+    if (!isCartVisible) return;
+    setCartItems(getCartItems(siteId));
+    return subscribeCart(siteId, (newItems) => setCartItems(newItems));
+  }, [siteId, isCartVisible]);
+
+  const totalCartCount = isCartVisible ? cartItems.reduce((sum, it) => sum + (it.qty || 1), 0) : 0;
 
   // Auto-close mobile menu when device mode changes or page changes
   useEffect(() => {
@@ -197,13 +235,16 @@ export default function EditableSiteHeader({
   const isFloating = data.layout === "floating";
   const isCustom = data.theme === "custom";
 
+  // Exclude "Home" from header navigation links (clicking the logo/brand name already navigates to Home)
+  const navPages = (pages || []).filter((p) => p.name?.trim().toLowerCase() !== "home");
+
   const update = (patch) => {
     onUpdateHeader?.({ ...data, ...patch });
   };
 
   // Background style computation
   const bgStyle = isCustom
-    ? { backgroundColor: data.customBgColor || "#ffffff" }
+    ? { backgroundColor: data.customBgColor || "#8d3a3a" }
     : {};
 
   // Computed Text Color:
@@ -315,29 +356,39 @@ export default function EditableSiteHeader({
             data-header-chrome="true"
             className="absolute -top-11 right-4 flex items-center gap-1.5 origin-top-right scale-0 opacity-0 group-hover/header:scale-100 group-hover/header:opacity-100 focus-within:scale-100 focus-within:opacity-100 transition-all duration-150 z-30 pointer-events-auto bg-white/98 backdrop-blur-md p-1 rounded-xl shadow-lg border border-gray-200/90"
           >
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-lg bg-blue-600 text-white shadow-2xs flex items-center gap-1">
+            <span
+              className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-lg shadow-2xs flex items-center gap-1"
+              style={{ backgroundColor: "#2563eb", color: "#ffffff" }}
+            >
               <Sparkles className="w-3 h-3" /> Header
             </span>
 
             {/* Quick Layout Switcher */}
             <div className="flex items-center gap-0.5">
               {HEADER_LAYOUTS.map((lay) => (
-                <button
-                  key={lay.id}
-                  onClick={() => {
-                    update({ layout: lay.id });
-                    showToast?.(`Header layout: ${lay.label}`);
-                  }}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-lg transition-colors ${
-                    data.layout === lay.id
-                      ? "bg-slate-900 text-white font-bold shadow-2xs"
-                      : "text-slate-700 hover:text-slate-950 hover:bg-slate-100 font-semibold"
-                  }`}
-                  title={lay.desc}
-                >
-                  {lay.label}
-                </button>
-              ))}
+  <button
+    key={lay.id}
+    type="button"
+    onClick={() => {
+      update({ layout: lay.id });
+      showToast?.(`Header layout: ${lay.label}`);
+    }}
+    className={`px-2 py-1 text-[11px] font-medium rounded-lg transition-colors focus:outline-none ${
+      data.layout === lay.id
+        ? "!bg-black !text-white font-bold shadow-2xs"
+        : "text-slate-700 hover:text-slate-950 hover:bg-slate-100 font-semibold"
+    }`}
+    style={
+      data.layout === lay.id
+        ? { backgroundColor: "#000000", color: "#ffffff" }
+        : undefined
+    }
+    data-toolbar-selected={data.layout === lay.id ? "true" : undefined}
+    title={lay.desc}
+  >
+    {lay.label}
+  </button>
+))}
             </div>
 
             <div className="w-px h-4 bg-slate-300 mx-0.5" />
@@ -368,9 +419,9 @@ export default function EditableSiteHeader({
         <div className="relative">
           {/* STANDARD & FLOATING LAYOUT */}
           {(data.layout === "standard" || data.layout === "floating") && (
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-3 sm:gap-4 min-w-0">
               {/* Brand Logo & Title */}
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0 max-w-[45%] sm:max-w-none">
                 {/* 1. Brand Logo with Upload & Delete Options */}
                 {data.showLogo && (
                   logo ? (
@@ -417,7 +468,7 @@ export default function EditableSiteHeader({
                         onChange={(e) => onUpdateSiteName?.(e.target.value)}
                         placeholder="Enter site name"
                         disabled={previewMode}
-                        className="bg-transparent font-bold text-base outline-none tracking-tight truncate w-32 sm:w-48 md:w-64 placeholder:opacity-50"
+                        className="bg-transparent font-bold text-base outline-none tracking-tight truncate w-full min-w-0 max-w-[130px] sm:max-w-[170px] md:max-w-[210px] placeholder:opacity-50"
                         style={textStyle}
                       />
                       {!previewMode && (
@@ -439,7 +490,7 @@ export default function EditableSiteHeader({
                         onChange={(e) => update({ tagline: e.target.value })}
                         placeholder="Add a tagline"
                         disabled={previewMode}
-                        className="block text-xs opacity-85 outline-none bg-transparent w-32 sm:w-48 md:w-64 -mt-0.5 truncate"
+                        className="block text-xs opacity-85 outline-none bg-transparent w-full min-w-0 max-w-[130px] sm:max-w-[170px] md:max-w-[210px] -mt-0.5 truncate"
                         style={textStyle}
                       />
                       {!previewMode && (
@@ -457,33 +508,20 @@ export default function EditableSiteHeader({
               </div>
 
               {/* Desktop Navigation & CTA (Hidden on mobile) */}
-              <div className={`flex items-center gap-3 min-w-0 ${isMobile ? "!hidden" : "site-header-desktop-nav"}`}>
+              <div className={`min-w-0 flex items-center justify-end gap-2 sm:gap-3 flex-1 ${isMobile ? "!hidden" : "site-header-desktop-nav"}`}>
                 {/* 3. Navigation Links with Delete Options */}
                 {data.showNav && (
-                  <div className="relative group/navwrap min-w-0">
+                  <div className="relative group/navwrap min-w-0 flex-1 flex justify-end">
                     <nav
-                      className={`flex items-center gap-1 justify-end ${
-                        isFloating
-                          ? // Floating Pill layout: the pill is intentionally
-                            // narrower than the full header width (max-w-5xl,
-                            // centered), so with enough pages the nav links
-                            // may not all fit on one line. Wrapping them would
-                            // spill an orphaned row outside the rounded pill
-                            // card's edge — instead, keep the nav to a single
-                            // tidy row and let it scroll horizontally, which
-                            // is what pill-style navs do everywhere else too.
-                            "flex-nowrap overflow-x-auto no-scrollbar max-w-full"
-                          : "flex-wrap"
-                      }`}
+                      className="flex items-center gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
                     >
-                      {pages.map((p) => (
+                      {navPages.map((p) => (
                         <div key={p.id} className="relative group/navitem shrink-0">
                           <button
                             onClick={() => onSelectPage?.(p.id)}
                             onDoubleClick={() => !previewMode && onRenamePage?.(p.id)}
-                            title={previewMode ? p.name : "Click to view, double-click to rename"}
-                            data-custom-color={isCustom || data.textColor ? "true" : undefined}
-                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${getNavClasses(
+                                                        data-custom-color={isCustom || data.textColor ? "true" : undefined}
+                            className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${getNavClasses(
                               p.id === currentPageId
                             )}`}
                             style={p.id !== currentPageId || isCustom ? textStyle : {}}
@@ -530,12 +568,18 @@ export default function EditableSiteHeader({
 
                 {/* 4. Header CTA Button with Delete Option */}
                 {data.showCta && (
-                  <div className="relative group/ctawrap">
+                  <div className="relative group/ctawrap shrink-0">
                     {previewMode ? (
                       <a
                         data-header-cta="true"
                         href={data.ctaUrl || "#"}
-                        className={`px-4 py-1.5 text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
+                        onClick={(e) => {
+                          if (data.ctaText.toLowerCase().includes("order") || !data.ctaUrl || data.ctaUrl === "#") {
+                            e.preventDefault();
+                            window.dispatchEvent(new CustomEvent("open_site_cart_drawer"));
+                          }
+                        }}
+                        className={`px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
                         style={
                           data.ctaStyle !== "gradient" && data.ctaStyle !== "outline"
                             ? { backgroundColor: data.ctaColor, color: data.ctaTextColor }
@@ -548,17 +592,21 @@ export default function EditableSiteHeader({
                     ) : (
                       <button
                         data-header-cta="true"
-                        onClick={() => {
-                          const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                        onClick={async (e) => {
+                          if (data.ctaText.toLowerCase().includes("order")) {
+                            window.dispatchEvent(new CustomEvent("open_site_cart_drawer"));
+                            return;
+                          }
+                          const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                           if (next !== null && next.trim()) update({ ctaText: next.trim() });
                         }}
-                        className={`px-4 py-1.5 text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
+                        className={`px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
                         style={
                           data.ctaStyle !== "gradient" && data.ctaStyle !== "outline"
                             ? { backgroundColor: data.ctaColor, color: data.ctaTextColor }
                             : {}
                         }
-                        title="Click to edit CTA button text"
+                        title={data.ctaText.toLowerCase().includes("order") ? "Click to open Cart Drawer" : "Click to edit CTA button text"}
                       >
                         <span>{data.ctaText}</span>
                         <ArrowRight className="w-3.5 h-3.5 opacity-80" />
@@ -569,6 +617,45 @@ export default function EditableSiteHeader({
                         onClick={handleDeleteCta}
                         title="Delete CTA button"
                         className="hidden group-hover/ctawrap:flex absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white items-center justify-center shadow-xs z-20"
+                      >
+                        <Trash2 className="w-2.5 h-2.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Header Food Cart Icon Button */}
+                {isCartVisible && (
+                  <div className="relative group/cartbtn shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent("open_site_cart_drawer"))}
+                      className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-white/20 transition-all shadow-xs shrink-0 cursor-pointer hover:scale-105 active:scale-95"
+                      style={
+                        data.theme === "emerald" || isCustom
+                          ? { backgroundColor: "#1e6621", color: "#ffffff" }
+                          : { backgroundColor: "#0f172a", color: "#ffffff" }
+                      }
+                      title="View Food Cart"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
+                      <span className="hidden sm:inline">Cart</span>
+                      {totalCartCount > 0 && (
+                        <span className="w-4 h-4 rounded-full bg-amber-400 text-emerald-950 font-black text-[10px] flex items-center justify-center shadow-xs">
+                          {totalCartCount}
+                        </span>
+                      )}
+                    </button>
+                    {!previewMode && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          update({ showCart: false });
+                          showToast?.("Cart button hidden from navbar", () => update({ showCart: true }));
+                        }}
+                        title="Hide cart button from navbar"
+                        className="hidden group-hover/cartbtn:flex absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white items-center justify-center shadow-xs z-20 cursor-pointer"
                       >
                         <Trash2 className="w-2.5 h-2.5" />
                       </button>
@@ -694,7 +781,7 @@ export default function EditableSiteHeader({
               {/* Centered Desktop Navigation (Hidden on mobile) */}
               {data.showNav && (
                 <nav className={`items-center gap-1.5 flex-wrap justify-center pt-1 ${isMobile ? "!hidden" : "site-header-desktop-nav"}`}>
-                  {pages.map((p) => (
+                  {navPages.map((p) => (
                     <div key={p.id} className="relative group/navitem">
                       <button
                         onClick={() => onSelectPage?.(p.id)}
@@ -729,18 +816,18 @@ export default function EditableSiteHeader({
           {data.layout === "split" && (
             <div>
               {/* Desktop Split (3 columns) */}
-              <div className={`grid-cols-3 items-center gap-4 ${isMobile ? "!hidden" : "site-header-desktop-nav grid"}`}>
+              <div className={`grid-cols-3 items-center gap-4 min-w-0 ${isMobile ? "!hidden" : "site-header-desktop-nav grid"}`}>
                 {/* Left: Nav */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 min-w-0">
                   {data.showNav && (
-                    <nav className="flex items-center gap-1 flex-wrap">
-                      {pages.map((p) => (
-                        <div key={p.id} className="relative group/navitem">
+                    <nav className="flex items-center gap-1 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5">
+                      {navPages.map((p) => (
+                        <div key={p.id} className="relative group/navitem shrink-0">
                           <button
                             onClick={() => onSelectPage?.(p.id)}
                             onDoubleClick={() => !previewMode && onRenamePage?.(p.id)}
                             data-custom-color={isCustom || data.textColor ? "true" : undefined}
-                            className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition-all ${getNavClasses(
+                            className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${getNavClasses(
                               p.id === currentPageId
                             )}`}
                             style={p.id !== currentPageId || isCustom ? textStyle : {}}
@@ -765,7 +852,7 @@ export default function EditableSiteHeader({
                 </div>
 
                 {/* Center: Brand */}
-                <div className="flex items-center justify-center gap-2 text-center">
+                <div className="flex items-center justify-center gap-2 text-center shrink-0 min-w-0">
                   {data.showLogo && (
                     logo ? (
                       <div className="relative group/logowrap">
@@ -812,14 +899,14 @@ export default function EditableSiteHeader({
                 </div>
 
                 {/* Right: CTA */}
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2 shrink-0">
                   {data.showCta && (
                     <div className="relative group/ctawrap">
                       <button
                         data-header-cta="true"
-                        onClick={() => {
+                        onClick={async () => {
                           if (previewMode) return;
-                          const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                          const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                           if (next !== null && next.trim()) update({ ctaText: next.trim() });
                         }}
                         className={`px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 ${getCtaButtonClasses()}`}
@@ -842,6 +929,28 @@ export default function EditableSiteHeader({
                         </button>
                       )}
                     </div>
+                  )}
+
+                  {isCartVisible && (
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent("open_site_cart_drawer"))}
+                      className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-white/20 transition-all shadow-xs shrink-0 cursor-pointer hover:scale-105 active:scale-95"
+                      style={
+                        data.theme === "emerald" || isCustom
+                          ? { backgroundColor: "#1e6621", color: "#ffffff" }
+                          : { backgroundColor: "#0f172a", color: "#ffffff" }
+                      }
+                      title="View Food Cart"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
+                      <span className="hidden sm:inline">Cart</span>
+                      {totalCartCount > 0 && (
+                        <span className="w-4 h-4 rounded-full bg-amber-400 text-emerald-950 font-black text-[10px] flex items-center justify-center shadow-xs">
+                          {totalCartCount}
+                        </span>
+                      )}
+                    </button>
                   )}
                 </div>
               </div>
@@ -896,7 +1005,7 @@ export default function EditableSiteHeader({
               {/* Mobile Navigation Links */}
               {data.showNav && (
                 <nav className="flex flex-col gap-1">
-                  {pages.map((p) => {
+                  {navPages.map((p) => {
                     const isActive = p.id === currentPageId;
                     return (
                       <div key={p.id} className="relative group/mobilenav flex items-center justify-between">
@@ -972,8 +1081,8 @@ export default function EditableSiteHeader({
                     <button
                       data-header-cta="true"
                       type="button"
-                      onClick={() => {
-                        const next = window.prompt("Edit CTA Button Label", data.ctaText);
+                      onClick={async () => {
+                        const next = await requestPrompt("Edit CTA Button Label", data.ctaText);
                         if (next !== null && next.trim()) update({ ctaText: next.trim() });
                       }}
                       className={`w-full py-2.5 px-4 text-sm font-semibold transition-all flex items-center justify-center gap-2 ${getCtaButtonClasses()}`}
@@ -989,25 +1098,52 @@ export default function EditableSiteHeader({
                   )}
                 </div>
               )}
+
+              {/* Mobile Food Cart Button */}
+              {isCartVisible && (
+                <div className="pt-2 border-t border-black/5 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      window.dispatchEvent(new CustomEvent("open_site_cart_drawer"));
+                    }}
+                    className="w-full py-2.5 px-4 text-sm font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs cursor-pointer active:scale-95 transition-all"
+                    style={
+                      data.theme === "emerald" || isCustom
+                        ? { backgroundColor: "#1e6621", color: "#ffffff" }
+                        : { backgroundColor: "#0f172a", color: "#ffffff" }
+                    }
+                  >
+                    <ShoppingBag className="w-4 h-4 text-amber-300" />
+                    <span>View Food Cart</span>
+                    {totalCartCount > 0 && (
+                      <span className="w-5 h-5 rounded-full bg-amber-400 text-emerald-950 font-black text-xs flex items-center justify-center shadow-xs">
+                        {totalCartCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
       {/* ── HEADER SETTINGS MODAL ── */}
-      {!previewMode && settingsOpen && (
+      {!previewMode && settingsOpen && typeof document !== "undefined" && createPortal(
         <div
           data-header-modal="true"
           data-modal="true"
           onClick={() => setSettingsOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150 overflow-y-auto"
         >
           <div
             data-header-modal="true"
             data-modal="true"
             onClick={(e) => e.stopPropagation()}
             style={{ color: "#0f172a" }}
-            className="bg-white text-slate-900 rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white/95 backdrop-blur-2xl text-slate-900 rounded-2xl sm:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.8)] border border-white/70 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150 my-auto max-h-[86vh] flex flex-col"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-slate-50/50">
@@ -1208,6 +1344,22 @@ export default function EditableSiteHeader({
                     className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
                   />
                 </div>
+
+                <div className="flex items-center justify-between p-2 rounded-lg bg-gray-50">
+                  <div className="flex items-center gap-2">
+                    <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                    <div>
+                      <div className="text-xs font-medium text-gray-800">Cart Button in Navbar</div>
+                      <div className="text-[10px] text-gray-500">Show cart icon button &amp; badge in header</div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isCartVisible}
+                    onChange={(e) => update({ showCart: e.target.checked })}
+                    className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                  />
+                </div>
               </div>
 
               {/* 4. Delete Header Section */}
@@ -1245,7 +1397,8 @@ export default function EditableSiteHeader({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── BRAND LOGO UPLOAD & CUSTOMIZATION MODAL ── */}

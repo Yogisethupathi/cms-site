@@ -1,0 +1,434 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   GLOBAL SCROLLBAR & SELECTION
+   ───────────────────────────────────────────────────────────── */
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+*,
+html,
+body {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: "Geist", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #edf1f5;
+  color: #0f172a;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root {
+  color-scheme: light;
+  --ground: #edf1f5;
+  --surface: #ffffff;
+  --raised: #e2e8f0;
+  --active: #e2e8f0;
+  --border: #d8e1ea;
+  --rule: #f0f0f0;
+  --control: #d4d4d4;
+  --text: #0a0a0a;
+  --muted: #333333;
+  --accent: #141414;
+  --positive: #2e7d32;
+  --negative: #c4242a;
+  --warning: #92400e;
+  --chart-1: #10b981;
+  --chart-2: #3b82f6;
+  --chart-3: #8b5cf6;
+  --chart-4: #f59e0b;
+  --chart-5: #ec4899;
+  --foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --radius: 0.5rem;
+  --radius-xl: 0.75rem;
+  --chart-background: #ffffff;
+  --chart-foreground: #0f172a;
+  --chart-foreground-muted: #64748b;
+  --chart-label: #64748b;
+  --chart-line-primary: #10b981;
+  --chart-line-secondary: #3b82f6;
+  --chart-crosshair: #94a3b8;
+  --chart-grid: rgba(100, 116, 139, 0.28);
+  --chart-indicator-color: #10b981;
+  --chart-indicator-secondary-color: #3b82f6;
+  --chart-marker-background: #ffffff;
+  --chart-marker-border: #cbd5e1;
+  --chart-marker-foreground: #0f172a;
+  --chart-marker-badge-background: #f1f5f9;
+  --chart-marker-badge-foreground: #0f172a;
+  --chart-segment-background: rgba(15, 23, 42, 0.04);
+  --chart-segment-line: rgba(15, 23, 42, 0.25);
+  --chart-brush-border: #94a3b8;
+  --chart-tooltip-background: rgba(255, 255, 255, 0.96);
+  --chart-tooltip-foreground: #0f172a;
+  --chart-tooltip-muted: #64748b;
+  --shimmering-color: #94a3b8;
+  --pill-positive-bg: #edf3ec;
+  --pill-positive-ink: #346538;
+  --pill-negative-bg: #fdebec;
+  --pill-negative-ink: #9f2f2d;
+  --pill-warning-bg: #fbf3db;
+  --pill-warning-ink: #956400;
+  --pill-neutral-bg: #f0f0f0;
+  --pill-neutral-ink: #0a0a0a;
+  --radius-card: 8px;
+  --radius-control: 6px;
+}
+
+.dark {
+  color-scheme: dark;
+  --foreground: #f8fafc;
+  --muted-foreground: #94a3b8;
+  --chart-background: #09090b;
+  --chart-foreground: #f8fafc;
+  --chart-foreground-muted: #a1a1aa;
+  --chart-label: #a1a1aa;
+  --chart-line-primary: #34d399;
+  --chart-line-secondary: #60a5fa;
+  --chart-crosshair: #71717a;
+  --chart-grid: rgba(161, 161, 170, 0.26);
+  --chart-indicator-color: #34d399;
+  --chart-indicator-secondary-color: #60a5fa;
+  --chart-marker-background: #18181b;
+  --chart-marker-border: #3f3f46;
+  --chart-marker-foreground: #f4f4f5;
+  --chart-marker-badge-background: #27272a;
+  --chart-marker-badge-foreground: #f4f4f5;
+  --chart-segment-background: rgba(255, 255, 255, 0.06);
+  --chart-segment-line: rgba(255, 255, 255, 0.3);
+  --chart-brush-border: #52525b;
+  --chart-tooltip-background: rgba(24, 24, 27, 0.96);
+  --chart-tooltip-foreground: #f4f4f5;
+  --chart-tooltip-muted: #a1a1aa;
+  --chart-1: #34d399;
+  --chart-2: #60a5fa;
+  --chart-3: #a78bfa;
+  --chart-4: #fbbf24;
+  --chart-5: #f472b6;
+  --shimmering-color: #71717a;
+}
+
+html {
+  color-scheme: light;
+}
+
+input,
+select,
+textarea,
+button {
+  color-scheme: inherit;
+}
+
+::placeholder {
+  color: #555555;
+  opacity: 1;
+}
+
+/* Ensure slate text tokens are dark and crisp on light backgrounds */
+.text-slate-400:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #334155 !important;
+}
+
+.text-slate-500:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #1e293b !important;
+}
+
+.text-slate-600:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #0f172a !important;
+}
+
+.text-slate-700:not(.text-white):not([class*="bg-slate-9"]):not([class*="bg-black"]) {
+  color: #020617 !important;
+}
+
+.font-mono-numbers {
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   CLAYMORPHISM DESIGN SYSTEM (Tactile, Matte 3D Surfaces)
+   ───────────────────────────────────────────────────────────── */
+
+/* Ground & Base */
+.clay-ground {
+  background-color: #edf1f5;
+}
+
+/* Tactile Clay Card (Inflated 3D Matte Surface with Dual-Light Bevel & Ambient Drop) */
+.clay-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    6px 6px 16px rgba(160, 175, 195, 0.38),
+    -6px -6px 16px rgba(255, 255, 255, 0.95),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 4px rgba(160, 175, 195, 0.16);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+}
+
+.clay-card-interactive {
+  cursor: pointer;
+}
+.clay-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    8px 8px 20px rgba(160, 175, 195, 0.46),
+    -8px -8px 20px rgba(255, 255, 255, 1),
+    inset 2px 2px 4px rgba(255, 255, 255, 1),
+    inset -2px -2px 4px rgba(160, 175, 195, 0.18);
+}
+.clay-card-interactive:active {
+  transform: translateY(1px);
+  box-shadow: 
+    3px 3px 8px rgba(160, 175, 195, 0.32),
+    -3px -3px 8px rgba(255, 255, 255, 0.85),
+    inset 1px 1px 3px rgba(160, 175, 195, 0.22),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.9);
+}
+
+/* Sunken / Inset Well (Inputs, Trays, Search, Nested Areas) */
+.clay-inset {
+  background: #f1f4f8;
+  border-radius: 12px;
+  border: 1px solid rgba(215, 224, 235, 0.8);
+  box-shadow: 
+    inset 3px 3px 6px rgba(160, 175, 195, 0.32),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.95);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clay-inset-focus:focus-within,
+.clay-inset:focus {
+  border-color: #0f172a;
+  box-shadow: 
+    inset 3px 3px 6px rgba(160, 175, 195, 0.42),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.95),
+    0 0 0 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Tactile Clay Button (Default / Light) */
+.clay-btn {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 500;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 
+    4px 4px 9px rgba(160, 175, 195, 0.32),
+    -3px -3px 8px rgba(255, 255, 255, 0.95),
+    inset 1px 1px 2px rgba(255, 255, 255, 1),
+    inset -1px -1px 2px rgba(160, 175, 195, 0.15);
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+.clay-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 
+    5px 5px 12px rgba(160, 175, 195, 0.4),
+    -4px -4px 10px rgba(255, 255, 255, 1),
+    inset 1px 1px 2px rgba(255, 255, 255, 1),
+    inset -1px -1px 2px rgba(160, 175, 195, 0.18);
+}
+.clay-btn:active {
+  transform: translateY(1px);
+  box-shadow: 
+    inset 2px 2px 5px rgba(160, 175, 195, 0.38),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+}
+
+/* Tactile Clay Button (Dark Primary) */
+.clay-btn-primary {
+  background: #18181b;
+  color: #ffffff;
+  font-weight: 500;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 
+    4px 4px 10px rgba(24, 24, 27, 0.26),
+    -2px -2px 7px rgba(255, 255, 255, 0.7),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.3),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.45);
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+.clay-btn-primary:hover {
+  background: #27272a;
+  transform: translateY(-1px);
+  box-shadow: 
+    5px 5px 14px rgba(24, 24, 27, 0.32),
+    -3px -3px 8px rgba(255, 255, 255, 0.8),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.35),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.5);
+}
+.clay-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: 
+    inset 2px 2px 5px rgba(0, 0, 0, 0.65),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.15);
+}
+
+/* Clay Pills / Chips */
+.clay-pill {
+  border-radius: 9999px;
+  box-shadow: 
+    2px 2px 5px rgba(160, 175, 195, 0.25),
+    -2px -2px 5px rgba(255, 255, 255, 0.8),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.9),
+    inset -1px -1px 2px rgba(160, 175, 195, 0.14);
+}
+
+.clay-pill-inset {
+  border-radius: 9999px;
+  box-shadow: 
+    inset 1px 1px 3px rgba(160, 175, 195, 0.28),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.8);
+}
+
+/* Double-bezel hardware container */
+.double-bezel {
+  background: #f1f4f8;
+  border-radius: 16px;
+  box-shadow: 
+    inset 2px 2px 5px rgba(160, 175, 195, 0.28),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+  padding: 6px;
+}
+
+/* Backward-compatible alias */
+.achromatic-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    6px 6px 16px rgba(160, 175, 195, 0.38),
+    -6px -6px 16px rgba(255, 255, 255, 0.95),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 4px rgba(160, 175, 195, 0.16);
+}
+
+.framed-sheet-canvas {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    8px 8px 24px rgba(160, 175, 195, 0.32),
+    -8px -8px 24px rgba(255, 255, 255, 0.9);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCROLLHAUS FLOATING MUSIC PLAYER STYLES
+   ───────────────────────────────────────────────────────────── */
+.sh-eq-bar {
+  display: inline-block;
+  width: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #d8b4fe 0%, #a855f7 100%);
+  transform-origin: bottom;
+  transition: height 0.2s ease, opacity 0.2s ease;
+}
+
+.sh-eq-bar.is-paused {
+  animation: none !important;
+  background: #71717a !important;
+}
+
+@keyframes sh-eq-1 {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+
+@keyframes sh-eq-2 {
+  0%, 100% { height: 14px; }
+  50% { height: 6px; }
+}
+
+@keyframes sh-eq-3 {
+  0%, 100% { height: 6px; }
+  50% { height: 16px; }
+}
+
+@keyframes sh-eq-4 {
+  0%, 100% { height: 12px; }
+  50% { height: 5px; }
+}
+
+.sh-bar-1 { animation: sh-eq-1 0.75s ease-in-out infinite; }
+.sh-bar-2 { animation: sh-eq-2 0.55s ease-in-out infinite; }
+.sh-bar-3 { animation: sh-eq-3 0.85s ease-in-out infinite; }
+.sh-bar-4 { animation: sh-eq-4 0.65s ease-in-out infinite; }
+
+/* Scrollhaus Custom Range Slider */
+input[type="range"].sh-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].sh-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="range"].sh-volume-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(168, 85, 247, 0.3);
+}
+
+input[type="range"].sh-volume-slider::-webkit-slider-thumb:active {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.4);
+}
+
+input[type="range"].sh-volume-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].sh-volume-slider::-moz-range-thumb:hover {
+  transform: scale(1.15);
+}
+

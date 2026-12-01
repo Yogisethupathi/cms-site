@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Globe, ShieldCheck, CheckCircle2, Copy, AlertCircle } from "lucide-react";
 
 export default function ConnectDomainModal({
@@ -10,6 +11,21 @@ export default function ConnectDomainModal({
 }) {
   const [domainInput, setDomainInput] = useState(currentDomain);
   const [copied, setCopied] = useState(false);
+
+  // Lock body scroll and handle Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -33,14 +49,14 @@ export default function ConnectDomainModal({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150 select-none sm:select-auto"
+      className="fixed inset-0 bg-black/60 backdrop-blur-md flex flex-col items-center justify-start z-[999999] p-4 animate-in fade-in duration-150 select-none sm:select-auto overflow-y-auto overflow-x-hidden"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/90 animate-in zoom-in-95 duration-150"
+        className="relative bg-white/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.8)] w-full max-w-md overflow-hidden border border-white/70 animate-in zoom-in-95 duration-150 my-auto shrink-0 max-h-[88vh]"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
@@ -146,4 +162,6 @@ export default function ConnectDomainModal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }

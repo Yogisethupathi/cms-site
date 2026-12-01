@@ -1,13 +1,18 @@
 {
   "name": "cms-sites-backend",
-  "version": "1.0.0",
-  "description": "Backend API for the Sites/CMS builder (auth, sites CRUD, trash, custom domains, image uploads)",
+  "version": "2.2.0",
+  "description": "Backend API for the Sites/CMS builder: auth & roles, sites sync, CMS management, trash, domains, forms, orders, designs, templates, uploads, electronics-store CRM",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/utils/seed.js"
+    "seed": "node src/utils/seed.js",
+    "seed:cms": "node src/utils/seedCMS.js",
+    "migrate:indexes": "node src/utils/syncIndexes.js",
+    "check:db": "node src/utils/checkDb.js",
+    "test": "node --test --test-concurrency=1 test/api.test.js test/extra.test.js test/catalog.test.js test/editor.test.js",
+    "cleanup": "node src/utils/cleanup.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -21,7 +26,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.6.0",
     "morgan": "^1.10.0",
-    "multer": "^2.0.1"
+    "multer": "^2.0.1",
+    "nodemailer": "^6.9.16"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"
