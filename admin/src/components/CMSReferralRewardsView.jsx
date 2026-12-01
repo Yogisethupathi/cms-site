@@ -28,11 +28,12 @@ import {
   getCachedReferralState,
   saveReferralState,
 } from "@shared/utils/referralDiscounts.js";
+import { getPortalOrigin } from "@shared/utils/portalUrls.js";
 
 const PREFIX_PRESETS = ["ZS-", "REF-", "VIP-", "MARQ-", "FEST-"];
 
 function getStorefrontOrigin() {
-  return "http://localhost:5173";
+  return getPortalOrigin("frontend");
 }
 
 function buildReferralUrl(targetPath, code) {

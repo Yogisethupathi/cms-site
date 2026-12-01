@@ -4,6 +4,7 @@
 
 import { apiGet, apiPost, getStoredAccessToken, setStoredAccessToken } from "./apiClient.js";
 import { runBrowserToMongoMigration } from "./browserMigration.js";
+import { getCurrentPortalApp, getPortalUrl } from "./portalUrls.js";
 
 const ADMIN_SESSION_CACHE_KEY = "marqwon_admin_auth_session";
 const AUTH_EVENT_NAME = "marqwon_admin_auth_changed";
@@ -67,10 +68,10 @@ export function isAdminRole(user) {
 
 export function getAuthorizedDashboardUrl(user) {
   const role = getNormalizedRole(user);
-  if (role === "superadmin") return "http://localhost:5175/";
-  if (role === "developer") return "http://localhost:5176/";
-  if (role === "admin") return "http://localhost:5174/";
-  return "http://localhost:5173/";
+  if (role === "superadmin") return getPortalUrl("superadmin");
+  if (role === "developer") return getPortalUrl("developer");
+  if (role === "admin") return getPortalUrl("admin");
+  return getPortalUrl("frontend");
 }
 
 export function getCurrentAdmin() {
@@ -194,8 +195,7 @@ export async function loginAdmin({ email, password, remember = true, code2FA = n
   }
 
   try {
-    const port = typeof window !== "undefined" ? window.location.port : "";
-    const app = port === "5174" ? "admin" : port === "5175" ? "superadmin" : port === "5176" ? "developer" : "frontend";
+    const app = getCurrentPortalApp();
     const data = await apiPost("/api/auth/login", { email: cleanEmail, password: cleanPassword, app });
 
     if (data?.success && data?.user) {

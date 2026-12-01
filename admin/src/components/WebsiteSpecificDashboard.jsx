@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
+import { getPortalOrigin } from "@shared/utils/portalUrls.js";
 
 export default function WebsiteSpecificDashboard({
   website,
@@ -90,9 +91,7 @@ export default function WebsiteSpecificDashboard({
   const isRestaurant = website.websiteType === "restaurant_cafe";
 
   const liveSiteUrl = useMemo(() => {
-    const protocol = typeof window !== "undefined" ? window.location.protocol : "http:";
-    const hostname = typeof window !== "undefined" ? window.location.hostname : "localhost";
-    const frontendOrigin = `${protocol}//${hostname}:5173`;
+    const frontendOrigin = getPortalOrigin("frontend");
 
     if (website?.directUrl) return website.directUrl;
     if (website?.subdomain) return `${frontendOrigin}/?site=${encodeURIComponent(website.subdomain)}`;

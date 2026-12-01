@@ -17,6 +17,7 @@ const {
   isValidSubdomain,
   pick,
 } = require("../utils/validators");
+const { buildLiveUrls, buildAdminUrl } = require("../utils/portalUrls");
 
 // Fields the client may write. Anything else (owner, _id, isTrashed,
 // isPublished, ...) is ignored so it can never be overwritten via autosave.
@@ -393,12 +394,13 @@ const publishSite = asyncHandler(async (req, res) => {
     { upsert: true }
   ).catch(() => null);
 
+  const live = buildLiveUrls(req, site, extId);
   res.json({
     success: true,
     site,
-    subdomainUrl: site.subdomain ? `http://${site.subdomain}.localhost:5173` : null,
-    directUrl: `http://localhost:5173/?site=${site.subdomain || extId}`,
-    adminUrl: `http://localhost:5174/?websiteId=${extId}`,
+    subdomainUrl: live.subdomainUrl,
+    directUrl: live.directUrl,
+    adminUrl: buildAdminUrl(req, extId),
   });
 });
 

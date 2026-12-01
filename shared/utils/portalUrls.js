@@ -1,0 +1,90 @@
+/**
+ * Environment-aware cross-portal URL resolver.
+ *
+ * Supports both:
+ *  1. Multi-port local dev (`npm run dev` via dev-all.js): ports 5173, 5174, 5175, 5176
+ *  2. Single-origin path-prefixed deployment (Vercel Services / `vercel dev`):
+ *     - frontend   -> /
+ *     - admin      -> /admin/
+ *     - superadmin -> /superadmin/
+ *     - developer  -> /developer/
+ *     - backend    -> /api/ & /uploads/
+ */
+
+const LOCAL_PORTS = {
+  frontend: "5173",
+  admin: "5174",
+  superadmin: "5175",
+  developer: "5176",
+  backend: "5000",
+};
+
+const ENV_OVERRIDES = {
+  frontend: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_FRONTEND_URL) || "",
+  admin: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_ADMIN_URL) || "",
+  superadmin: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_SUPERADMIN_URL) || "",
+  developer: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_DEVELOPER_URL) || "",
+  backend: () =>
+    (typeof import.meta !== "undefined" && (import.meta.env?.VITE_API_BASE_URL || import.meta.env?.VITE_API_URL)) || "",
+};
+
+const PATH_PREFIXES = {
+  frontend: "",
+  admin: "/admin",
+  superadmin: "/superadmin",
+  developer: "/developer",
+  backend: "",
+};
+
+export function isMultiPortLocalDev() {
+  if (typeof window === "undefined") return false;
+  return ["5173", "5174", "5175", "5176"].includes(String(window.location.port || ""));
+}
+
+export function getCurrentPortalApp() {
+  if (typeof window === "undefined") return "frontend";
+  const port = String(window.location.port || "");
+  if (port === "5174") return "admin";
+  if (port === "5175") return "superadmin";
+  if (port === "5176") return "developer";
+  const path = String(window.location.pathname || "/").toLowerCase();
+  if (path === "/admin" || path.startsWith("/admin/")) return "admin";
+  if (path === "/superadmin" || path.startsWith("/superadmin/")) return "superadmin";
+  if (path === "/developer" || path.startsWith("/developer/")) return "developer";
+  return "frontend";
+}
+
+export function getPortalOrigin(app = "frontend") {
+  const key = PATH_PREFIXES[app] !== undefined ? app : "frontend";
+  const envUrl = String(ENV_OVERRIDES[key]?.() || "").trim().replace(/\/+$/, "");
+  if (envUrl) return envUrl;
+
+  if (typeof window === "undefined") {
+    return PATH_PREFIXES[key] || "/";
+  }
+
+  const protocol = window.location.protocol === "https:" ? "https:" : "http:";
+  const hostname = window.location.hostname || "localhost";
+
+  if (isMultiPortLocalDev()) {
+    const baseHost = hostname.endsWith(".localhost") ? "localhost" : hostname;
+    return `${protocol}//${baseHost}:${LOCAL_PORTS[key] || LOCAL_PORTS.frontend}`;
+  }
+
+  const origin = window.location.origin.replace(/\/+$/, "");
+  const prefix = PATH_PREFIXES[key];
+  return prefix ? `${origin}${prefix}` : origin;
+}
+
+export function getPortalUrl(app = "frontend", suffix = "") {
+  const base = getPortalOrigin(app).replace(/\/+$/, "");
+  if (!suffix) return `${base}/`;
+  if (suffix.startsWith("#") || suffix.startsWith("?")) return `${base}/${suffix}`;
+  if (suffix.startsWith("/")) return `${base}${suffix}`;
+  return `${base}/${suffix}`;
+}
+
+export function getLiveSiteDirectUrl(subdomainOrId) {
+  if (!subdomainOrId) return getPortalUrl("frontend");
+  return getPortalUrl("frontend", `?site=${encodeURIComponent(subdomainOrId)}`);
+}

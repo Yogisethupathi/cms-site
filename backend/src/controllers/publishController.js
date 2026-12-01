@@ -5,19 +5,12 @@ const SiteSetting = require("../models/SiteSetting");
 const PublishedSite = require("../models/PublishedSite");
 const { buildSnapshot, publicView, findOwnedSite } = require("../services/publishService");
 const { DOMAIN_RE, cleanDomain, subdomainProblem } = require("../utils/validators");
+const { buildLiveUrls, buildAdminUrl } = require("../utils/portalUrls");
 
 const fail = (res, status, message) => {
   res.status(status);
   throw new Error(message);
 };
-
-const platformBase = () => process.env.PLATFORM_DOMAIN || "localhost";
-const frontendPort = () => process.env.FRONTEND_PORT || "5173";
-const liveUrls = (site) => ({
-  subdomainUrl: site.subdomain ? `http://${site.subdomain}.localhost:${frontendPort()}` : null,
-  directUrl: site.subdomain ? `http://localhost:${frontendPort()}/?site=${site.subdomain}` : null,
-  customDomainUrl: site.customDomain ? `https://${site.customDomain}` : null,
-});
 
 async function mirrorSetting(owner, siteClientId, key, value) {
   if (value) await SiteSetting.updateOne({ owner, siteClientId, key }, { $set: { value } }, { upsert: true });
@@ -358,8 +351,8 @@ const publishSite = asyncHandler(async (req, res) => {
       blocks: site.blocks,
       snapshot: finalSnapshot,
     },
-    ...liveUrls(site),
-    adminUrl: `http://localhost:5174/?websiteId=${extId}`,
+    ...buildLiveUrls(req, site, extId),
+    adminUrl: buildAdminUrl(req, extId),
   });
 });
 
@@ -392,7 +385,7 @@ const publishStatus = asyncHandler(async (req, res) => {
     subdomain: site.subdomain || null,
     customDomain: site.customDomain || null,
     domainVerified: site.domainVerified,
-    ...liveUrls(site),
+    ...buildLiveUrls(req, site),
   });
 });
 

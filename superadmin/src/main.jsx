@@ -6,7 +6,8 @@ import "@shared/scrollcraft/scrollcraft.css";
 import { registerServiceWorker } from "@shared/utils/registerServiceWorker.js";
 
 // Register isolated PWA service worker for offline resilience
-registerServiceWorker("/sw.js");
+const swBase = import.meta.env.BASE_URL || "/";
+registerServiceWorker(`${swBase}sw.js`, swBase);
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

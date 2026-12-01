@@ -197,15 +197,32 @@ export function getSubdomainFromUrl() {
 
   // 4. Hostname subdomain (e.g. my-brand.localhost or my-brand.sitesapp.io)
   const hostname = window.location.hostname.toLowerCase();
-  
-  // Ignore raw IP addresses or plain "localhost"
-  if (hostname === "localhost" || hostname === "127.0.0.1" || /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
+  const configuredBaseDomain = (import.meta.env?.VITE_PUBLISH_BASE_DOMAIN || "").trim().toLowerCase();
+
+  // Ignore raw IP addresses, plain "localhost", or Vercel platform / preview domains
+  if (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname.endsWith(".vercel.app") ||
+    hostname === configuredBaseDomain ||
+    hostname === `www.${configuredBaseDomain}` ||
+    /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)
+  ) {
+    return null;
+  }
+
+  // If a custom wildcard base domain is configured, extract subdomain strictly under it
+  if (configuredBaseDomain && hostname.endsWith(`.${configuredBaseDomain}`)) {
+    const sub = hostname.slice(0, -(configuredBaseDomain.length + 1)).split(".")[0];
+    if (sub && sub !== "www" && !RESERVED_SUBDOMAINS.has(sub)) {
+      return sub;
+    }
     return null;
   }
 
   const parts = hostname.split(".");
   // e.g. "my-brand.localhost" (2 parts) or "my-brand.sitesapp.io" (3 parts)
-  if (parts.length >= 2) {
+  if ((parts.length === 2 && parts[1] === "localhost") || parts.length >= 3) {
     const candidate = parts[0];
     if (
       candidate &&

@@ -91,4 +91,8 @@ async function start() {
   process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = app;

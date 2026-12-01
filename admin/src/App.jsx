@@ -22,6 +22,7 @@ import OfflineEarthrise from "./components/OfflineEarthrise.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useOnlineStatus } from "@shared/utils/useOnlineStatus.js";
 import { useScrollCraft, ScrollLetterReveal } from "@shared/scrollcraft";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import { MusicPlayerProvider } from "./context/MusicPlayerContext.jsx";
 
 // Code-split the CMS Tracker Portal
@@ -57,25 +58,25 @@ export default function AdminApp() {
 
   const handleReturnToMainApp = () => {
     if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5173/";
+      window.location.href = getPortalUrl("frontend");
     }
   };
 
   const handleOpenSuperAdmin = () => {
     if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5175/";
+      window.location.href = getPortalUrl("superadmin");
     }
   };
 
   const handleOpenEditor = () => {
     if (typeof window !== "undefined") {
-      window.open("http://localhost:5173/#editor", "_blank");
+      window.open(getPortalUrl("frontend", "#editor"), "_blank");
     }
   };
 
   const handleOpenCanvaEditor = () => {
     if (typeof window !== "undefined") {
-      window.open("http://localhost:5173/#canva", "_blank");
+      window.open(getPortalUrl("frontend", "#canva"), "_blank");
     }
   };
 
@@ -93,7 +94,7 @@ export default function AdminApp() {
             onHome={() => {
               if (typeof window !== "undefined") window.location.hash = "";
             }}
-            homeHref="/"
+            homeHref={getPortalUrl("admin")}
             appName="Admin Panel"
           />
         ) : (

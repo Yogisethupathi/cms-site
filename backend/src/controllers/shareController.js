@@ -6,6 +6,7 @@ const SiteCollaborator = require("../models/SiteCollaborator");
 const { findOwnedSite } = require("../services/publishService");
 const { sendMail, escapeHtml } = require("../services/mailer");
 const { EMAIL_RE } = require("../utils/validators");
+const { resolvePublicOrigin } = require("../utils/portalUrls");
 
 const ROLES = ["Editor", "Viewer"];
 const VISIBILITY = ["restricted", "anyone_with_link", "public"];
@@ -13,7 +14,7 @@ const fail = (res, status, message) => {
   res.status(status);
   throw new Error(message);
 };
-const appUrl = () => (process.env.APP_BASE_URL || (process.env.CLIENT_ORIGIN || "http://localhost:5173").split(",")[0]).replace(/\/+$/, "");
+const appUrl = (req) => resolvePublicOrigin(req);
 
 async function ownerSite(req, res) {
   const site = await findOwnedSite(req.user._id, req.params.siteId);
@@ -51,11 +52,12 @@ const invite = asyncHandler(async (req, res) => {
     status: existing ? "active" : "pending",
   });
 
+  const shareBaseUrl = appUrl(req);
   sendMail({
     to: email,
     subject: `${req.user.name} invited you to "${site.title}"`,
-    text: `${req.user.name} gave you ${role} access to the site "${site.title}".\n\nOpen ${appUrl()} and sign in${existing ? "" : " (create an account with this email address first)"} to see it under "Shared with me".`,
-    html: `<p><b>${escapeHtml(req.user.name)}</b> gave you <b>${role}</b> access to <b>${escapeHtml(site.title)}</b>.</p><p><a href="${appUrl()}">Open the app</a>${existing ? "" : " and create an account with this email address"}.</p>`,
+    text: `${req.user.name} gave you ${role} access to the site "${site.title}".\n\nOpen ${shareBaseUrl} and sign in${existing ? "" : " (create an account with this email address first)"} to see it under "Shared with me".`,
+    html: `<p><b>${escapeHtml(req.user.name)}</b> gave you <b>${role}</b> access to <b>${escapeHtml(site.title)}</b>.</p><p><a href="${shareBaseUrl}">Open the app</a>${existing ? "" : " and create an account with this email address"}.</p>`,
   });
 
   res.status(201).json({ success: true, collaborator: collabJson(collab) });

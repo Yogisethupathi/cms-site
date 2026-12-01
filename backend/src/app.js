@@ -1,8 +1,25 @@
+const crypto = require("crypto");
+const path = require("path");
+if (process.env.NODE_ENV !== "test") {
+  require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
+  require("dotenv").config();
+}
+
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
+  if (process.env.NODE_ENV !== "production") {
+    process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");
+  } else if (process.env.VERCEL) {
+    console.warn("WARNING: JWT_SECRET environment variable is missing or shorter than 16 characters.");
+  }
+}
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const rateLimit = require("express-rate-limit");
+const connectDB = require("./config/db");
+const ensureDefaultAccounts = require("./utils/ensureDefaultAccounts");
 
 const authRoutes = require("./routes/authRoutes");
 const siteRoutes = require("./routes/siteRoutes");
@@ -57,7 +74,7 @@ const app = express();
 app.disable("x-powered-by");
 
 // Behind a reverse proxy (Render, Railway, Vercel, nginx...) so req.ip / protocol are right.
-app.set("trust proxy", process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || 1 : 0);
+app.set("trust proxy", process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || 1 : (process.env.VERCEL ? 1 : 0));
 
 // Global HTTP request logger middleware
 app.use(logger);
@@ -73,53 +90,57 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .filter(Boolean);
 
 const platformDomain = (process.env.PLATFORM_DOMAIN || "localhost:5173").trim().toLowerCase();
+const vercelHosts = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .filter(Boolean)
+  .map((h) => h.trim().toLowerCase());
 
 app.use(
-  cors({
-    origin(origin, cb) {
-      // 1. Allow same-origin, curl, server-to-server (no Origin header), iframe "null", or wildcard
-      if (!origin || origin === "null" || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
-        return cb(null, true);
-      }
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    const reqHost = String(req.get("host") || "").trim().toLowerCase();
+    let allow = false;
 
-      // 2. Development & local environment: allow any localhost port, subdomains (including underscores),
-      // 127.0.0.1, LAN private IPs, and preview hosts
-      if (process.env.NODE_ENV !== "production") {
-        const isLocalHost = /^https?:\/\/([a-z0-9-_.]+\.)?localhost(:\d+)?$/i.test(origin);
-        const isLoopback = /^https?:\/\/127\.0\.0\.1(:\d+)?$/i.test(origin);
-        const isPrivateLAN = /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/i.test(origin);
-        const isMarqwon = /^https?:\/\/([a-z0-9-_.]+\.)?marqwon\.app(:\d+)?$/i.test(origin);
-
-        if (isLocalHost || isLoopback || isPrivateLAN || isMarqwon) {
-          return cb(null, true);
-        }
-        // In local development, always allow the origin rather than breaking dev workflows
-        return cb(null, true);
-      }
-
-      // 3. Production: check against platform domain or allowedOrigins
+    // 1. Allow same-origin, curl, server-to-server (no Origin header), iframe "null", or wildcard
+    if (!origin || origin === "null" || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+      allow = true;
+    } else if (process.env.NODE_ENV !== "production") {
+      // 2. Development & local environment
+      allow = true;
+    } else {
+      // 3. Production: allow same-host, Vercel deployment hosts, or configured platform domain
       try {
         const parsed = new URL(origin);
-        if (parsed.host === platformDomain || parsed.host.endsWith("." + platformDomain)) {
-          return cb(null, true);
+        const originHost = parsed.host.toLowerCase();
+        if (
+          (reqHost && originHost === reqHost) ||
+          vercelHosts.includes(originHost) ||
+          originHost === platformDomain ||
+          originHost.endsWith("." + platformDomain)
+        ) {
+          allow = true;
         }
       } catch (_) {}
+    }
 
-      // Reject gracefully without crashing Express with a 500 error
-      return cb(null, false);
-    },
-    credentials: true,
-    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-Requested-With",
-      "Accept",
-      "Origin",
-      "X-Api-Key",
-      "X-Site-Id",
-      "X-Client-Id",
-    ],
+    callback(null, {
+      origin: allow,
+      credentials: true,
+      methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+      allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Requested-With",
+        "Accept",
+        "Origin",
+        "X-Api-Key",
+        "X-Site-Id",
+        "X-Client-Id",
+      ],
+    });
   })
 );
 
@@ -151,6 +172,24 @@ app.use(
     legacyHeaders: false,
   })
 );
+
+// Ensure cached MongoDB connection is ready in serverless runtimes (Vercel Functions)
+let dbBootstrapped = false;
+app.use(async (req, res, next) => {
+  if (process.env.NODE_ENV === "test") return next();
+  try {
+    const conn = await connectDB();
+    if (conn && !dbBootstrapped) {
+      dbBootstrapped = true;
+      ensureDefaultAccounts().catch((e) => {
+        console.warn(`[accounts] Failed initializing fixed privileged accounts: ${e.message}`);
+      });
+    }
+  } catch (e) {
+    console.warn(`[db] Middleware connection notice: ${e.message}`);
+  }
+  next();
+});
 
 // Uploaded images (disk or database) are served publicly
 app.get("/uploads/:filename", serveUpload);

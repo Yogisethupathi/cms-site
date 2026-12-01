@@ -28,10 +28,14 @@ export default function PublishedSiteViewer({ subdomain, onExit }) {
     setLoading(true);
     setNotFound(false);
 
-    // 1. Fetch from Public API (try current origin, then backend port 5000)
+    // 1. Fetch from Public API (relative /api works in production & Vite proxy; localhost:5000 fallback only on local dev)
     const apiPath = `/api/public/sites/by-subdomain/${encodeURIComponent(subdomain)}`;
+    const isLocalHost =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    const candidates = isLocalHost ? [apiPath, `http://localhost:5000${apiPath}`] : [apiPath];
     (async () => {
-      for (const url of [apiPath, `http://localhost:5000${apiPath}`]) {
+      for (const url of candidates) {
         try {
           const res = await fetch(url, { cache: "no-store" });
           const ct = res.headers?.get?.("content-type") || "";

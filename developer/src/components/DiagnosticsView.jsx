@@ -2,7 +2,12 @@ import React from "react";
 
 export default function DiagnosticsView() {
   const isBrowser = typeof window !== "undefined";
-  const origin = isBrowser ? window.location.origin : "http://localhost:5176";
+  const origin = isBrowser ? window.location.origin : "";
+  const mountInfo = isBrowser
+    ? window.location.port
+      ? `Port ${window.location.port}`
+      : window.location.pathname || "/developer"
+    : "Developer";
   const storageUsed = isBrowser
     ? `${Math.round(JSON.stringify(localStorage).length / 1024)} KB`
     : "16 KB";
@@ -15,7 +20,7 @@ export default function DiagnosticsView() {
             Process Environment & Node Runtime Telemetry
           </h2>
           <p className="text-xs text-[#6b7280] mt-0.5">
-            Real-time diagnostics for the developer standalone cluster on port 5176.
+            Real-time diagnostics for the developer standalone cluster ({mountInfo}).
           </p>
         </div>
 
@@ -23,7 +28,7 @@ export default function DiagnosticsView() {
           <div className="p-3.5 rounded bg-[#f9fafb] border border-[#e5e7eb]">
             <span className="text-[#6b7280] font-mono block">Developer App Origin</span>
             <strong className="text-[#111827] block mt-1 font-mono text-xs">
-              {origin} (Port 5176)
+              {origin || "/developer"} ({mountInfo})
             </strong>
             <span className="text-[11px] text-[#059669] font-mono mt-1 block">
               Status: Isolated Standalone App

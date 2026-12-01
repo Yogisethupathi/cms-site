@@ -18,6 +18,7 @@ import { GooeyToaster } from "goey-toast";
 import "goey-toast/styles.css";
 import "./utils/toast.js";
 import { getSubdomainFromUrl } from "@shared/utils/publishingService.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import { apiGet, getStoredAccessToken } from "@shared/utils/apiClient.js";
 import { runBrowserToMongoMigration } from "@shared/utils/browserMigration.js";
 import PublishedSiteViewer from "./components/PublishedSiteViewer.jsx";
@@ -81,7 +82,7 @@ function PlatformLockdownNotice() {
             <span>Check Status &amp; Refresh</span>
           </button>
           <a
-            href="http://localhost:5175/#backup"
+            href={getPortalUrl("superadmin", "#backup")}
             className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-amber-600/20"
           >
             <ShieldCheck className="w-4 h-4" />
@@ -120,7 +121,7 @@ function SuspendedSiteNotice({ siteName, onBackToDashboard }) {
             Return to Dashboard
           </button>
           <a
-            href="http://localhost:5175/#site-controls"
+            href={getPortalUrl("superadmin", "#site-controls")}
             className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -180,7 +181,7 @@ export default function App() {
         if (u && !u.isGuest && !isSuperAdmin(u)) {
           window.location.replace(getAuthorizedDashboardUrl(u));
         } else {
-          window.location.href = "http://localhost:5175/";
+          window.location.href = getPortalUrl("superadmin");
         }
         return "home";
       }
@@ -194,7 +195,7 @@ export default function App() {
         if (u && !u.isGuest && !isDeveloper(u)) {
           window.location.replace(getAuthorizedDashboardUrl(u));
         } else {
-          window.location.href = "http://localhost:5176/";
+          window.location.href = getPortalUrl("developer");
         }
         return "home";
       }
@@ -313,7 +314,7 @@ export default function App() {
         if (u && !u.isGuest && !isSuperAdmin(u)) {
           window.location.replace(getAuthorizedDashboardUrl(u));
         } else {
-          window.location.href = "http://localhost:5175/";
+          window.location.href = getPortalUrl("superadmin");
         }
         return;
       }
@@ -327,7 +328,7 @@ export default function App() {
         if (u && !u.isGuest && !isDeveloper(u)) {
           window.location.replace(getAuthorizedDashboardUrl(u));
         } else {
-          window.location.href = "http://localhost:5176/";
+          window.location.href = getPortalUrl("developer");
         }
         return;
       }
@@ -607,7 +608,7 @@ export default function App() {
             }}
             onOpenStoreAdmin={() => {
               if (typeof window !== "undefined") {
-                window.location.href = "http://localhost:5174/";
+                window.location.href = getPortalUrl("admin");
               }
             }}
             siteTitle={`${activeSubdomain.charAt(0).toUpperCase()}${activeSubdomain.slice(1)} Storefront`}
@@ -844,12 +845,12 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           if (typeof window !== "undefined") {
-                            window.location.href = "http://localhost:5174/";
+                            window.location.href = getPortalUrl("admin");
                           }
                         }}
                         className="w-full sm:flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#18181b] hover:bg-black text-white font-bold text-xs tracking-wide shadow-md transition-all cursor-pointer"
                       >
-                        <span>Launch Admin Console (Port 5174)</span>
+                        <span>Launch Admin Console</span>
                         <ExternalLink className="w-4 h-4 text-emerald-400" />
                       </button>
 
@@ -966,13 +967,13 @@ export default function App() {
                       const user = getCurrentUser();
                       const isAdmin = user && !user.isGuest && ["Super Admin", "Admin", "Site Admin"].includes(user.role);
                       if (isAdmin) {
-                        window.location.href = `http://localhost:5174/#${tab}`;
+                        window.location.href = getPortalUrl("admin", `#${tab}`);
                       } else {
                         window.location.hash = "#admin-panel";
                         setView("admin-guard");
                       }
                     } else {
-                      window.location.href = `http://localhost:5175/#${tab}`;
+                      window.location.href = getPortalUrl("superadmin", `#${tab}`);
                     }
                   }
                 }}

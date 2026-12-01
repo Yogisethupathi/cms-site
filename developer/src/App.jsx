@@ -13,6 +13,7 @@ import DeveloperTopNav from "./components/DeveloperTopNav.jsx";
 import LazyLoader from "./components/LazyLoader.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import toast from "./utils/toast.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 const WebsitesManagementView = lazy(() => import("./components/WebsitesManagementView.jsx"));
 const TicketsConsole = lazy(() => import("./components/TicketsConsole.jsx"));
@@ -81,7 +82,7 @@ export default function DeveloperApp() {
       allowedRoles={["Developer"]}
       onBackToPublic={() => {
         if (typeof window !== "undefined") {
-          window.location.href = "http://localhost:5173/";
+          window.location.href = getPortalUrl("frontend");
         }
       }}
     >

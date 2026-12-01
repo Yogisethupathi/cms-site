@@ -1,5 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const mongoose = require("mongoose");
+const fs = require("fs");
 const path = require("path");
 const Site = require("../models/Site");
 const SiteTheme = require("../models/SiteTheme");
@@ -205,6 +206,9 @@ const uploadLogo = asyncHandler(async (req, res) => {
   const size = req.file.size;
   const name = String(req.body.name || req.file.originalname || "logo").slice(0, 200);
   const url = `${baseUrl(req)}/uploads/${filename}`;
+  const fileBuffer =
+    req.file.buffer ||
+    (req.file.path ? await fs.promises.readFile(req.file.path).catch(() => Buffer.alloc(0)) : Buffer.alloc(0));
 
   // Persist to Asset + Upload collections (same as the existing upload flow)
   await Promise.all([
@@ -223,7 +227,7 @@ const uploadLogo = asyncHandler(async (req, res) => {
       originalName: name,
       mimetype,
       size,
-      data: req.file.buffer || Buffer.alloc(0),
+      data: fileBuffer,
     }).catch(() => null),
   ]);
 

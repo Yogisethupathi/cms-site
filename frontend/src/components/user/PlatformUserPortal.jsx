@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { apiGet, apiPost, apiDelete, getStoredAccessToken } from "@shared/utils/apiClient.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import {
   Globe,
   Layout,
@@ -290,7 +291,7 @@ export default function PlatformUserPortal({
               type="button"
               onClick={() => {
                 if (onOpenSuperAdmin) onOpenSuperAdmin();
-                else window.location.href = "http://localhost:5175/";
+                else window.location.href = getPortalUrl("superadmin");
               }}
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs shadow-2xs transition-all cursor-pointer group"
               title="Open Platform Super Admin Console (Root Controls)"

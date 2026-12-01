@@ -3,6 +3,7 @@
  * Authenticated via apiClient across Admin (5174), Superadmin (5175), and Developer (5176).
  */
 import { apiGet, apiPost, apiPatch, apiDelete, getStoredAccessToken } from "./apiClient.js";
+import { getCurrentPortalApp } from "./portalUrls.js";
 
 const BROADCAST_CHANNEL_NAME = "cms_dev_tickets_channel";
 
@@ -88,7 +89,7 @@ export function createTicket({
   updateAndNotify([newTicket, ...current.filter((t) => t.id !== id)], true);
 
   if (typeof window !== "undefined") {
-    const endpoint = window.location.port === "5174" ? "/api/admin/tickets" : "/api/tickets";
+    const endpoint = getCurrentPortalApp() === "admin" ? "/api/admin/tickets" : "/api/tickets";
     apiPost(endpoint, newTicket).catch((err) => {
       console.warn("[ticketService] Failed creating ticket in MongoDB:", err.message);
     });

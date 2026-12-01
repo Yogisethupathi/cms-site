@@ -3,10 +3,11 @@
  * Cache Scope: http://localhost:5174/
  */
 const CACHE_NAME = "cms-admin-v1";
-const OFFLINE_URL = "/offline.html";
+const SCOPE_PATH = new URL("./", self.location).pathname;
+const OFFLINE_URL = `${SCOPE_PATH}offline.html`;
 
 const PRECACHE_ASSETS = [
-  "/",
+  SCOPE_PATH,
   OFFLINE_URL,
 ];
 
@@ -88,7 +89,7 @@ self.addEventListener("fetch", (event) => {
             const clone2 = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(request, clone1);
-              cache.put("/", clone2);
+              cache.put(SCOPE_PATH, clone2);
             }).catch(() => {});
           }
           return networkResponse;
@@ -98,8 +99,8 @@ self.addEventListener("fetch", (event) => {
           const cachedMatch = await caches.match(request);
           if (cachedMatch) return cachedMatch;
 
-          // B. Try cached SPA App Shell (root /)
-          const rootMatch = await caches.match("/");
+          // B. Try cached SPA App Shell (scope root)
+          const rootMatch = await caches.match(SCOPE_PATH);
           if (rootMatch) return rootMatch;
 
           // C. Return pre-cached standalone Apollo 8 offline.html

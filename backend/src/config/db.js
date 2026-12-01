@@ -38,7 +38,7 @@ async function connectDB() {
       .catch(async (err) => {
         connecting = null;
         console.warn(`MongoDB primary connection notice: ${err.message}.`);
-        if (uri !== "mongodb://127.0.0.1:27017/cms_database") {
+        if (!process.env.VERCEL && uri !== "mongodb://127.0.0.1:27017/cms_database") {
           console.log("[db] Attempting local MongoDB connection (mongodb://127.0.0.1:27017/cms_database)...");
           try {
             const localConn = await mongoose.connect("mongodb://127.0.0.1:27017/cms_database", {

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite"
+    },
+    "admin": {
+      "root": "admin",
+      "framework": "vite"
+    },
+    "superadmin": {
+      "root": "superadmin",
+      "framework": "vite"
+    },
+    "developer": {
+      "root": "developer",
+      "framework": "vite"
+    },
+    "backend": {
+      "root": "backend",
+      "framework": "express",
+      "entrypoint": "src/app.js"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/admin",
+      "destination": {
+        "service": "admin",
+        "path": "/admin/index.html"
+      }
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": {
+        "service": "admin"
+      }
+    },
+    {
+      "source": "/superadmin",
+      "destination": {
+        "service": "superadmin",
+        "path": "/superadmin/index.html"
+      }
+    },
+    {
+      "source": "/superadmin/(.*)",
+      "destination": {
+        "service": "superadmin"
+      }
+    },
+    {
+      "source": "/developer",
+      "destination": {
+        "service": "developer",
+        "path": "/developer/index.html"
+      }
+    },
+    {
+      "source": "/developer/(.*)",
+      "destination": {
+        "service": "developer"
+      }
+    },
+    {
+      "source": "/site/(.*)",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}

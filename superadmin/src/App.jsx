@@ -22,6 +22,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import OfflineEarthrise from "./components/OfflineEarthrise.jsx";
 import { useOnlineStatus } from "@shared/utils/useOnlineStatus.js";
 import { useScrollCraft } from "@shared/scrollcraft";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 // Code-split the Platform Super Admin Portal
 const AdminPortal = lazy(() =>
@@ -53,25 +54,25 @@ export default function SuperAdminApp() {
 
   const handleReturnToMainApp = () => {
     if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5173/";
+      window.location.href = getPortalUrl("frontend");
     }
   };
 
   const handleOpenAdminPanel = () => {
     if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5174/";
+      window.location.href = getPortalUrl("admin");
     }
   };
 
   const handleOpenEditor = () => {
     if (typeof window !== "undefined") {
-      window.open("http://localhost:5173/#editor", "_blank");
+      window.open(getPortalUrl("frontend", "#editor"), "_blank");
     }
   };
 
   const handleOpenCanvaEditor = () => {
     if (typeof window !== "undefined") {
-      window.open("http://localhost:5173/#canva", "_blank");
+      window.open(getPortalUrl("frontend", "#canva"), "_blank");
     }
   };
 
@@ -84,7 +85,7 @@ export default function SuperAdminApp() {
           onHome={() => {
             if (typeof window !== "undefined") window.location.hash = "";
           }}
-          homeHref="/"
+          homeHref={getPortalUrl("superadmin")}
           appName="Super Admin Command Console"
         />
       ) : (

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { apiGet } from "@shared/utils/apiClient.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import {
   Users,
   Search,
@@ -312,7 +313,7 @@ export default function CMSCustomersView({ onNavigateTab }) {
                 <span>Since {cust.joinedDate}</span>
               </span>
               <a
-                href="http://localhost:5174/"
+                href={getPortalUrl("admin")}
                 className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold cursor-pointer transition-colors"
               >
                 <span>CMS Scope</span>

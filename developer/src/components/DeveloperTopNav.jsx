@@ -10,6 +10,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { ScrollLetterReveal } from "@shared/scrollcraft";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 export default function DeveloperTopNav({
   isCollapsed,
@@ -23,7 +24,7 @@ export default function DeveloperTopNav({
 }) {
   const handleReturnToMainApp = () => {
     if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5173/";
+      window.location.href = getPortalUrl("frontend");
     }
   };
 

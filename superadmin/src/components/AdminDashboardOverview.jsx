@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { apiGet } from "@shared/utils/apiClient.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import {
   LayoutDashboard,
   ShieldCheck,
@@ -310,7 +311,7 @@ export default function AdminDashboardOverview({
       color: "#f59e0b",
       badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
       accent: "from-amber-500 to-orange-500",
-      hash: "http://localhost:5173/#home",
+      hash: getPortalUrl("frontend", "#home"),
     },
     {
       name: "Voltix Electronics Flagship",
@@ -320,7 +321,7 @@ export default function AdminDashboardOverview({
       color: "#2563eb",
       badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
       accent: "from-blue-600 to-indigo-600",
-      hash: "http://localhost:5174/",
+      hash: getPortalUrl("admin"),
     },
     {
       name: "Princess Luxury Bridal",
@@ -330,7 +331,7 @@ export default function AdminDashboardOverview({
       color: "#e11d48",
       badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
       accent: "from-rose-500 to-pink-500",
-      hash: "http://localhost:5173/#princess",
+      hash: getPortalUrl("frontend", "#princess"),
     },
     {
       name: "Swagath Authentic Coastal",
@@ -340,7 +341,7 @@ export default function AdminDashboardOverview({
       color: "#059669",
       badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
       accent: "from-emerald-500 to-teal-500",
-      hash: "http://localhost:5173/#swagath",
+      hash: getPortalUrl("frontend", "#swagath"),
     },
     {
       name: "Taj Iconic Palace Dining",
@@ -350,7 +351,7 @@ export default function AdminDashboardOverview({
       color: "#7c3aed",
       badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
       accent: "from-purple-600 to-indigo-600",
-      hash: "http://localhost:5173/#taj",
+      hash: getPortalUrl("frontend", "#taj"),
     },
   ];
 
@@ -1060,7 +1061,7 @@ export default function AdminDashboardOverview({
 
               {/* Action 2: Unified Admin Panel */}
               <a
-                href="http://localhost:5174/"
+                href={getPortalUrl("admin")}
                 className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/60 hover:bg-slate-100 border border-slate-200 text-left transition-colors group cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-3">

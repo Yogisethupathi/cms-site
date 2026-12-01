@@ -26,6 +26,7 @@ import {
   Building2,
 } from "lucide-react";
 import { isSuperAdmin } from "../utils/adminAuth.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import KineticRotatingWord from "./KineticRotatingWord.jsx";
 import { ScrollLetterReveal } from "@shared/scrollcraft";
 import PricingModal from "./PricingModal.jsx";
@@ -764,7 +765,7 @@ export default function PlainLandingPage({
                     </a>
                     {isSuperAdmin(currentUser) && (
                       <a
-                        href="http://localhost:5175/"
+                        href={getPortalUrl("superadmin")}
                         className="clay-card-interactive flex-1 py-1.5 px-3 text-xs font-bold text-amber-900 bg-amber-50/80 hover:bg-amber-100 border border-amber-200/70 rounded-xl flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
                       >
                         <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />

@@ -36,6 +36,7 @@ import {
   subscribeAdminAuth,
   GUEST_USER,
 } from "./utils/adminAuth.js";
+import { getPortalUrl, getLiveSiteDirectUrl } from "@shared/utils/portalUrls.js";
 import AuthModal from "./components/auth/AuthModal.jsx";
 import FeedbackModal from "./components/FeedbackModal.jsx";
 import PlainLandingPage from "./components/PlainLandingPage.jsx";
@@ -1509,7 +1510,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
               <button
                 onClick={() => {
                   setIsDrawerOpen(false);
-                  window.location.href = "http://localhost:5175/";
+                  window.location.href = getPortalUrl("superadmin");
                 }}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl hover:bg-amber-50 text-left transition-colors group cursor-pointer border border-amber-200/60 bg-amber-50/40 mb-1"
               >
@@ -1531,10 +1532,10 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
               <button
                 onClick={() => {
                   setIsDrawerOpen(false);
-                  window.location.href = "http://localhost:5176/";
+                  window.location.href = getPortalUrl("developer");
                 }}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl hover:bg-indigo-50 text-left transition-colors group cursor-pointer border border-indigo-200/70 bg-indigo-50/40 mb-1"
-                title="Launch Developer Command Center & Ticket Console (Port 5176)"
+                title="Launch Developer Command Center & Ticket Console"
               >
                 <div className="flex items-center gap-3">
                   <Terminal className="w-5 h-5 text-indigo-600 shrink-0" />
@@ -1543,7 +1544,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                     <span className="text-[10px] text-gray-500 block leading-tight">Command Center & DNS</span>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 shrink-0">Port 5176</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 shrink-0">Console</span>
               </button>
               <div className="pt-0.5 pb-1">
                 <div className="h-px bg-gray-200 my-1" />
@@ -1601,7 +1602,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
             <button
               onClick={() => {
                 setIsDrawerOpen(false);
-                window.location.href = "http://localhost:5174/";
+                window.location.href = getPortalUrl("admin");
               }}
               className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl hover:bg-blue-50 text-left transition-all group cursor-pointer border border-blue-100/80 bg-blue-50/30"
             >
@@ -1623,10 +1624,10 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
             <button
               onClick={() => {
                 setIsDrawerOpen(false);
-                window.location.href = "http://localhost:5176/";
+                window.location.href = getPortalUrl("developer");
               }}
               className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl hover:bg-indigo-50 text-left transition-all group cursor-pointer border border-indigo-200/80 bg-indigo-50/30 my-1"
-              title="Launch Developer Command Center & Ticket Console (Port 5176)"
+              title="Launch Developer Command Center & Ticket Console"
             >
               <div className="flex items-center gap-3">
                 <Terminal className="w-5 h-5 text-indigo-600" />
@@ -1636,7 +1637,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                 </div>
               </div>
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white shadow-2xs">
-                Port 5176
+                Console
               </span>
             </button>
           )}
@@ -1811,7 +1812,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "http://localhost:5174/";
+                  window.location.href = getPortalUrl("admin");
                 }}
                 className="hidden sm:flex items-center gap-1.5 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shadow-xs shrink-0 bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20 cursor-pointer hover:scale-[1.02] active:scale-98"
                 title="Open Unified Admin Panel"
@@ -2131,7 +2132,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                         </a>
                         {isSuperAdmin(currentUser) && (
                           <a
-                            href="http://localhost:5175/"
+                            href={getPortalUrl("superadmin")}
                             onClick={() => setOpenDropdown(null)}
                             className="clay-card-interactive flex-1 py-1.5 px-3 text-xs font-bold text-amber-900 bg-amber-50/80 hover:bg-amber-100 border border-amber-200/70 rounded-xl shadow-[0_3px_8px_-2px_rgba(245,158,11,0.15),inset_1.5px_1.5px_2px_rgba(255,255,255,0.9)] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
                           >
@@ -2141,7 +2142,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                         )}
                         {isDeveloper(currentUser) && (
                           <a
-                            href="http://localhost:5176/"
+                            href={getPortalUrl("developer")}
                             onClick={() => setOpenDropdown(null)}
                             className="clay-card-interactive flex-1 py-1.5 px-3 text-xs font-bold text-indigo-900 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200/70 rounded-xl shadow-[0_3px_8px_-2px_rgba(99,102,241,0.15),inset_1.5px_1.5px_2px_rgba(255,255,255,0.9)] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
                           >
@@ -2733,7 +2734,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                               <button
                                 onClick={() => {
                                   setMenuOpenId(null);
-                                  const url = site.domain || site.directUrl || (site.subdomain ? `http://localhost:5173/?site=${site.subdomain}` : "");
+                                  const url = site.domain || site.directUrl || (site.subdomain ? getLiveSiteDirectUrl(site.subdomain) : "");
                                   if (url) window.open(url, "_blank", "noopener,noreferrer");
                                 }}
                                 className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-blue-600 hover:bg-blue-50 text-left transition-colors font-bold cursor-pointer"
@@ -2743,7 +2744,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                               <button
                                 onClick={() => {
                                   setMenuOpenId(null);
-                                  const url = site.domain || site.directUrl || (site.subdomain ? `http://localhost:5173/?site=${site.subdomain}` : "");
+                                  const url = site.domain || site.directUrl || (site.subdomain ? getLiveSiteDirectUrl(site.subdomain) : "");
                                   if (url) {
                                     navigator.clipboard?.writeText(url);
                                     showToast("Live URL copied to clipboard");
@@ -3212,7 +3213,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
           showToast(`Welcome, ${user.name}!`);
           if (user && !user.isGuest && typeof window !== "undefined") {
             const targetDashboard = getAuthorizedDashboardUrl(user);
-            if (targetDashboard && targetDashboard !== "http://localhost:5173/") {
+            if (targetDashboard && targetDashboard !== getPortalUrl("frontend")) {
               window.location.href = targetDashboard;
             }
           }

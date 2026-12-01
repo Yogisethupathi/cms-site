@@ -23,6 +23,7 @@ import {
   Store,
 } from "lucide-react";
 import { apiGet, apiPost } from "@shared/utils/apiClient.js";
+import { getPortalUrl, getLiveSiteDirectUrl } from "@shared/utils/portalUrls.js";
 import toast from "../utils/toast.js";
 
 const TEMPLATES = [
@@ -333,9 +334,9 @@ export default function WebsitesManagementView() {
                   const isPublished = site.published || site.isPublished;
                   const ownerName = site.owner?.name || "Unassigned";
                   const ownerEmail = site.owner?.email || "";
-                  const liveUrl = `http://localhost:5173/?site=${site.subdomain || site.clientId || site._id}`;
-                  const editorUrl = `http://localhost:5173/?site=${site.subdomain || site._id}`;
-                  const adminUrl = `http://localhost:5174/?websiteId=${site.clientId || site._id}`;
+                  const liveUrl = getLiveSiteDirectUrl(site.subdomain || site.clientId || site._id);
+                  const editorUrl = getLiveSiteDirectUrl(site.subdomain || site._id);
+                  const adminUrl = getPortalUrl("admin", `?websiteId=${encodeURIComponent(site.clientId || site._id)}`);
 
                   return (
                     <tr key={site._id || site.id} className="hover:bg-[#f9fafb] transition-colors group">

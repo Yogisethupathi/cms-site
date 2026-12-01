@@ -1,28 +1,50 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import fs from "fs";
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5176,
-    strictPort: true,
-    proxy: {
-      "/api": { target: "http://localhost:5000", changeOrigin: true },
-      "/uploads": { target: "http://localhost:5000", changeOrigin: true },
+function copySubpathIndexPlugin(subpathDir) {
+  return {
+    name: "copy-subpath-index",
+    closeBundle() {
+      const distRoot = path.resolve(__dirname, "dist");
+      const srcIndex = path.join(distRoot, subpathDir, "index.html");
+      const destIndex = path.join(distRoot, "index.html");
+      if (fs.existsSync(srcIndex)) {
+        fs.copyFileSync(srcIndex, destIndex);
+      }
     },
-    fs: {
-      allow: [".."],
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const useSubpath = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || command === "build");
+  const base = process.env.VITE_BASE_PATH || (useSubpath ? "/developer/" : "/");
+
+  return {
+    base,
+    plugins: [react(), ...(useSubpath ? [copySubpathIndexPlugin("developer")] : [])],
+    build: useSubpath ? { outDir: "dist/developer", emptyOutDir: true } : undefined,
+    server: {
+      port: 5176,
+      strictPort: true,
+      proxy: {
+        "/api": { target: "http://localhost:5000", changeOrigin: true },
+        "/uploads": { target: "http://localhost:5000", changeOrigin: true },
+      },
+      fs: {
+        allow: [".."],
+      },
     },
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@shared": path.resolve(__dirname, "../shared"),
-      react: path.resolve(__dirname, "./node_modules/react"),
-      "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
-      "lucide-react": path.resolve(__dirname, "./node_modules/lucide-react"),
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+        "@shared": path.resolve(__dirname, "../shared"),
+        react: path.resolve(__dirname, "./node_modules/react"),
+        "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
+        "lucide-react": path.resolve(__dirname, "./node_modules/lucide-react"),
+      },
+      dedupe: ["react", "react-dom", "lucide-react"],
     },
-    dedupe: ["react", "react-dom", "lucide-react"],
-  },
+  };
 });

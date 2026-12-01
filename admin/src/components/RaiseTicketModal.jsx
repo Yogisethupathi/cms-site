@@ -20,6 +20,7 @@ import {
 import FormFieldError, {
   getInputValidationClass,
 } from "@shared/components/FormFieldError.jsx";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 export default function RaiseTicketModal({
   isOpen,
@@ -184,11 +185,11 @@ export default function RaiseTicketModal({
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-[11px] text-[#8a8f98]">
-                  Dispatched to Developer Console (Port 5176)
+                  Dispatched to Developer Console
                 </span>
                 <div className="flex items-center gap-2">
                   <a
-                    href="http://localhost:5176/#tickets"
+                    href={getPortalUrl("developer", "#tickets")}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#5e6ad2] hover:bg-[#4d59be] text-white transition-colors cursor-pointer shadow-xs"

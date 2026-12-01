@@ -32,6 +32,9 @@ const uploadImage = asyncHandler(async (req, res) => {
   const name = String(req.body.name || req.file.originalname || "").slice(0, 200);
   const kind = kindOf(req.body.kind);
   const url = `${baseUrl(req)}/uploads/${filename}`;
+  const fileBuffer =
+    req.file.buffer ||
+    (req.file.path ? await fs.promises.readFile(req.file.path).catch(() => Buffer.alloc(0)) : Buffer.alloc(0));
 
   const [asset] = await Promise.all([
     Asset.create({
@@ -49,7 +52,7 @@ const uploadImage = asyncHandler(async (req, res) => {
       originalName: name,
       mimetype,
       size,
-      data: req.file.buffer || Buffer.alloc(0),
+      data: fileBuffer,
     }).catch(() => null),
   ]);
 

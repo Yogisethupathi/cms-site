@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import {
   Users,
   User,
@@ -357,7 +358,7 @@ export default function ElectroStoreAdminPanel({
             {/* Quick Switch to Platform Super Admin (Only for Super Admin) */}
             {isSuperAdmin(getCurrentUser()) && (
               <a
-                href="http://localhost:5175/"
+                href={getPortalUrl("superadmin")}
                 className="px-3 py-2 text-xs font-bold rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 title="Open Platform Super Admin Console"
               >

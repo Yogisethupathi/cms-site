@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { apiGet } from "@shared/utils/apiClient.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 import {
   getCurrentAdmin,
   getCurrentUser,
@@ -84,7 +85,7 @@ export default function AdminPortal({
       hash === "#/admin-panel"
     ) {
       if (typeof window !== "undefined") {
-        window.location.href = "http://localhost:5174/";
+        window.location.href = getPortalUrl("admin");
       }
       return "dashboard";
     }
@@ -142,7 +143,7 @@ export default function AdminPortal({
   const handleSelectTab = (tabId) => {
     if (tabId === "cms-tracker" || tabId === "electro-admin" || tabId === "admin-panel") {
       if (typeof window !== "undefined") {
-        window.location.href = "http://localhost:5174/";
+        window.location.href = getPortalUrl("admin");
       }
       return;
     }
@@ -397,7 +398,7 @@ export default function AdminPortal({
 
               {/* Main Website button */}
               <a
-                href={typeof window !== "undefined" && window.location.port === "5175" ? "http://localhost:5173" : "/"}
+                href={getPortalUrl("frontend")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer"
@@ -438,7 +439,7 @@ export default function AdminPortal({
                   if (typeof window !== "undefined") window.location.hash = "";
                   setActiveTab("dashboard");
                 }}
-                homeHref="/"
+                homeHref={getPortalUrl("superadmin")}
               />
             ) : activeTab === "dashboard" ? (
               <AdminDashboardOverview
@@ -469,7 +470,7 @@ export default function AdminPortal({
                 </div>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <a
-                    href="http://localhost:5174/"
+                    href={getPortalUrl("admin")}
                     className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-2"
                   >
                     <ShoppingBag className="w-4 h-4 text-blue-400" />

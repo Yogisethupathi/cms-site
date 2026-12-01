@@ -15,6 +15,7 @@ import {
 } from "../utils/adminAuth.js";
 import SecureGateway from "./SecureGateway.jsx";
 import toast from "../utils/toast.js";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 /**
  * ProtectedRoute (Developer Console Edition)
@@ -64,7 +65,7 @@ export default function ProtectedRoute({
     if (onBackToPublic) {
       onBackToPublic();
     } else if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5173/";
+      window.location.href = getPortalUrl("frontend");
     }
   };
 
@@ -90,7 +91,7 @@ export default function ProtectedRoute({
   };
 
   const isAuthorized = checkIsAuthorized();
-  const redirectTargetUrl = isAuthenticated ? getAuthorizedDashboardUrl(currentUser) : "http://localhost:5173/";
+  const redirectTargetUrl = isAuthenticated ? getAuthorizedDashboardUrl(currentUser) : getPortalUrl("frontend");
 
   useEffect(() => {
     if (!isCheckingSession && isAuthenticated && !isAuthorized && !forceLoginView && typeof window !== "undefined") {

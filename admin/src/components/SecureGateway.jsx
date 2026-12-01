@@ -23,6 +23,7 @@ import {
 import { toast } from "../utils/toast.js";
 import { validateEmail } from "@shared/utils/formValidation.js";
 import { FormFieldError, getInputValidationClass } from "@shared/components/FormFieldError.jsx";
+import { getPortalUrl } from "@shared/utils/portalUrls.js";
 
 /**
  * SecureGateway
@@ -142,7 +143,7 @@ export default function SecureGateway({
     if (onBackToPublic) {
       onBackToPublic();
     } else if (typeof window !== "undefined") {
-      window.location.href = "http://localhost:5173/";
+      window.location.href = getPortalUrl("frontend");
     }
   };
 

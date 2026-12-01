@@ -6,6 +6,7 @@ import EditableSiteHeader, { HEADER_THEMES, HEADER_LAYOUTS } from "./components/
 import SiteHero, { HERO_THEMES, HERO_LAYOUTS, HERO_HEIGHTS } from "./components/SiteHero.jsx";
 import ScrollReveal from "./components/ScrollReveal.jsx";
 import { validateSubdomain, slugifySubdomain, buildPublicUrls } from "@shared/utils/publishingService.js";
+import { getPortalUrl, getLiveSiteDirectUrl } from "@shared/utils/portalUrls.js";
 import { editorStorage, hydrateEditorStorageFromServer, flushPendingEditorChanges } from "@shared/utils/editorRemoteStore.js";
 import { apiPost, apiGet, getStoredAccessToken } from "@shared/utils/apiClient.js";
 import { fetchBranding } from "./utils/brandingApi.js";
@@ -2480,7 +2481,7 @@ export default function Editor({
     const now = new Date();
     const newVersion = (publishedVersion || 1) + (published ? 1 : 0);
     const urls = buildPublicUrls(cleanSubdomain, customDomain || null);
-    const primaryLiveUrl = urls.primaryUrl || (customDomain ? `https://${customDomain}` : `http://localhost:5173/?site=${cleanSubdomain}`);
+    const primaryLiveUrl = urls.primaryUrl || (customDomain ? `https://${customDomain}` : getLiveSiteDirectUrl(cleanSubdomain));
 
     try {
       editorStorage.setItem(`sites_clone_subdomain_${sId}`, cleanSubdomain);
@@ -2634,7 +2635,7 @@ export default function Editor({
     setPublishModalOpen(false);
     showToast(`Published! Live at ${urls.directUrl || urls.primaryUrl}`);
     if (typeof window !== "undefined") {
-      const adminUrl = `${window.location.protocol}//${window.location.hostname}:5174/?websiteId=${encodeURIComponent(sId)}`;
+      const adminUrl = getPortalUrl("admin", `?websiteId=${encodeURIComponent(sId)}`);
       window.location.href = adminUrl;
     }
   };
@@ -3040,7 +3041,7 @@ export default function Editor({
                                 <button
                                   onClick={() => {
                                     setAccountMenuOpen(false);
-                                    if (typeof window !== "undefined") window.location.href = "http://localhost:5175/";
+                                    if (typeof window !== "undefined") window.location.href = getPortalUrl("superadmin");
                                   }}
                                   className="clay-list-item w-full flex items-center justify-between p-2 group cursor-pointer text-left hover:border-amber-200 hover:bg-amber-50/30"
                                 >
@@ -6901,9 +6902,9 @@ export default function Editor({
               isOpen={publishSuccessOpen}
               onClose={() => setPublishSuccessOpen(false)}
               siteTitle={siteName || "My Website"}
-              publishUrl={lastPublishedUrl || (subdomain ? `http://${subdomain}.localhost:5173` : "")}
-              subdomainUrl={lastPublishedUrl || (subdomain ? `http://${subdomain}.localhost:5173` : "")}
-              directUrl={publishedDirectUrl || (subdomain ? `http://localhost:5173/?site=${encodeURIComponent(subdomain)}` : "")}
+              publishUrl={lastPublishedUrl || (subdomain ? getLiveSiteDirectUrl(subdomain) : "")}
+              subdomainUrl={lastPublishedUrl || (subdomain ? getLiveSiteDirectUrl(subdomain) : "")}
+              directUrl={publishedDirectUrl || (subdomain ? getLiveSiteDirectUrl(subdomain) : "")}
               subdomain={subdomain}
               publishedVersion={publishedVersion || 1}
               publishedAt={publishedAtDate}
@@ -6913,7 +6914,7 @@ export default function Editor({
                 setPublishModalOpen(true);
               }}
               onViewLive={() => {
-                const target = publishedDirectUrl || lastPublishedUrl || (subdomain ? `http://localhost:5173/?site=${encodeURIComponent(subdomain)}` : "");
+                const target = publishedDirectUrl || lastPublishedUrl || (subdomain ? getLiveSiteDirectUrl(subdomain) : "");
                 if (target) window.open(target, "_blank", "noopener,noreferrer");
               }}
             />
