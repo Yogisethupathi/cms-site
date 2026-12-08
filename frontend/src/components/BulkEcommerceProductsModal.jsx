@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import {
   fetchCategories,
+  fetchProducts,
   createCategory,
   bulkCreateProducts,
   fetchPackageStatus,
@@ -84,6 +85,7 @@ export default function BulkEcommerceProductsModal({
   const [formError, setFormError] = useState("");
   const [savingAll, setSavingAll] = useState(false);
   const [usageInfo, setUsageInfo] = useState(null);
+  const [siteProductCount, setSiteProductCount] = useState(0);
 
   // Inline Category Creator
   const [isCreatingCat, setIsCreatingCat] = useState(false);
@@ -139,6 +141,14 @@ export default function BulkEcommerceProductsModal({
             if (active && res?.usage) setUsageInfo(res.usage);
           })
           .catch(() => {});
+
+        fetchProducts({ siteId })
+          .then((list) => {
+            if (active && Array.isArray(list)) {
+              setSiteProductCount(list.length);
+            }
+          })
+          .catch(() => {});
       }
 
       if (!active) return;
@@ -165,6 +175,19 @@ export default function BulkEcommerceProductsModal({
   if (!isOpen || typeof document === "undefined") return null;
 
   const defaultCat = categories[0]?.name || "Electronics";
+  const effectiveLimit = usageInfo?.purchasedLimit ? Math.max(50, Number(usageInfo.purchasedLimit)) : 50;
+  const activeProductCount = Math.max(siteProductCount, Number(usageInfo?.activeProducts) || 0);
+  const remainingSlots = Math.max(0, effectiveLimit - activeProductCount);
+  const siteCategoryCount = categories.length;
+
+  const triggerLimitUpgrade = () => {
+    toast.error(`Product limit (${effectiveLimit}) reached. Upgrade your package to add more products.`);
+    onLimitReached?.({
+      activeProducts: activeProductCount,
+      purchasedLimit: effectiveLimit,
+      remainingSlots,
+    });
+  };
 
   const updateRow = (rowKey, patch) => {
     setRows((prev) =>
@@ -180,6 +203,10 @@ export default function BulkEcommerceProductsModal({
   };
 
   const addRows = (count = 1) => {
+    if (activeProductCount + rows.length + count > effectiveLimit) {
+      triggerLimitUpgrade();
+      return;
+    }
     setRows((prev) => [
       ...prev,
       ...Array.from({ length: count }, (_, idx) =>
@@ -189,6 +216,10 @@ export default function BulkEcommerceProductsModal({
   };
 
   const duplicateRow = (row) => {
+    if (activeProductCount + rows.length + 1 > effectiveLimit) {
+      triggerLimitUpgrade();
+      return;
+    }
     setRows((prev) => {
       const idx = prev.findIndex((r) => r.rowKey === row.rowKey);
       const clone = {
@@ -376,6 +407,11 @@ export default function BulkEcommerceProductsModal({
       return;
     }
 
+    if (activeProductCount + payloads.length > effectiveLimit) {
+      triggerLimitUpgrade();
+      return;
+    }
+
     setSavingAll(true);
     try {
       let savedProducts = [];
@@ -445,9 +481,9 @@ export default function BulkEcommerceProductsModal({
         if (e.target === e.currentTarget && !savingAll) onClose?.();
       }}
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-[96vw] xl:max-w-7xl max-h-[92vh] flex flex-col overflow-hidden text-xs">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-[96vw] xl:max-w-7xl h-[82vh] min-h-[460px] max-h-[92vh] flex flex-col overflow-hidden text-xs">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-3">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
@@ -469,11 +505,9 @@ export default function BulkEcommerceProductsModal({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {usageInfo && (
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
-                Slots: {usageInfo.remainingSlots} / {usageInfo.purchasedLimit} left
-              </span>
-            )}
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+              Slots: {remainingSlots} / {effectiveLimit} left • {activeProductCount} products • {siteCategoryCount} categories
+            </span>
             <button
               type="button"
               onClick={() => setIsCreatingCat((v) => !v)}
@@ -511,7 +545,7 @@ export default function BulkEcommerceProductsModal({
 
         {/* Inline Category Creator Bar */}
         {isCreatingCat && (
-          <div className="px-5 py-3 bg-indigo-50/60 border-b border-indigo-200 flex flex-wrap items-center gap-2">
+          <div className="px-5 py-3 bg-indigo-50/60 border-b border-indigo-200 flex flex-wrap items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5 text-indigo-800 font-bold text-[11px] mr-2">
               <Layers className="w-3.5 h-3.5" />
               <span>New Category:</span>
@@ -543,15 +577,15 @@ export default function BulkEcommerceProductsModal({
 
         {/* Validation Error Banner */}
         {formError && (
-          <div className="mx-5 mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2 text-xs">
+          <div className="mx-5 mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2 text-xs shrink-0">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>
         )}
 
         {/* Scrollable Products Table */}
-        <form onSubmit={handleSaveAll} className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-auto p-4 sm:p-5">
+        <form onSubmit={handleSaveAll} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 p-4 sm:p-5 flex flex-col">
             <input
               ref={fileInputRef}
               type="file"
@@ -559,11 +593,11 @@ export default function BulkEcommerceProductsModal({
               className="hidden"
               onChange={handleFileUpload}
             />
-            <div className="border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
-              <table className="w-full min-w-[1320px] text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wide">
-                    <th className="py-2.5 px-3 w-16 text-center sticky left-0 bg-slate-100 z-10">#</th>
+            <div className="flex-1 min-h-0 border border-slate-200 rounded-2xl overflow-auto shadow-xs bg-white">
+              <table className="w-full min-w-[1520px] text-left border-collapse">
+                <thead className="sticky top-0 z-20 bg-slate-100">
+                  <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                    <th className="py-2.5 px-3 w-16 text-center sticky left-0 bg-slate-100 z-30">#</th>
                     <th className="py-2.5 px-2.5 min-w-[210px]">
                       Product Name <span className="text-rose-500">*</span>
                     </th>
@@ -572,17 +606,17 @@ export default function BulkEcommerceProductsModal({
                       Category <span className="text-rose-500">*</span>
                     </th>
                     <th className="py-2.5 px-2.5 min-w-[180px]">Subcategory</th>
-                    <th className="py-2.5 px-2.5 w-28">
+                    <th className="py-2.5 px-2.5 min-w-[120px]">
                       Price ({currencyPrefix}) <span className="text-rose-500">*</span>
                     </th>
-                    <th className="py-2.5 px-2.5 w-32">M.R.P. / Off%</th>
+                    <th className="py-2.5 px-2.5 min-w-[125px]">M.R.P. / Off%</th>
                     <th className="py-2.5 px-2.5 min-w-[250px]">Visibility &amp; Promotions</th>
                     <th className="py-2.5 px-2.5 min-w-[200px]">Image (Upload / URL)</th>
                     <th className="py-2.5 px-2.5 w-20">Stock</th>
-                    <th className="py-2.5 px-2.5 w-32">SKU</th>
+                    <th className="py-2.5 px-2.5 min-w-[160px]">Product ID</th>
                     <th className="py-2.5 px-2.5 w-32">Status</th>
                     <th className="py-2.5 px-2.5 min-w-[180px]">Description</th>
-                    <th className="py-2.5 px-3 w-24 text-center sticky right-0 bg-slate-100 z-10">
+                    <th className="py-2.5 px-3 w-24 text-center sticky right-0 bg-slate-100 z-30">
                       Actions
                     </th>
                   </tr>
@@ -688,7 +722,7 @@ export default function BulkEcommerceProductsModal({
                             value={row.price}
                             onChange={(e) => updateRow(row.rowKey, { price: e.target.value })}
                             placeholder="2999"
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 font-bold text-slate-900 bg-white"
+                            className="w-full min-w-[100px] px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 font-bold text-slate-900 bg-white"
                           />
                         </td>
 
@@ -702,7 +736,7 @@ export default function BulkEcommerceProductsModal({
                               value={row.mrp}
                               onChange={(e) => updateRow(row.rowKey, { mrp: e.target.value })}
                               placeholder="4999"
-                              className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 bg-white"
+                              className="w-full min-w-[105px] px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 bg-white"
                             />
                             {discountPercent > 0 && (
                               <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200">
@@ -876,14 +910,14 @@ export default function BulkEcommerceProductsModal({
                           />
                         </td>
 
-                        {/* SKU */}
+                        {/* Product ID */}
                         <td className="py-2 px-2">
                           <input
                             type="text"
                             value={row.sku}
                             onChange={(e) => updateRow(row.rowKey, { sku: e.target.value })}
-                            placeholder="SKU-101"
-                            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 bg-white font-mono"
+                            placeholder="PROD-101"
+                            className="w-full min-w-[140px] px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-slate-900 bg-white font-mono"
                           />
                         </td>
 
@@ -945,7 +979,7 @@ export default function BulkEcommerceProductsModal({
           </div>
 
           {/* Modal Footer */}
-          <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
               <span>Blank rows are automatically skipped when saving.</span>

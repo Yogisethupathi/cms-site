@@ -1,0 +1,355 @@
+/* Device frames (laptop / tablet / iPhone 16 Pro Max) adapted from cms/Cms.css */
+.dev-area {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dev-plain {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dev-scaler {
+  position: relative;
+  flex: none;
+}
+
+.dev {
+  transform-origin: top left;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dev-iframe,
+.dev-content iframe,
+.dev-content .cms-canvas-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.dev-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dev-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+
+.dev-cam {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #1b1d22;
+  box-shadow: inset 0 0 0 2px #2c2f36, 0 0 0 1px #000;
+}
+
+.dev-shell {
+  position: relative;
+  flex: none;
+}
+
+.dev-bezel {
+  width: 100%;
+  height: 100%;
+}
+
+.dev-btn,
+.dev-base,
+.dev-status,
+.dev-home {
+  display: none;
+}
+
+/* Laptop (MacBook-style lid + base, 1440x892 screen) */
+.dev-laptop {
+  padding: 10px 0 0;
+}
+
+.dev-laptop .dev-shell {
+  width: 1472px;
+  height: 936px;
+  background: linear-gradient(#2a2c31, #141518);
+  border-radius: 30px 30px 10px 10px;
+  padding: 30px 16px 14px;
+  box-shadow: 0 0 0 2px #8e9199, 0 0 0 4px #c8cad0, 0 30px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dev-laptop .dev-cam {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dev-laptop .dev-screen {
+  width: 1440px;
+  height: 892px;
+  border-radius: 6px;
+}
+
+.dev-laptop .dev-base {
+  display: block;
+  width: 1492px;
+  height: 20px;
+  margin-top: -1px;
+  background: linear-gradient(#d6d8dd, #a9acb4);
+  border-radius: 0 0 34px 34px;
+  position: relative;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.3);
+}
+
+.dev-base span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 9px;
+  background: linear-gradient(#9a9da5, #bfc2c9);
+  border-radius: 0 0 14px 14px;
+}
+
+/* Tablet (iPad-style, 820x1180 screen) */
+.dev-tablet {
+  justify-content: center;
+}
+
+.dev-tablet .dev-shell {
+  width: 868px;
+  height: 1228px;
+  background: #101114;
+  border-radius: 58px;
+  padding: 24px;
+  box-shadow: 0 0 0 3px #b9bcc3, 0 0 0 5px #e1e3e8, 0 30px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dev-tablet .dev-cam {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+}
+
+.dev-tablet .dev-screen {
+  width: 820px;
+  height: 1180px;
+  border-radius: 34px;
+}
+
+/* Mobile (iPhone 16 Pro Max, 440x950 screen) */
+.dev-mobile {
+  justify-content: center;
+}
+
+.dev-mobile .dev-cam {
+  display: none;
+}
+
+.dev-mobile .dev-shell {
+  width: 474px;
+  height: 984px;
+  margin-top: 8px;
+  background: linear-gradient(135deg, #b8b2a8, #6f6a62 45%, #a39d93);
+  border-radius: 78px;
+  padding: 5px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.dev-mobile .dev-bezel {
+  background: #000;
+  border-radius: 73px;
+  padding: 12px;
+}
+
+.dev-mobile .dev-screen {
+  width: 440px;
+  height: 950px;
+  border-radius: 62px;
+}
+
+.dev-mobile .dev-btn,
+.dev-mobile .dev-home {
+  display: block;
+}
+
+.dev-mobile .dev-status {
+  display: flex;
+}
+
+.dev-btn {
+  position: absolute;
+  width: 5px;
+  background: #8a847a;
+  border-radius: 3px;
+}
+
+.dev-btn.l1 {
+  left: -5px;
+  top: 128px;
+  height: 36px;
+}
+
+.dev-btn.l2 {
+  left: -5px;
+  top: 200px;
+  height: 66px;
+}
+
+.dev-btn.l3 {
+  left: -5px;
+  top: 282px;
+  height: 66px;
+}
+
+.dev-btn.r1 {
+  right: -5px;
+  top: 240px;
+  height: 104px;
+}
+
+.dev-status {
+  position: relative;
+  flex: none;
+  height: 58px;
+  background: #fff;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 34px 0 44px;
+  font: 600 17px/1 -apple-system, "SF Pro Text", Arial, sans-serif;
+  color: #000;
+  z-index: 3;
+}
+
+.dev-island {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 128px;
+  height: 37px;
+  background: #000;
+  border-radius: 20px;
+}
+
+.dev-island i {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #10131a;
+  box-shadow: inset 0 0 0 2px #1d2230;
+}
+
+.dev-sicons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dev-batt {
+  width: 26px;
+  height: 12px;
+  border: 1.6px solid rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  padding: 1.5px;
+  position: relative;
+}
+
+.dev-batt i {
+  display: block;
+  height: 100%;
+  width: 78%;
+  background: #000;
+  border-radius: 2px;
+}
+
+.dev-batt::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 3px;
+  width: 2px;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 0 1px 1px 0;
+}
+
+.dev-home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Segmented device toggle */
+.cms-seg {
+  display: flex;
+  background: #dcdcdc;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.cms-seg button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  color: #4b5563;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cms-seg button.on {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cms-seg-icons button {
+  padding: 6px 12px;
+  display: grid;
+  place-items: center;
+}
+
+.dev-ico {
+  display: grid;
+  place-items: center;
+}

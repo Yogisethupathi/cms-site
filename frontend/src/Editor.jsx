@@ -9,7 +9,7 @@ import { validateSubdomain, slugifySubdomain, buildPublicUrls } from "@shared/ut
 import { getPortalUrl, getLiveSiteDirectUrl } from "@shared/utils/portalUrls.js";
 import { editorStorage, hydrateEditorStorageFromServer, flushPendingEditorChanges } from "@shared/utils/editorRemoteStore.js";
 import { apiPost, apiGet, getStoredAccessToken } from "@shared/utils/apiClient.js";
-import { fetchBranding } from "./utils/brandingApi.js";
+import { fetchBranding, updateBranding } from "./utils/brandingApi.js";
 import { RameshwaramSiteHeader } from "./components/SiteTemplateBlocks.jsx";
 import { TheobromaSiteHeader, TheobromaSiteFooter, TheobromaThemeButton, TheobromaTableBookingModal } from "./components/TheobromaTemplateBlocks.jsx";
 import { DaryaganjSiteHeader, DaryaganjSiteFooter } from "./components/DaryaganjTemplateBlocks.jsx";
@@ -35,6 +35,7 @@ import { PrincessSiteHeader, PrincessSiteFooter } from "./components/PrincessTem
 import { PrincessThemeButton, usePrincessTheme } from "./components/PrincessThemeSelector.jsx";
 import { TajSiteHeader, TajSiteFooter } from "./components/TajDiningTemplateBlocks.jsx";
 import SiteOuterLayerBar from "./components/SiteOuterLayerBar.jsx";
+import DeviceFrame from "./components/DeviceFrame.jsx";
 import { FORM_PRESETS } from "./components/SiteFormBlock.jsx";
 import SiteCartDrawer from "./components/SiteCartDrawer.jsx";
 import { getTypeContent } from "./typeTemplatesData.js";
@@ -249,6 +250,37 @@ export default function Editor({
     const doneKey = `sites_clone_branding_done_${sId}`;
     try {
       if (editorStorage.getItem(doneKey) === "1") return;
+    } catch {}
+
+    // If branding was already filled in the #templates popup, apply it now
+    try {
+      const pendingRaw = localStorage.getItem("sites_clone_pending_branding");
+      if (pendingRaw) {
+        const pending = JSON.parse(pendingRaw);
+        if (pending && (pending.businessName || pending.logoUrl)) {
+          const headerPatch = {};
+          if (pending.businessName) {
+            setSiteName(pending.businessName);
+            headerPatch.siteName = pending.businessName;
+          }
+          if (pending.logoUrl) {
+            updateLogo(pending.logoUrl);
+            headerPatch.showLogo = true;
+          }
+          if (Object.keys(headerPatch).length > 0) {
+            updateHeaderData(headerPatch);
+          }
+          if (getStoredAccessToken()) {
+            updateBranding(sId, {
+              ...(pending.businessName ? { businessName: pending.businessName } : {}),
+              ...(pending.logoUrl !== undefined ? { logoUrl: pending.logoUrl } : {}),
+            }).catch(() => {});
+          }
+          editorStorage.setItem(doneKey, "1");
+          localStorage.removeItem("sites_clone_pending_branding");
+          return;
+        }
+      }
     } catch {}
 
     if (getStoredAccessToken()) {
@@ -954,8 +986,6 @@ export default function Editor({
         spotlightAction: c.spotlightAction,
       });
       setPageTitle(c.pageTitle);
-      historyRef.current.push(blocks);
-      redoRef.current = [];
       const t0 = Date.now();
       setBlocks((bs) => [
         // keep floating stickers / icons, replace everything else
@@ -1793,6 +1823,9 @@ export default function Editor({
 
   const historyRef = useRef([]);
   const redoRef = useRef([]);
+  const lastSnapshotRef = useRef(null);
+  const isApplyingHistoryRef = useRef(false);
+  const [historyCounts, setHistoryCounts] = useState({ undo: 0, redo: 0 });
 
   // Shared file picker
   const fileInputRef = useRef(null);
@@ -1880,6 +1913,23 @@ export default function Editor({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const [deviceMode, setDeviceMode] = useState("desktop"); // "desktop" | "tablet" | "mobile"
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  );
+
+  // Reset simulated device frame to fluid full-width when the Editor itself is in mobile/tablet viewport (< 1024px)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const syncDeviceMode = (matches) => {
+      setIsCompactViewport(matches);
+      if (matches) setDeviceMode("desktop");
+    };
+    syncDeviceMode(mq.matches);
+    const onChange = (e) => syncDeviceMode(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   const [canvasReloadKey, setCanvasReloadKey] = useState(0);
 
@@ -2039,8 +2089,6 @@ export default function Editor({
   };
 
   const pushBlock = (block) => {
-    historyRef.current.push(blocks);
-    redoRef.current = [];
     setBlocks((b) => [...b, block]);
     showToast("Block added");
   };
@@ -2048,8 +2096,6 @@ export default function Editor({
   const removeBlock = (id) => {
     const targetBlock = blocks.find((b) => b.id === id);
     const targetIndex = blocks.findIndex((b) => b.id === id);
-    historyRef.current.push(blocks);
-    redoRef.current = [];
     setBlocks((b) => b.filter((blk) => blk.id !== id));
     showToast("Block deleted", () => {
       if (targetBlock) {
@@ -2082,8 +2128,6 @@ export default function Editor({
 
   const reorderBlocks = (from, to) => {
     if (from === to || from == null || to == null) return;
-    historyRef.current.push(blocks);
-    redoRef.current = [];
     setBlocks((b) => {
       const arr = [...b];
       const [moved] = arr.splice(from, 1);
@@ -2171,8 +2215,6 @@ export default function Editor({
     if (cloned.rows) cloned.rows = cloned.rows.map((r) => ({ ...r }));
     if (cloned.images) cloned.images = [...cloned.images];
 
-    historyRef.current.push(blocks);
-    redoRef.current = [];
     setBlocks((b) => {
       const arr = [...b];
       arr.splice(index + 1, 0, cloned);
@@ -2181,27 +2223,159 @@ export default function Editor({
     showToast("Block duplicated");
   };
 
-  const undo = () => {
+  // Track full editor state snapshots automatically so every edit (blocks, hero, header, theme, pages) is undoable
+  useEffect(() => {
+    const snapshotJson = JSON.stringify({
+      pages,
+      currentPageId,
+      heroData,
+      headerData,
+      siteBgColor,
+      siteName,
+      pageTitleAlign,
+      logo,
+      heroColor,
+      heroImage,
+      heroVideo,
+      showSiteHeader,
+      themeFont,
+      themeTextColor,
+      themeTitleSize,
+      themeFontWeight,
+      themeFontStyle,
+      themeBodySize,
+    });
+
+    if (lastSnapshotRef.current === null) {
+      lastSnapshotRef.current = snapshotJson;
+      return;
+    }
+    if (snapshotJson === lastSnapshotRef.current) return;
+
+    if (isApplyingHistoryRef.current) {
+      isApplyingHistoryRef.current = false;
+      lastSnapshotRef.current = snapshotJson;
+      setHistoryCounts({ undo: historyRef.current.length, redo: redoRef.current.length });
+      return;
+    }
+
+    historyRef.current.push(lastSnapshotRef.current);
+    if (historyRef.current.length > 60) {
+      historyRef.current.shift();
+    }
+    redoRef.current = [];
+    lastSnapshotRef.current = snapshotJson;
+    setHistoryCounts({ undo: historyRef.current.length, redo: redoRef.current.length });
+  }, [
+    pages,
+    currentPageId,
+    heroData,
+    headerData,
+    siteBgColor,
+    siteName,
+    pageTitleAlign,
+    logo,
+    heroColor,
+    heroImage,
+    heroVideo,
+    showSiteHeader,
+    themeFont,
+    themeTextColor,
+    themeTitleSize,
+    themeFontWeight,
+    themeFontStyle,
+    themeBodySize,
+  ]);
+
+  const applyEditorSnapshot = useCallback((snapshotJson) => {
+    if (!snapshotJson) return;
+    try {
+      const snap = JSON.parse(snapshotJson);
+      isApplyingHistoryRef.current = true;
+      if (Array.isArray(snap.pages)) setPages(snap.pages);
+      if (snap.currentPageId !== undefined) setCurrentPageId(snap.currentPageId);
+      if (snap.heroData) {
+        setHeroData(snap.heroData);
+        try { editorStorage.setItem(`sites_clone_hero_data_${sId}`, JSON.stringify(snap.heroData)); } catch {}
+      }
+      if (snap.headerData) {
+        setHeaderData(snap.headerData);
+        try { editorStorage.setItem(`sites_clone_header_data_${sId}`, JSON.stringify(snap.headerData)); } catch {}
+      }
+      if (snap.siteBgColor !== undefined) setSiteBgColor(snap.siteBgColor);
+      if (snap.siteName !== undefined) setSiteName(snap.siteName);
+      if (snap.pageTitleAlign !== undefined) setPageTitleAlign(snap.pageTitleAlign);
+      if (snap.logo !== undefined) updateLogo(snap.logo);
+      if (snap.heroColor !== undefined) setHeroColor(snap.heroColor);
+      if (snap.heroImage !== undefined) setHeroImage(snap.heroImage);
+      if (snap.heroVideo !== undefined) setHeroVideo(snap.heroVideo);
+      if (snap.showSiteHeader !== undefined) setShowSiteHeader(snap.showSiteHeader);
+      if (snap.themeFont !== undefined) setThemeFont(snap.themeFont);
+      if (snap.themeTextColor !== undefined) setThemeTextColor(snap.themeTextColor);
+      if (snap.themeTitleSize !== undefined) setThemeTitleSize(snap.themeTitleSize);
+      if (snap.themeFontWeight !== undefined) setThemeFontWeight(snap.themeFontWeight);
+      if (snap.themeFontStyle !== undefined) setThemeFontStyle(snap.themeFontStyle);
+      if (snap.themeBodySize !== undefined) setThemeBodySize(snap.themeBodySize);
+    } catch (err) {
+      isApplyingHistoryRef.current = false;
+      console.warn("[Editor] Failed applying history snapshot:", err);
+    }
+  }, [sId]);
+
+  const undo = useCallback(() => {
     if (historyRef.current.length === 0) {
       showToast("Nothing to undo");
       return;
     }
-    const prev = historyRef.current.pop();
-    redoRef.current.push(blocks);
-    setBlocks(prev);
+    const prevJson = historyRef.current.pop();
+    if (lastSnapshotRef.current !== null) {
+      redoRef.current.push(lastSnapshotRef.current);
+    }
+    applyEditorSnapshot(prevJson);
+    setHistoryCounts({ undo: historyRef.current.length, redo: redoRef.current.length });
     showToast("Action undone");
-  };
+  }, [applyEditorSnapshot, showToast]);
 
-  const redo = () => {
+  const redo = useCallback(() => {
     if (redoRef.current.length === 0) {
       showToast("Nothing to redo");
       return;
     }
-    const next = redoRef.current.pop();
-    historyRef.current.push(blocks);
-    setBlocks(next);
+    const nextJson = redoRef.current.pop();
+    if (lastSnapshotRef.current !== null) {
+      historyRef.current.push(lastSnapshotRef.current);
+    }
+    applyEditorSnapshot(nextJson);
+    setHistoryCounts({ undo: historyRef.current.length, redo: redoRef.current.length });
     showToast("Action redone");
-  };
+  }, [applyEditorSnapshot, showToast]);
+
+  // Keyboard shortcuts: Ctrl/Cmd+Z for Undo, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z for Redo
+  useEffect(() => {
+    if (previewMode) return;
+    const onKeyDown = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isEditable) return;
+
+      const key = (e.key || "").toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewMode, undo, redo]);
 
   const insertForm = (presetType = "contact") => {
     const preset = FORM_PRESETS.find((p) => p.id === presetType) || FORM_PRESETS[0];
@@ -2807,14 +2981,14 @@ export default function Editor({
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
                 placeholder="Untitled site"
-                className="text-xs sm:text-base font-semibold text-slate-800 outline-none bg-transparent hover:bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-slate-300 px-1.5 sm:px-2.5 py-1 rounded-lg border border-transparent hover:border-slate-200 transition-all w-24 xs:w-36 sm:w-56 truncate placeholder:text-slate-400"
+                className="text-xs sm:text-base font-semibold text-slate-800 outline-none bg-transparent hover:bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-slate-300 px-1.5 sm:px-2.5 py-1 rounded-lg border border-transparent hover:border-slate-200 transition-all w-20 sm:w-44 lg:w-56 truncate placeholder:text-slate-400"
               />
             </div>
 
-            <div className="flex-1" />
+            <div className="flex-1 min-w-0" />
 
-            {/* Center: Device Viewport Switcher (hidden on mobile, available on desktop/tablet) */}
-            <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs">
+            {/* Center: Device Viewport Switcher (hidden in mobile/tablet responsive mode) */}
+            <div className="hidden lg:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setDeviceMode("desktop")}
@@ -2853,8 +3027,8 @@ export default function Editor({
               </button>
             </div>
 
-            {/* Single page / Multiple page toggle, next to the device switcher */}
-            <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs ml-2">
+            {/* Single page / Multiple page toggle (hidden in mobile/tablet responsive mode) */}
+            <div className="hidden lg:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 gap-0.5 shadow-2xs ml-2">
               <button
                 type="button"
                 onClick={() => setSiteModeChoice("single")}
@@ -2885,8 +3059,12 @@ export default function Editor({
 
             {!previewMode && (
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                <TopIconBtn title="Undo" onClick={undo}><Undo2 className="w-4 h-4" /></TopIconBtn>
-                <TopIconBtn title="Redo" onClick={redo}><Redo2 className="w-4 h-4" /></TopIconBtn>
+                <TopIconBtn title={historyCounts.undo > 0 ? "Undo (Ctrl+Z)" : "Nothing to undo"} onClick={undo}>
+                  <Undo2 className={`w-4 h-4 transition-opacity ${historyCounts.undo === 0 ? "opacity-35" : ""}`} />
+                </TopIconBtn>
+                <TopIconBtn title={historyCounts.redo > 0 ? "Redo (Ctrl+Y)" : "Nothing to redo"} onClick={redo}>
+                  <Redo2 className={`w-4 h-4 transition-opacity ${historyCounts.redo === 0 ? "opacity-35" : ""}`} />
+                </TopIconBtn>
 
                 {/* Desktop Direct Action Icons */}
                 <div className="hidden lg:flex items-center gap-1">
@@ -2899,7 +3077,7 @@ export default function Editor({
                     type="button"
                     onClick={() => setBulkProductsModalOpen(true)}
                     title="Bulk Add Products (Table Form)"
-                    className="button-name ml-1 gap-1.5"
+                    className="button-name !px-2.5 sm:!px-3.5 ml-0.5 sm:ml-1 gap-1.5"
                   >
                     <ClipboardList className="w-4 h-4 text-emerald-700" />
                     <span className="hidden md:inline">Bulk Products</span>
@@ -2910,17 +3088,19 @@ export default function Editor({
                 <button
                   onClick={enterPreview}
                   title="Preview"
+                  aria-label="Preview"
                   role="button"
-                  className="button-name ml-1.5 gap-1.5"
+                  className="button-name !px-2.5 sm:!px-3.5 ml-0.5 sm:ml-1.5 gap-1.5"
                 >
                   <Eye className="w-4 h-4 text-emerald-600" />
-                  <span>Preview</span>
+                  <span className="hidden sm:inline">Preview</span>
                 </button>
                 <button
                   onClick={handlePublish}
                   role="button"
+                  aria-label={hasUnpublishedChanges ? "Publish Updates" : published ? "Published" : "Publish"}
                   title={hasUnpublishedChanges ? "Publish latest changes to your live website" : published ? "Published (click to view live site)" : "Publish to live website"}
-                  className={`button-name gap-1.5 shrink-0 ${hasUnpublishedChanges ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-sm font-semibold" : ""}`}
+                  className={`button-name !px-2.5 sm:!px-3.5 gap-1.5 shrink-0 ${hasUnpublishedChanges ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-sm font-semibold" : ""}`}
                 >
                   {hasUnpublishedChanges ? (
                     <RefreshCw className="w-4 h-4 text-white" />
@@ -2929,7 +3109,17 @@ export default function Editor({
                   ) : (
                     <Globe className="w-4 h-4 text-blue-600" />
                   )}
-                  <span>{hasUnpublishedChanges ? "Publish Updates" : published ? "Published" : "Publish"}</span>
+                  <span className="hidden sm:inline">{hasUnpublishedChanges ? "Publish Updates" : published ? "Published" : "Publish"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditDrawerOpen(true)}
+                  title="Open Editor Tools"
+                  aria-label="Open Editor Tools"
+                  className="lg:hidden button-name !px-2.5 sm:!px-3 gap-1.5 shrink-0"
+                >
+                  <Menu className="w-4 h-4 text-indigo-600" />
+                  <span className="hidden sm:inline">Tools</span>
                 </button>
                 <div className="relative ml-1">
                   <button
@@ -3136,53 +3326,32 @@ export default function Editor({
                 setSelectedElementId(null);
               }
             }}
-            className={`flex-1 overflow-auto transition-all min-h-0 flex justify-center ${previewMode ? "p-0 bg-transparent w-full min-h-screen" : "bg-[#0a0a0c] p-2 sm:py-3 sm:px-6"}`}
+            className={`relative flex-1 transition-all min-h-0 flex justify-center ${
+              previewMode
+                ? "overflow-auto p-0 bg-transparent w-full min-h-screen"
+                : isCompactViewport
+                ? "overflow-auto bg-[#0a0a0c] p-2"
+                : "overflow-hidden bg-[#0a0a0c] p-2 sm:py-3 sm:px-4"
+            }`}
           >
-            {/* Responsive Device Outline Frame (iPhone / iPad Chassis) */}
-            <div
-              className={`relative mx-auto transition-all duration-300 ease-in-out ${previewMode
-                ? "w-full max-w-none"
-                : deviceMode === "mobile"
-                  ? "bg-[#c0c4cc] border-[8px] border-[#c0c4cc] shadow-[0_20px_55px_rgba(0,0,0,0.85),0_0_0_1.5px_rgba(148,163,184,0.65),inset_0_0_0_1px_rgba(255,255,255,0.45)] flex flex-col overflow-hidden ring-1 ring-slate-400/50 my-auto shrink-0"
-                  : deviceMode === "tablet"
-                    ? "w-[800px] max-w-[96vw] h-[980px] sm:h-[1040px] max-h-[calc(100vh-40px)] min-h-[780px] bg-[#c0c4cc] border-[16px] border-[#c0c4cc] rounded-[38px] shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_0_1.5px_rgba(148,163,184,0.65),inset_0_0_0_1px_rgba(255,255,255,0.45)] flex flex-col overflow-hidden ring-1 ring-slate-400/50 my-1 sm:my-2 shrink-0"
-                    : "w-full max-w-5xl my-0 min-h-[calc(100vh-80px)]"
-                }`}
-              style={
-                !previewMode && deviceMode === "mobile"
-                  ? {
-                    width: "336px",
-                    maxWidth: "92vw",
-                    height: "580px",
-                    maxHeight: "calc(100vh - 96px)",
-                    minHeight: "360px",
-                    borderRadius: "32px",
-                  }
-                  : undefined
-              }
-            >
-              {/* Top Device Notch / Camera Chrome */}
-              {!previewMode && deviceMode === "tablet" && (
-                <div className="absolute top-1.5 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-2.5 h-2.5 rounded-full bg-[#0c121e] border border-slate-700/60 shadow-inner" />
-              )}
-
+            {/* Realistic Device Frame (MacBook Laptop / iPad Tablet / iPhone 16 Pro Max) */}
+            <DeviceFrame device={previewMode || isCompactViewport ? "plain" : deviceMode}>
               <div
                 id="site-canvas-container"
                 ref={siteCanvasRef}
                 key={canvasReloadKey}
                 data-site-canvas="true"
                 data-device-mode={deviceMode}
-                className={`relative mx-auto flex flex-col transition-all duration-300 ease-in-out w-full ${previewMode
-                  ? "max-w-none rounded-none border-none shadow-none min-h-screen"
-                  : deviceMode === "mobile"
-                    ? "h-full overflow-y-auto overflow-x-hidden pb-16"
+                className={`relative mx-auto flex flex-col transition-all duration-300 ease-in-out w-full ${
+                  previewMode
+                    ? "max-w-none rounded-none border-none shadow-none min-h-screen"
+                    : deviceMode === "mobile"
+                    ? "flex-1 min-h-0 h-full overflow-y-auto overflow-x-hidden pb-16"
                     : deviceMode === "tablet"
-                      ? "h-full overflow-y-auto overflow-x-hidden rounded-[22px] pb-24"
-                      : "shadow-[0_20px_50px_rgba(0,0,0,0.5),0_1px_4px_rgba(255,255,255,0.05)] rounded-2xl overflow-hidden border border-slate-800/80 h-full min-h-[calc(100vh-80px)] max-w-5xl"
-                  } ${isPrincess ? "princess-theme-wrapper" : ""}`}
+                    ? "flex-1 min-h-0 h-full overflow-y-auto overflow-x-hidden pb-24"
+                    : "flex-1 min-h-0 h-full overflow-y-auto overflow-x-hidden"
+                } ${isPrincess ? "princess-theme-wrapper" : ""}`}
                 style={{
-                  borderRadius: !previewMode && deviceMode === "mobile" ? "24px" : undefined,
-                  zoom: !previewMode && deviceMode === "mobile" ? 0.76 : undefined,
                   background: isPrincess ? "var(--pj-bg, #FFF9F0)" : (isPunjab && siteBgColor === "#ffffff" ? "#0e0e10" : siteBgColor),
                   backgroundColor: isPrincess ? "var(--pj-bg, #FFF9F0)" : (isPunjab && siteBgColor === "#ffffff" ? "#0e0e10" : (siteBgColor?.startsWith("#") ? siteBgColor : undefined)),
                   fontFamily: activeFontObj.family,
@@ -4624,20 +4793,20 @@ export default function Editor({
                   />
                 )}
               </div>
+            </DeviceFrame>
 
-              {/* Floating Reload button for Mobile & Tablet View */}
-              {!previewMode && (deviceMode === "mobile" || deviceMode === "tablet") && (
-                <button
-                  type="button"
-                  onClick={handleReloadPreview}
-                  className="absolute bottom-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1e293b]/95 hover:bg-[#334155] text-white text-[11px] font-medium backdrop-blur-md shadow-lg border border-white/10 transition-all cursor-pointer hover:scale-105 active:scale-95 select-none"
-                  title="Reload Preview"
-                >
-                  <RotateCw className="w-3 h-3 text-slate-300" />
-                  <span>Reload</span>
-                </button>
-              )}
-            </div>
+            {/* Floating Reload button for Mobile & Tablet View */}
+            {!previewMode && (deviceMode === "mobile" || deviceMode === "tablet") && (
+              <button
+                type="button"
+                onClick={handleReloadPreview}
+                className="absolute bottom-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1e293b]/95 hover:bg-[#334155] text-white text-[11px] font-medium backdrop-blur-md shadow-lg border border-white/10 transition-all cursor-pointer hover:scale-105 active:scale-95 select-none"
+                title="Reload Preview"
+              >
+                <RotateCw className="w-3 h-3 text-slate-300" />
+                <span>Reload</span>
+              </button>
+            )}
           </div>
 
           {/* Mobile Backdrop Overlay for Edit Options Drawer */}
@@ -4675,7 +4844,6 @@ export default function Editor({
                     { id: "insert", label: "Insert", icon: Plus },
                     { id: "pages", label: "Pages", icon: Layers },
                     { id: "themes", label: "Themes", icon: Palette },
-                    { id: "branding", label: "Brand", icon: Building2 },
                   ].map(({ id, label, icon: TabIcon }) => (
                     <button
                       key={id}

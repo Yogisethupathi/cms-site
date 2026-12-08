@@ -4,6 +4,7 @@ const asyncHandler = require("express-async-handler");
 const Ticket = require("../models/Ticket");
 const { protectOrApiKey, authorize } = require("../middleware/auth");
 const { validate, rules } = require("../middleware/validate");
+const { normalizeTicketAttachments, serializeTicket } = require("../utils/ticketHelpers");
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ let ticketFallbackStore = [
     severity: "critical",
     status: "in_progress",
     category: "Inventory & Orders",
+    attachments: [],
     createdAt: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
     updatedAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
     resolutionNotes: "Investigating atomic findOneAndUpdate with condition filter { stock: { $gte: quantity } }.",
@@ -27,23 +29,6 @@ let ticketFallbackStore = [
     ],
   },
 ];
-
-function serializeTicket(doc) {
-  const obj = typeof doc.toObject === "function" ? doc.toObject() : doc;
-  return {
-    id: obj.ticketId || obj.id,
-    fromName: obj.fromName,
-    issue: obj.issue,
-    description: obj.description,
-    severity: obj.severity,
-    status: obj.status,
-    category: obj.category,
-    resolutionNotes: obj.resolutionNotes || "",
-    history: obj.history || [],
-    createdAt: obj.createdAt,
-    updatedAt: obj.updatedAt,
-  };
-}
 
 // All ticket management routes require valid Developer JWT authentication or private x-api-key
 router.use(protectOrApiKey);
@@ -70,28 +55,49 @@ router.post(
   "/",
   validate(rules.ticketCreate),
   asyncHandler(async (req, res) => {
-    const { fromName, issue, description, severity, category, id } = req.body;
-    if (!fromName || !issue || !description) {
+    const {
+      fromName,
+      issue,
+      description,
+      subject,
+      message,
+      severity,
+      priority,
+      category,
+      attachments,
+      screenshots,
+      images,
+      id,
+    } = req.body || {};
+
+    const finalIssue = String(issue || subject || "").trim();
+    const finalDesc = String(description || message || "").trim();
+    const finalFrom = String(fromName || req.user?.name || req.user?.email || "Developer").trim();
+
+    if (!finalIssue || !finalDesc) {
       return res.status(400).json({
         success: false,
-        message: "fromName, issue, and description are required.",
+        message: "Issue summary and description are required.",
       });
     }
 
     const now = new Date().toISOString();
     const ticketId = String(id || `DEV-${Math.floor(1000 + Math.random() * 9000)}`).trim();
-    const safeSeverity = ["low", "medium", "high", "critical"].includes(severity) ? severity : "medium";
-    const history = [{ timestamp: now, event: `Ticket logged by ${String(fromName).trim()}` }];
+    const rawSev = severity || priority || "medium";
+    const safeSeverity = ["low", "medium", "high", "critical"].includes(rawSev) ? rawSev : "medium";
+    const safeAttachments = normalizeTicketAttachments(attachments || screenshots || images);
+    const history = [{ timestamp: now, event: `Ticket logged by ${finalFrom}` }];
 
     if (mongoose.connection.readyState !== 1) {
       const newTicket = {
         id: ticketId,
-        fromName: String(fromName).trim(),
-        issue: String(issue).trim(),
-        description: String(description).trim(),
+        fromName: finalFrom,
+        issue: finalIssue,
+        description: finalDesc,
         severity: safeSeverity,
         status: "open",
         category: String(category || "Operations").trim(),
+        attachments: safeAttachments,
         createdAt: now,
         updatedAt: now,
         resolutionNotes: "",
@@ -103,12 +109,13 @@ router.post(
 
     const created = await Ticket.create({
       ticketId,
-      fromName: String(fromName).trim(),
-      issue: String(issue).trim(),
-      description: String(description).trim(),
+      fromName: finalFrom,
+      issue: finalIssue,
+      description: finalDesc,
       severity: safeSeverity,
       status: "open",
       category: String(category || "Operations").trim(),
+      attachments: safeAttachments,
       createdBy: req.user?._id || undefined,
       history,
     });

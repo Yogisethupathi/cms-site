@@ -3,6 +3,7 @@
  * Authenticated via apiClient across Admin (5174), Superadmin (5175), and Developer (5176).
  */
 import { apiGet, apiPost, apiPatch, apiDelete, getStoredAccessToken } from "./apiClient.js";
+import { uploadImageFile } from "./ecommerceApi.js";
 import { getCurrentPortalApp } from "./portalUrls.js";
 
 const BROADCAST_CHANNEL_NAME = "cms_dev_tickets_channel";
@@ -57,12 +58,46 @@ function generateTicketId(existingTickets) {
   return `DEV-${max + 1}`;
 }
 
-export function createTicket({
+function normalizeAttachments(attachments) {
+  if (!Array.isArray(attachments)) return [];
+  return attachments
+    .slice(0, 5)
+    .map((item) => {
+      if (!item) return null;
+      if (typeof item === "string") {
+        const url = item.trim();
+        return url ? { url, name: "", mimetype: "", size: 0 } : null;
+      }
+      const url = typeof item.url === "string" ? item.url.trim() : "";
+      if (!url) return null;
+      return {
+        url,
+        name: typeof item.name === "string" ? item.name.trim().slice(0, 200) : "",
+        mimetype: typeof item.mimetype === "string" ? item.mimetype.trim().slice(0, 80) : "",
+        size: Number.isFinite(Number(item.size)) ? Math.max(0, Math.round(Number(item.size))) : 0,
+      };
+    })
+    .filter(Boolean);
+}
+
+export async function uploadTicketImage(file) {
+  if (!file) throw new Error("No image file provided.");
+  const url = await uploadImageFile(file, "image");
+  return {
+    url,
+    name: file.name || "screenshot.png",
+    mimetype: file.type || "image/png",
+    size: Number(file.size) || 0,
+  };
+}
+
+function buildTicketPayload({
   fromName,
   issue,
   description,
   severity = "medium",
   category = "Operations",
+  attachments = [],
 }) {
   if (!fromName || !fromName.trim()) throw new Error("From Name is required.");
   if (!issue || !issue.trim()) throw new Error("Issue summary is required.");
@@ -72,7 +107,7 @@ export function createTicket({
   const id = generateTicketId(current);
   const now = new Date().toISOString();
 
-  const newTicket = {
+  return {
     id,
     fromName: fromName.trim(),
     issue: issue.trim(),
@@ -80,19 +115,45 @@ export function createTicket({
     severity: ["critical", "high", "medium", "low"].includes(severity) ? severity : "medium",
     status: "open",
     category: category.trim() || "Operations",
+    attachments: normalizeAttachments(attachments),
     createdAt: now,
     updatedAt: now,
     resolutionNotes: "",
     history: [{ timestamp: now, event: `Ticket logged by ${fromName.trim()}` }],
   };
+}
 
-  updateAndNotify([newTicket, ...current.filter((t) => t.id !== id)], true);
+export function createTicket(payload) {
+  const newTicket = buildTicketPayload(payload);
+  const current = getTickets();
+  updateAndNotify([newTicket, ...current.filter((t) => t.id !== newTicket.id)], true);
 
   if (typeof window !== "undefined") {
     const endpoint = getCurrentPortalApp() === "admin" ? "/api/admin/tickets" : "/api/tickets";
     apiPost(endpoint, newTicket).catch((err) => {
       console.warn("[ticketService] Failed creating ticket in MongoDB:", err.message);
     });
+  }
+
+  return newTicket;
+}
+
+export async function createTicketAsync(payload) {
+  const newTicket = buildTicketPayload(payload);
+  const current = getTickets();
+  updateAndNotify([newTicket, ...current.filter((t) => t.id !== newTicket.id)], true);
+
+  if (typeof window !== "undefined") {
+    const endpoint = getCurrentPortalApp() === "admin" ? "/api/admin/tickets" : "/api/tickets";
+    try {
+      const res = await apiPost(endpoint, newTicket);
+      const saved = res?.data && typeof res.data === "object" ? { ...newTicket, ...res.data } : newTicket;
+      const latest = getTickets();
+      updateAndNotify([saved, ...latest.filter((t) => t.id !== saved.id)], true);
+      return saved;
+    } catch (err) {
+      console.warn("[ticketService] Failed creating ticket in MongoDB:", err.message);
+    }
   }
 
   return newTicket;

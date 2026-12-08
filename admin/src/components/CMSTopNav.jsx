@@ -48,35 +48,35 @@ export default function CMSTopNav({
 
   return (
     <header
-      className="sticky top-[45px] h-14 px-4 md:px-6 flex items-center justify-between border-b shrink-0 z-20 bg-[#edf1f5]/95 backdrop-blur-md border-[#d8e1ea] text-[#0f172a]"
+      className="sticky top-[49px] sm:top-[53px] h-14 px-2.5 sm:px-4 md:px-6 flex items-center justify-between gap-2 border-b shrink-0 z-20 bg-[#edf1f5]/95 backdrop-blur-md border-[#d8e1ea] text-[#0f172a]"
     >
       {/* Left: Sidebar toggle & Global Search (Claymorphic Inset Input) */}
-      <div className="flex items-center gap-3 flex-1 max-w-xl">
+      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 rounded-xl clay-btn text-[#64748b] hover:text-[#0f172a] transition-colors cursor-pointer"
-          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="lg:hidden p-2 rounded-xl clay-btn text-[#64748b] hover:text-[#0f172a] transition-colors cursor-pointer shrink-0"
+          title="Open navigation menu"
+          aria-label="Open navigation menu"
         >
           <PanelLeft className="w-4 h-4" />
         </button>
 
         {/* Global Search Bar (Sunken Clay Inset) */}
-        <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" />
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-3.5 h-3.5 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search websites, domains, orders, products..."
-            className="w-full pl-9 pr-4 py-2 text-xs clay-inset text-[#0f172a] placeholder-[#94a3b8] font-normal transition-all outline-none"
+            className="w-full pl-8 sm:pl-9 pr-3 sm:pr-4 py-2 text-xs clay-inset text-[#0f172a] placeholder-[#94a3b8] font-normal transition-all outline-none"
           />
         </div>
       </div>
 
       {/* Right: Actions, Notifications & Role Profile */}
-      <div className="flex items-center gap-2.5 shrink-0 ml-4">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-1 sm:ml-4">
         {/* Help icon */}
         <button
           type="button"
@@ -91,7 +91,7 @@ export default function CMSTopNav({
           <button
             type="button"
             onClick={onRaiseTicket}
-            className="flex items-center gap-2 px-3 py-1.5 clay-btn text-[#0f172a] font-medium text-xs transition-all cursor-pointer"
+            className="flex items-center gap-2 px-2 sm:px-3 py-1.5 clay-btn text-[#0f172a] font-medium text-xs transition-all cursor-pointer"
             title="Raise an engineering ticket to Developer Console"
           >
             <Terminal className="w-3.5 h-3.5 text-[#6366f1]" />
@@ -104,7 +104,7 @@ export default function CMSTopNav({
           <button
             type="button"
             onClick={onCreateNewSite}
-            className="flex items-center gap-1.5 px-3 py-1.5 clay-btn-primary font-medium text-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 clay-btn-primary font-medium text-xs transition-all cursor-pointer"
             title="Create New Website Workspace"
           >
             <Plus className="w-3.5 h-3.5 text-white" />
@@ -137,7 +137,7 @@ export default function CMSTopNav({
           <button
             type="button"
             onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl clay-btn text-[#0f172a] transition-all cursor-pointer text-xs"
+            className="flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 rounded-xl clay-btn text-[#0f172a] transition-all cursor-pointer text-xs"
           >
             {/* Avatar Badge with Initials */}
             <div
@@ -165,7 +165,7 @@ export default function CMSTopNav({
           {/* User Switcher Dropdown */}
           {userDropdownOpen && (
             <div
-              className="absolute right-0 mt-2 w-72 clay-card p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+              className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] clay-card p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
             >
               <div className="px-3 py-2 border-b border-[#e2e8f0]">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748b]">

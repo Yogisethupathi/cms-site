@@ -9,6 +9,17 @@ const ticketSchema = new mongoose.Schema(
     severity: { type: String, enum: ["low", "medium", "high", "critical"], default: "medium" },
     status: { type: String, enum: ["open", "in_progress", "resolved", "closed"], default: "open" },
     category: { type: String, default: "Operations" },
+    attachments: {
+      type: [
+        {
+          url: { type: String, required: true, trim: true },
+          name: { type: String, default: "", trim: true },
+          mimetype: { type: String, default: "", trim: true },
+          size: { type: Number, default: 0 },
+        },
+      ],
+      default: [],
+    },
     resolutionNotes: { type: String, default: "" },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
     history: {

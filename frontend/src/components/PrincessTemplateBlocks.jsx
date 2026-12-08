@@ -428,6 +428,7 @@ export function PrincessEditableText({
   setSelectedId,
   as = "span",
   className = "",
+  wrapperClassName = "",
   style = {},
   label,
   singleLine = false,
@@ -481,6 +482,7 @@ export function PrincessEditableText({
       as={as}
       singleLine={singleLine}
       className={className}
+      wrapperClassName={wrapperClassName}
       style={style}
     />
   );
@@ -503,6 +505,7 @@ export function PrincessEditableImage({
   label = "Photo",
   className = "",
   wrapperClassName = "",
+  containerClassName = "",
   block = {},
   onUpdate,
   previewMode = true,
@@ -538,7 +541,7 @@ export function PrincessEditableImage({
       alt={alt}
       label={label}
       className={className}
-      wrapperClassName={wrapperClassName}
+      wrapperClassName={wrapperClassName || containerClassName}
       previewMode={previewMode}
       onImageChange={handleImageChange}
       onRemove={handleRemove}
@@ -731,7 +734,7 @@ export function PrincessSiteHeader({
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Left: Mobile Menu Trigger & Search Input (Desktop) */}
-          <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0 lg:flex-1 lg:min-w-0 relative z-20">
             <button
               type="button"
               onClick={onOpenMobileMenu}
@@ -752,7 +755,7 @@ export function PrincessSiteHeader({
           </div>
 
           {/* Center: Brand Crest & Royal Title */}
-          <div className="flex flex-col items-center cursor-pointer select-none text-center min-w-0 max-w-[42vw] sm:max-w-[400px] md:max-w-[520px] px-2 overflow-hidden shrink" onClick={() => onNavigate("home")}>
+          <div className="flex-1 min-w-0 flex flex-col items-center cursor-pointer select-none text-center sm:max-w-[400px] md:max-w-[520px] px-1.5 sm:px-2 overflow-hidden" onClick={() => onNavigate("home")}>
             {headerData?.logo && (
               <PrincessEditableImage
                 id="princess-header-logo"
@@ -792,7 +795,7 @@ export function PrincessSiteHeader({
           </div>
 
           {/* Right: Actions (Search, Wishlist, Cart Drawer) */}
-          <div className="flex items-center justify-end space-x-1.5 sm:space-x-3 flex-1 min-w-0 shrink-0 relative z-20">
+          <div className="flex items-center justify-end space-x-1 sm:space-x-3 shrink-0 lg:flex-1 lg:min-w-0 relative z-20">
             <button
               type="button"
               onClick={() => {
@@ -2089,10 +2092,10 @@ export function PrincessStrikingStylesBlock({ block = {}, onUpdate = () => {}, p
         </div>
 
         {/* Big Interactive Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center bg-white rounded-3xl p-5 sm:p-7 lg:p-9 border border-neutral-200/90 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center bg-white rounded-3xl p-4 sm:p-7 lg:p-9 border border-neutral-200/90 shadow-sm w-full min-w-0 overflow-hidden">
           
           {/* Left: Big Model Photo */}
-          <div className="lg:col-span-5 w-full">
+          <div className="lg:col-span-5 w-full min-w-0">
             <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden shadow-sm border border-black/90 bg-[#FAF8F5]">
               <PrincessEditableImage
                 id={`style-${current.id}-hero-img`}
@@ -2110,9 +2113,9 @@ export function PrincessStrikingStylesBlock({ block = {}, onUpdate = () => {}, p
           </div>
 
           {/* Right: Atelier Notes & Recommendations */}
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
-            <div className="space-y-3.5">
-              <div>
+          <div className="lg:col-span-7 w-full min-w-0 flex flex-col justify-between space-y-5">
+            <div className="w-full min-w-0 space-y-3.5">
+              <div className="w-full min-w-0">
                 <PrincessEditableText
                   id={`style-${current.id}-title`}
                   defaultText={current.title}
@@ -2120,7 +2123,8 @@ export function PrincessStrikingStylesBlock({ block = {}, onUpdate = () => {}, p
                   onUpdate={onUpdate}
                   previewMode={previewMode}
                   as="h3"
-                  className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#4A1228] leading-tight"
+                  wrapperClassName="block w-full max-w-full"
+                  className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#4A1228] leading-tight w-full break-words"
                 />
                 <PrincessEditableText
                   id={`style-${current.id}-tagline`}
@@ -2129,16 +2133,17 @@ export function PrincessStrikingStylesBlock({ block = {}, onUpdate = () => {}, p
                   onUpdate={onUpdate}
                   previewMode={previewMode}
                   as="p"
-                  className="text-xs sm:text-sm text-neutral-600 mt-2 leading-relaxed font-light"
+                  wrapperClassName="block w-full max-w-full"
+                  className="text-xs sm:text-sm text-neutral-600 mt-2 leading-relaxed font-light w-full break-words"
                 />
               </div>
 
               {/* Recommended Key Pieces Box */}
-              <div className="bg-[#FAF8F5] p-3 rounded-xl border border-neutral-200 flex items-center space-x-3">
+              <div className="bg-[#FAF8F5] p-3 rounded-xl border border-neutral-200 flex items-center space-x-3 w-full min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-black text-[#E3C77A] flex items-center justify-center shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <PrincessEditableText
                     id="style-curated-badge"
                     defaultText="Curated Key Pieces"
@@ -2260,7 +2265,7 @@ export function PrincessRareTimelessBlock({ onNavigate = () => {}, block, onUpda
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-[#C49A45]/40 bg-gradient-to-r from-[#380B1E] via-[#4A1228] to-[#260613] text-white p-6 sm:p-12">
           
-          <div className="absolute top-0 right-0 w-96 h-96 bg-[#C49A45]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="hidden md:block absolute top-0 right-0 w-96 h-96 bg-[#C49A45]/15 rounded-full blur-3xl pointer-events-none" />
 
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-[#E3C77A]/25 gap-4">
@@ -2894,7 +2899,7 @@ export function PrincessAtelierFilmBlock({ onNavigate = () => {}, block, onUpdat
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/30 pointer-events-none" />
 
-          <div className="relative z-10 max-w-2xl space-y-4 text-white">
+          <div className="relative z-10 w-full max-w-2xl space-y-3 sm:space-y-4 text-white">
             <div className="flex justify-center">
               <button
                 type="button"
@@ -2940,7 +2945,7 @@ export function PrincessAtelierFilmBlock({ onNavigate = () => {}, block, onUpdat
               <button
                 type="button"
                 onClick={() => onNavigate("about")}
-                className="inline-flex items-center space-x-2 bg-white/20 hover:bg-white text-white hover:text-[#4A1228] border border-white/40 px-6 py-2.5 rounded-full text-xs font-bold tracking-wider uppercase transition"
+                className="inline-flex items-center space-x-2 bg-white/20 hover:bg-white text-white hover:text-[#4A1228] border border-white/40 px-4 sm:px-6 py-2.5 rounded-full text-[11px] sm:text-xs font-bold tracking-wider uppercase transition"
               >
                 <PrincessEditableText
                   id="atelier-cta"

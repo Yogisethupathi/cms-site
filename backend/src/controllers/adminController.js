@@ -29,6 +29,7 @@ const Asset = require("../models/Asset");
 const SyncItem = require("../models/SyncItem");
 const Ticket = require("../models/Ticket");
 const { isSuperAdminRole, normalizeRole } = require("../middleware/auth");
+const { normalizeTicketAttachments, serializeTicket } = require("../utils/ticketHelpers");
 const { ROLES } = User;
 
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -395,7 +396,20 @@ const deleteStaff = asyncHandler(async (req, res) => {
 
 // POST /api/admin/tickets - Admin Panel submits engineering ticket to Developer queue
 const submitTicket = asyncHandler(async (req, res) => {
-  const { fromName, issue, description, subject, message, severity, priority, category, id } = req.body || {};
+  const {
+    fromName,
+    issue,
+    description,
+    subject,
+    message,
+    severity,
+    priority,
+    category,
+    attachments,
+    screenshots,
+    images,
+    id,
+  } = req.body || {};
   const finalIssue = String(issue || subject || "").trim();
   const finalDesc = String(description || message || "").trim();
   const finalFrom = String(fromName || req.user?.name || req.user?.email || "Admin User").trim();
@@ -408,6 +422,7 @@ const submitTicket = asyncHandler(async (req, res) => {
   const ticketId = String(id || `DEV-${Math.floor(1000 + Math.random() * 9000)}`).trim();
   const rawSev = severity || priority || "medium";
   const safeSeverity = ["low", "medium", "high", "critical"].includes(rawSev) ? rawSev : "medium";
+  const safeAttachments = normalizeTicketAttachments(attachments || screenshots || images);
   const created = await Ticket.create({
     ticketId,
     fromName: finalFrom,
@@ -416,10 +431,11 @@ const submitTicket = asyncHandler(async (req, res) => {
     severity: safeSeverity,
     status: "open",
     category: String(category || "Operations").trim(),
+    attachments: safeAttachments,
     createdBy: req.user?._id || undefined,
     history: [{ timestamp: now, event: `Ticket logged by ${finalFrom}` }],
   });
-  res.status(201).json({ success: true, data: created });
+  res.status(201).json({ success: true, data: serializeTicket(created) });
 });
 
 module.exports = {

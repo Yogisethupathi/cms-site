@@ -1,9 +1,16 @@
+const path = require('path');
 const dns = require('dns');
-dns.setServers(['8.8.8.8', '1.1.1.1']);
+require('./backend/node_modules/dotenv').config({ path: path.resolve(__dirname, 'backend/.env') });
+if (process.env.DNS_SERVERS) {
+  dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean));
+}
 const mongoose = require('./backend/node_modules/mongoose');
 
 async function check() {
-  const uri = "mongodb+srv://harshithajothi2005_db_user:harshi2005@cluster0.pe2ndiu.mongodb.net/cms_database?retryWrites=true&w=majority";
+  const uri = process.env.CMS_MONGO_URI || process.env.MONGO_URI;
+  if (!uri) {
+    throw new Error('CMS_MONGO_URI / MONGO_URI is not set in backend/.env');
+  }
   await mongoose.connect(uri);
   const db = mongoose.connection.db;
 

@@ -65,15 +65,15 @@ export default function ProductPricingModal({
   if (!isOpen || typeof document === "undefined") return null;
 
   const usage = statusData?.usage || {
-    activeProducts: 49,
-    purchasedLimit: 49,
-    remainingSlots: 0,
+    activeProducts: 0,
+    purchasedLimit: 50,
+    remainingSlots: 50,
     currentTier: "free",
     totalPaid: 0,
   };
 
   const tiers = statusData?.tiers || [
-    { tier: "free", label: "Free Starter", limit: 49, price: 0, description: "Up to 49 active products" },
+    { tier: "free", label: "Free Starter", limit: 50, price: 0, description: "Up to 50 active products" },
     { tier: "tier_50", label: "50 Products Package", limit: 50, price: 1000, description: "Expand catalog to 50 products" },
     { tier: "tier_100", label: "100 Products Package", limit: 100, price: 1500, description: "Scale catalog to 100 products" },
     { tier: "tier_150", label: "150 Products Package", limit: 150, price: 2000, description: "Scale catalog to 150 products" },
@@ -140,27 +140,27 @@ export default function ProductPricingModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[500] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[500] bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget && !checkoutStep) onClose?.();
       }}
-      style={{ fontFamily: "Inter, system-ui, sans-serif" }}
+      style={{ fontFamily: '"Geist", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
     >
-      <div className="w-full max-w-4xl bg-[#0f1422] text-white rounded-3xl border border-white/15 shadow-2xl overflow-hidden flex flex-col my-auto animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-4xl bg-[#edf1f5] text-[#0f172a] rounded-3xl border border-[#d8e1ea] shadow-2xl overflow-hidden flex flex-col my-auto animate-in zoom-in-95 duration-200">
         {/* Header Bar */}
-        <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-indigo-950/60 via-purple-950/40 to-slate-900/60">
+        <div className="px-6 py-5 border-b border-[#d8e1ea] flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
-              <Sparkles className="w-5 h-5" />
+            <span className="w-10 h-10 rounded-2xl bg-[#0f172a] flex items-center justify-center text-white shadow-xs">
+              <Sparkles className="w-5 h-5 text-emerald-400" />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold tracking-tight text-white">Product Capacity &amp; Pricing</h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">Product Capacity &amp; Pricing</h2>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#edf3ec] text-[#346538] border border-[#bbf7d0]">
                   {usage.currentTier.toUpperCase().replace("_", " ")}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#64748b] mt-0.5">
                 Scale your store catalog with non-cumulative package pricing &amp; differential upgrades.
               </p>
             </div>
@@ -168,42 +168,44 @@ export default function ProductPricingModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl text-[#64748b] hover:text-[#0f172a] hover:bg-[#edf1f5] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Usage Stats Ribbon */}
-        <div className="px-6 py-3.5 bg-white/5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="px-6 py-3.5 bg-[#f8fafc] border-b border-[#d8e1ea] flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-6">
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase tracking-wider font-semibold">Active Products</span>
-              <span className="text-sm font-bold text-white">
-                {usage.activeProducts} <span className="text-slate-400 text-xs font-normal">/ {usage.purchasedLimit} allowed</span>
+              <span className="text-[#64748b] block text-[10px] uppercase tracking-wider font-semibold">Active Products</span>
+              <span className="text-sm font-bold text-[#0f172a]">
+                {usage.activeProducts} <span className="text-[#64748b] text-xs font-normal">/ {usage.purchasedLimit} allowed</span>
               </span>
             </div>
-            <div className="h-7 w-px bg-white/10" />
+            <div className="h-7 w-px bg-[#d8e1ea]" />
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase tracking-wider font-semibold">Available Slots</span>
-              <span className={`text-sm font-bold ${usage.remainingSlots === 0 ? "text-rose-400" : "text-emerald-400"}`}>
+              <span className="text-[#64748b] block text-[10px] uppercase tracking-wider font-semibold">Available Slots</span>
+              <span className={`text-sm font-bold ${usage.remainingSlots === 0 ? "text-[#c4242a]" : "text-[#2e7d32]"}`}>
                 {usage.remainingSlots} slots remaining
               </span>
             </div>
-            <div className="h-7 w-px bg-white/10" />
+            <div className="h-7 w-px bg-[#d8e1ea]" />
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase tracking-wider font-semibold">Total Paid to Date</span>
-              <span className="text-sm font-bold text-amber-300">{money(usage.totalPaid)}</span>
+              <span className="text-[#64748b] block text-[10px] uppercase tracking-wider font-semibold">Total Paid to Date</span>
+              <span className="text-sm font-bold text-[#0f172a]">{money(usage.totalPaid)}</span>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+          <div className="flex items-center gap-1 bg-[#edf1f5] p-1 rounded-xl border border-[#d8e1ea]">
             <button
               type="button"
               onClick={() => { setActiveTab("packages"); setCheckoutStep(null); }}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                activeTab === "packages" ? "bg-indigo-600 text-white shadow" : "text-slate-400 hover:text-white"
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === "packages"
+                  ? "bg-white text-[#0f172a] shadow-xs border border-[#d8e1ea]"
+                  : "text-[#64748b] hover:text-[#0f172a]"
               }`}
             >
               <Package className="w-3.5 h-3.5 inline mr-1.5" />
@@ -212,8 +214,10 @@ export default function ProductPricingModal({
             <button
               type="button"
               onClick={() => { setActiveTab("history"); setCheckoutStep(null); }}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                activeTab === "history" ? "bg-indigo-600 text-white shadow" : "text-slate-400 hover:text-white"
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === "history"
+                  ? "bg-white text-[#0f172a] shadow-xs border border-[#d8e1ea]"
+                  : "text-[#64748b] hover:text-[#0f172a]"
               }`}
             >
               <History className="w-3.5 h-3.5 inline mr-1.5" />
@@ -225,38 +229,38 @@ export default function ProductPricingModal({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto max-h-[68vh]">
           {checkoutStep === "confirm" && pendingTxn ? (
-            <div className="max-w-lg mx-auto bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-6 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="max-w-lg mx-auto bg-white border border-[#d8e1ea] rounded-2xl p-6 shadow-sm animate-in zoom-in-95 duration-150">
               <div className="flex items-center gap-3 mb-4">
-                <span className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                <span className="w-9 h-9 rounded-xl bg-[#edf1f5] border border-[#d8e1ea] text-[#0f172a] flex items-center justify-center">
                   <CreditCard className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-white">Confirm Differential Upgrade</h3>
-                  <p className="text-xs text-slate-400">Transaction ID: {pendingTxn.transactionId}</p>
+                  <h3 className="text-base font-bold text-[#0f172a]">Confirm Differential Upgrade</h3>
+                  <p className="text-xs text-[#64748b]">Transaction ID: {pendingTxn.transactionId}</p>
                 </div>
               </div>
 
-              <div className="space-y-3 bg-black/40 rounded-xl p-4 border border-white/10 text-xs mb-5">
+              <div className="space-y-3 bg-[#f8fafc] rounded-xl p-4 border border-[#d8e1ea] text-xs mb-5">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Target Package:</span>
-                  <span className="font-semibold text-white">{pendingTxn.targetLimit} Products Limit</span>
+                  <span className="text-[#64748b]">Target Package:</span>
+                  <span className="font-semibold text-[#0f172a]">{pendingTxn.targetLimit} Products Limit</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Full Package Price:</span>
-                  <span className="font-semibold text-slate-300">{money(pendingTxn.packagePrice)}</span>
+                  <span className="text-[#64748b]">Full Package Price:</span>
+                  <span className="font-semibold text-[#334155]">{money(pendingTxn.packagePrice)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Already Paid Credit:</span>
-                  <span className="font-semibold text-emerald-400">- {money(pendingTxn.creditApplied)}</span>
+                  <span className="text-[#64748b]">Already Paid Credit:</span>
+                  <span className="font-semibold text-[#2e7d32]">- {money(pendingTxn.creditApplied)}</span>
                 </div>
-                <div className="border-t border-white/10 pt-2 flex justify-between text-sm font-bold">
-                  <span className="text-indigo-300">Differential Amount Payable:</span>
-                  <span className="text-white text-base">{money(pendingTxn.amountCharged)}</span>
+                <div className="border-t border-[#d8e1ea] pt-2 flex justify-between text-sm font-bold">
+                  <span className="text-[#0f172a]">Differential Amount Payable:</span>
+                  <span className="text-[#0f172a] text-base">{money(pendingTxn.amountCharged)}</span>
                 </div>
               </div>
 
-              <div className="p-3 bg-indigo-950/40 border border-indigo-500/20 rounded-xl text-xs text-indigo-200 mb-5 flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+              <div className="p-3 bg-[#edf3ec] border border-[#bbf7d0] rounded-xl text-xs text-[#346538] mb-5 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#2e7d32] shrink-0 mt-0.5" />
                 <span>
                   Differential guarantee: You are only charged the ₹{pendingTxn.amountCharged} difference. Additional product slots unlock instantly upon verified payment.
                 </span>
@@ -266,14 +270,14 @@ export default function ProductPricingModal({
                 <button
                   type="button"
                   onClick={() => setCheckoutStep(null)}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-white/20 text-xs font-semibold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl border border-[#d8e1ea] bg-white text-xs font-semibold text-[#334155] hover:bg-[#f8fafc] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSimulatePayment("success")}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/25 hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Pay {money(pendingTxn.amountCharged)} &amp; Unlock</span>
                   <ChevronRight className="w-4 h-4" />
@@ -281,47 +285,47 @@ export default function ProductPricingModal({
               </div>
             </div>
           ) : checkoutStep === "paying" ? (
-            <div className="py-16 text-center">
-              <div className="w-12 h-12 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <h3 className="text-base font-bold text-white">Verifying Secure Payment...</h3>
-              <p className="text-xs text-slate-400 mt-1">Contacting payment gateway and verifying signature</p>
+            <div className="py-16 text-center bg-white rounded-2xl border border-[#d8e1ea]">
+              <div className="w-12 h-12 border-3 border-[#0f172a] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+              <h3 className="text-base font-bold text-[#0f172a]">Verifying Secure Payment...</h3>
+              <p className="text-xs text-[#64748b] mt-1">Contacting payment gateway and verifying signature</p>
             </div>
           ) : checkoutStep === "success" ? (
-            <div className="max-w-md mx-auto text-center py-8">
-              <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/30">
+            <div className="max-w-md mx-auto text-center py-8 bg-white rounded-2xl border border-[#d8e1ea] p-6">
+              <div className="w-16 h-16 bg-[#edf3ec] text-[#2e7d32] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#bbf7d0]">
                 <Check className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-white">Payment Verified &amp; Slots Unlocked!</h3>
-              <p className="text-xs text-slate-300 mt-2 mb-6">
-                Your store has been upgraded to <strong className="text-emerald-400">{usage.purchasedLimit} active products</strong>. You can now immediately add new products.
+              <h3 className="text-xl font-bold text-[#0f172a]">Payment Verified &amp; Slots Unlocked!</h3>
+              <p className="text-xs text-[#64748b] mt-2 mb-6">
+                Your store has been upgraded to <strong className="text-[#2e7d32]">{usage.purchasedLimit} active products</strong>. You can now immediately add new products.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
               >
                 Return to Product Creator
               </button>
             </div>
           ) : checkoutStep === "error" ? (
-            <div className="max-w-md mx-auto text-center py-8">
-              <div className="w-16 h-16 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-500/30">
+            <div className="max-w-md mx-auto text-center py-8 bg-white rounded-2xl border border-[#d8e1ea] p-6">
+              <div className="w-16 h-16 bg-[#fdebec] text-[#c4242a] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#f5c2c7]">
                 <AlertCircle className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-white">Payment Unsuccessful</h3>
-              <p className="text-xs text-rose-300 mt-2 mb-6">{errorMessage || "The payment transaction could not be verified."}</p>
+              <h3 className="text-xl font-bold text-[#0f172a]">Payment Unsuccessful</h3>
+              <p className="text-xs text-[#9f2f2d] mt-2 mb-6">{errorMessage || "The payment transaction could not be verified."}</p>
               <div className="flex gap-3 justify-center">
                 <button
                   type="button"
                   onClick={() => setCheckoutStep(null)}
-                  className="px-5 py-2.5 rounded-xl border border-white/20 text-xs font-semibold text-slate-300 hover:bg-white/5 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl border border-[#d8e1ea] bg-white text-xs font-semibold text-[#334155] hover:bg-[#f8fafc] cursor-pointer"
                 >
                   Back to Packages
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSimulatePayment("success")}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-bold shadow-xs cursor-pointer"
                 >
                   Retry Payment
                 </button>
@@ -330,11 +334,11 @@ export default function ProductPricingModal({
           ) : activeTab === "packages" ? (
             <div>
               {usage.isLimitReached && (
-                <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200">
-                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="mb-6 p-4 rounded-2xl bg-[#fbf3db] border border-[#f5d08a] flex items-start gap-3 text-xs text-[#956400]">
+                  <AlertCircle className="w-5 h-5 text-[#92400e] shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold text-amber-300 text-sm">Product Limit Reached ({usage.purchasedLimit} Active Products)</h4>
-                    <p className="mt-1 text-slate-300">
+                    <h4 className="font-bold text-[#92400e] text-sm">Product Limit Reached ({usage.purchasedLimit} Active Products)</h4>
+                    <p className="mt-1 text-[#78350f]">
                       You have utilized all {usage.purchasedLimit} product slots. To publish additional products, choose an upgrade package below. Any previously paid amounts are credited automatically!
                     </p>
                   </div>
@@ -342,7 +346,7 @@ export default function ProductPricingModal({
               )}
 
               {errorMessage && (
-                <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                <div className="mb-4 p-3 rounded-xl bg-[#fdebec] border border-[#f5c2c7] text-[#9f2f2d] text-xs">
                   {errorMessage}
                 </div>
               )}
@@ -358,53 +362,53 @@ export default function ProductPricingModal({
                       key={t.tier}
                       className={`relative rounded-2xl border p-5 flex flex-col justify-between transition-all ${
                         isCurrent
-                          ? "bg-indigo-950/40 border-indigo-500/60 shadow-lg shadow-indigo-500/10 ring-1 ring-indigo-500/40"
+                          ? "bg-white border-2 border-[#0f172a] shadow-md"
                           : isPast
-                          ? "bg-white/5 border-white/10 opacity-60"
-                          : "bg-slate-900/60 border-white/15 hover:border-indigo-400/50 hover:bg-slate-900/90"
+                          ? "bg-[#f8fafc] border-[#d8e1ea] opacity-70"
+                          : "bg-white border-[#d8e1ea] hover:border-[#94a3b8] hover:shadow-md"
                       }`}
                     >
                       {isCurrent && (
-                        <span className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500 text-white tracking-wide shadow">
+                        <span className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0f172a] text-white tracking-wide shadow-xs">
                           CURRENT PLAN
                         </span>
                       )}
 
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <h4 className="text-base font-bold text-white">{t.label}</h4>
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white/10 text-slate-300">
+                          <h4 className="text-base font-bold text-[#0f172a]">{t.label}</h4>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-[#edf1f5] text-[#334155] border border-[#d8e1ea]">
                             {t.limit} Products
                           </span>
                         </div>
 
                         <div className="my-3">
                           <div className="flex items-baseline gap-1">
-                            <span className="text-2xl font-extrabold text-white">
+                            <span className="text-2xl font-extrabold text-[#0f172a]">
                               {t.price === 0 ? "Free" : money(t.price)}
                             </span>
-                            {t.price > 0 && <span className="text-slate-400 text-xs">total package</span>}
+                            {t.price > 0 && <span className="text-[#64748b] text-xs">total package</span>}
                           </div>
                           {differential < t.price && differential > 0 && (
-                            <p className="text-[11px] font-semibold text-emerald-400 mt-1">
+                            <p className="text-[11px] font-semibold text-[#2e7d32] mt-1">
                               Only {money(differential)} difference with credit
                             </p>
                           )}
                         </div>
 
-                        <p className="text-xs text-slate-400 mb-4">{t.description}</p>
+                        <p className="text-xs text-[#64748b] mb-4">{t.description}</p>
 
-                        <ul className="space-y-2 text-xs text-slate-300 mb-5">
+                        <ul className="space-y-2 text-xs text-[#334155] mb-5">
                           <li className="flex items-center gap-2">
-                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <Check className="w-3.5 h-3.5 text-[#2e7d32] shrink-0" />
                             <span>Up to {t.limit} active sellable items</span>
                           </li>
                           <li className="flex items-center gap-2">
-                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <Check className="w-3.5 h-3.5 text-[#2e7d32] shrink-0" />
                             <span>Dynamic Category &amp; Subcategory filters</span>
                           </li>
                           <li className="flex items-center gap-2">
-                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <Check className="w-3.5 h-3.5 text-[#2e7d32] shrink-0" />
                             <span>Instant storefront live sync</span>
                           </li>
                         </ul>
@@ -412,11 +416,11 @@ export default function ProductPricingModal({
 
                       <div>
                         {isCurrent ? (
-                          <div className="w-full py-2.5 rounded-xl bg-white/10 text-center text-xs font-bold text-slate-300">
+                          <div className="w-full py-2.5 rounded-xl bg-[#edf1f5] border border-[#d8e1ea] text-center text-xs font-bold text-[#334155]">
                             Active Package
                           </div>
                         ) : isPast ? (
-                          <div className="w-full py-2.5 rounded-xl bg-white/5 text-center text-xs font-semibold text-slate-500">
+                          <div className="w-full py-2.5 rounded-xl bg-[#f8fafc] border border-[#d8e1ea] text-center text-xs font-semibold text-[#64748b]">
                             Included in Current Plan
                           </div>
                         ) : (
@@ -424,7 +428,7 @@ export default function ProductPricingModal({
                             type="button"
                             disabled={processingTier === t.tier}
                             onClick={() => handleStartUpgrade(t)}
-                            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="w-full py-2.5 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
                             <span>Upgrade for {money(differential)}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -438,17 +442,17 @@ export default function ProductPricingModal({
             </div>
           ) : (
             <div>
-              <h3 className="text-sm font-bold text-white mb-3">Package Payment &amp; Upgrade History</h3>
+              <h3 className="text-sm font-bold text-[#0f172a] mb-3">Package Payment &amp; Upgrade History</h3>
               {transactions.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
+                <div className="py-12 text-center text-[#64748b] text-xs bg-white rounded-2xl border border-[#d8e1ea]">
                   <History className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   No payment transactions recorded yet. Free starter tier is active.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto bg-white rounded-2xl border border-[#d8e1ea]">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-white/10 text-slate-400 font-semibold">
+                      <tr className="bg-[#f8fafc] border-b border-[#d8e1ea] text-[#64748b] font-semibold">
                         <th className="py-2.5 px-3">Date</th>
                         <th className="py-2.5 px-3">Transaction ID</th>
                         <th className="py-2.5 px-3">Package Limit</th>
@@ -457,10 +461,10 @@ export default function ProductPricingModal({
                         <th className="py-2.5 px-3">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-[#f1f5f9]">
                       {transactions.map((txn) => (
-                        <tr key={txn._id || txn.transactionId} className="hover:bg-white/5">
-                          <td className="py-3 px-3 text-slate-300">
+                        <tr key={txn._id || txn.transactionId} className="hover:bg-[#f8fafc]">
+                          <td className="py-3 px-3 text-[#334155]">
                             {new Date(txn.createdAt).toLocaleDateString("en-IN", {
                               day: "2-digit",
                               month: "short",
@@ -469,18 +473,18 @@ export default function ProductPricingModal({
                               minute: "2-digit",
                             })}
                           </td>
-                          <td className="py-3 px-3 font-mono text-slate-400">{txn.transactionId}</td>
-                          <td className="py-3 px-3 font-semibold text-white">{txn.targetLimit} Products</td>
-                          <td className="py-3 px-3 text-slate-400">{money(txn.creditApplied)}</td>
-                          <td className="py-3 px-3 font-bold text-emerald-400">{money(txn.amountCharged)}</td>
+                          <td className="py-3 px-3 font-mono text-[#64748b]">{txn.transactionId}</td>
+                          <td className="py-3 px-3 font-semibold text-[#0f172a]">{txn.targetLimit} Products</td>
+                          <td className="py-3 px-3 text-[#64748b]">{money(txn.creditApplied)}</td>
+                          <td className="py-3 px-3 font-bold text-[#2e7d32]">{money(txn.amountCharged)}</td>
                           <td className="py-3 px-3">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 txn.paymentStatus === "verified"
-                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                  ? "bg-[#edf3ec] text-[#346538] border border-[#bbf7d0]"
                                   : txn.paymentStatus === "pending"
-                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                  : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                                  ? "bg-[#fbf3db] text-[#956400] border border-[#f5d08a]"
+                                  : "bg-[#fdebec] text-[#9f2f2d] border border-[#f5c2c7]"
                               }`}
                             >
                               {txn.paymentStatus.toUpperCase()}

@@ -85,9 +85,33 @@ const rules = {
 
   // Ticket creation
   ticketCreate: [
-    body("subject").isString().trim().isLength({ min: 3, max: 200 }).withMessage("Subject must be between 3 and 200 characters"),
-    body("message").isString().trim().isLength({ min: 5, max: 5000 }).withMessage("Message must be between 5 and 5,000 characters"),
-    body("priority").optional().isIn(["low", "medium", "high", "urgent"]).withMessage("Invalid priority value"),
+    body("issue")
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ min: 3, max: 200 })
+      .withMessage("Issue summary must be between 3 and 200 characters"),
+    body("subject")
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ min: 3, max: 200 })
+      .withMessage("Subject must be between 3 and 200 characters"),
+    body("description")
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ min: 5, max: 5000 })
+      .withMessage("Description must be between 5 and 5,000 characters"),
+    body("message")
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ min: 5, max: 5000 })
+      .withMessage("Message must be between 5 and 5,000 characters"),
+    body("severity").optional().isIn(["low", "medium", "high", "critical"]).withMessage("Invalid severity value"),
+    body("priority").optional().isIn(["low", "medium", "high", "urgent", "critical"]).withMessage("Invalid priority value"),
+    body("attachments").optional().isArray({ max: 5 }).withMessage("Up to 5 attachments are allowed"),
   ],
 
   // Enquiry & Feedback

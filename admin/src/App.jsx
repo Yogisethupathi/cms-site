@@ -113,11 +113,11 @@ export default function AdminApp() {
                     ADMIN PANEL MASTER TOPBAR (Claymorphism + Anti-AI Slop)
                    ───────────────────────────────────────────────────────────── */}
                 <header className="sticky top-0 z-50 bg-[#edf1f5]/90 backdrop-blur-md text-[#0f172a] border-b border-[#d8e1ea]">
-                  <div className="max-w-[1920px] mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
+                  <div className="max-w-[1920px] mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4">
                     {/* Admin Brand */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <div
-                        className="w-8 h-8 rounded-xl bg-[#18181b] flex items-center justify-center font-semibold text-white text-xs shadow-sm"
+                        className="w-8 h-8 rounded-xl bg-[#18181b] flex items-center justify-center font-semibold text-white text-xs shadow-sm shrink-0"
                         style={{
                           boxShadow:
                             "3px 3px 7px rgba(160, 175, 195, 0.4), inset 1px 1px 2px rgba(255,255,255,0.3)",
@@ -125,7 +125,7 @@ export default function AdminApp() {
                       >
                         <ShoppingBag className="w-4 h-4 text-white" />
                       </div>
-                      <div className="flex flex-col">
+                      <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-2">
                           <ScrollLetterReveal
                             as="span"
@@ -134,20 +134,20 @@ export default function AdminApp() {
                             mode="words"
                           />
                         </div>
-                        <span className="text-[11px] text-[#64748b]">
+                        <span className="hidden sm:block text-[11px] text-[#64748b] truncate">
                           Multi-Website Registry, Orders, Catalog CRM & Analytics
                         </span>
                       </div>
                     </div>
 
                     {/* Cross-App Navigation & User Actions */}
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                       {/* Link to Main Storefront */}
                       <button
                         type="button"
                         onClick={handleReturnToMainApp}
                         title="Launch the Main Website Storefront & Template Editor"
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium clay-btn text-[#0f172a] cursor-pointer"
+                        className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium clay-btn text-[#0f172a] cursor-pointer"
                       >
                         <Globe className="w-3.5 h-3.5 text-[#0f172a]" />
                         <span className="hidden sm:inline">Main Website</span>
@@ -156,16 +156,16 @@ export default function AdminApp() {
 
                       {/* Active Authenticated Admin Persona Badge */}
                       {user && !user.isGuest && (
-                        <div className="flex items-center gap-2 pl-2 border-l border-[#d8e1ea]">
-                          <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white border border-[#d8e1ea] shadow-2xs">
+                        <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-[#d8e1ea]">
+                          <div className="flex items-center gap-2 px-2 sm:px-2.5 py-1 rounded-xl bg-white border border-[#d8e1ea] shadow-2xs">
                             <div
                               className={`w-5 h-5 rounded-md bg-gradient-to-tr ${
                                 user.avatarBg || "from-slate-700 to-slate-900"
-                              } text-white flex items-center justify-center text-[10px] font-bold`}
+                              } text-white flex items-center justify-center text-[10px] font-bold shrink-0`}
                             >
                               {user.initials || "AD"}
                             </div>
-                            <div className="flex flex-col text-left">
+                            <div className="hidden sm:flex flex-col text-left">
                               <span className="text-[11px] font-bold text-[#0f172a] leading-tight truncate max-w-[110px]">
                                 {user.name}
                               </span>

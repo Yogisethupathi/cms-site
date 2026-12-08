@@ -1,4 +1,5 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { lazy, Suspense, useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete, getStoredAccessToken } from "@shared/utils/apiClient.js";
 import { showToast as triggerGooeyToast } from "./utils/toast.js";
 import { PLACEHOLDER_IMAGES } from "./placeholders.js";
@@ -42,7 +43,10 @@ import FeedbackModal from "./components/FeedbackModal.jsx";
 import PlainLandingPage from "./components/PlainLandingPage.jsx";
 import ConfirmModal from "./components/ConfirmModal.jsx";
 import PricingModal from "./components/PricingModal.jsx";
+import LazyLoader from "./components/LazyLoader.jsx";
 import BottomMenu from "./components/ui/bottom-menu.tsx";
+
+const BusinessBrandingForm = lazy(() => import("./components/BusinessBrandingForm.jsx"));
 import AccountPage from "./components/AccountPage.jsx";
 import FavoritesPage from "./components/FavoritesPage.jsx";
 
@@ -775,6 +779,23 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
   }, [activePage, onPageChange]);
 
   const [recent, setRecent] = useState([]);
+  const [templatesBrandingOpen, setTemplatesBrandingOpen] = useState(false);
+
+  // Ask for Business Information (name + logo) in a popup when routing to #templates
+  useEffect(() => {
+    if (activePage !== "home" || homeMode !== "templates") return;
+    try {
+      if (sessionStorage.getItem("sites_clone_templates_branding_prompted") === "1") return;
+    } catch {}
+    setTemplatesBrandingOpen(true);
+  }, [activePage, homeMode]);
+
+  const dismissTemplatesBranding = () => {
+    try {
+      sessionStorage.setItem("sites_clone_templates_branding_prompted", "1");
+    } catch {}
+    setTemplatesBrandingOpen(false);
+  };
   const [siteAvailabilityMap, setSiteAvailabilityMap] = useState({});
   const [activeView, setActiveView] = useState("reorder");
   const [search, setSearch] = useState("");
@@ -810,7 +831,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
   // Toolbar interactive menus state
   const [openDropdown, setOpenDropdown] = useState(null); // 'newSite' | 'notifications' | 'apps' | 'options' | 'profile' | null
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
   const [trash, setTrash] = useState([]);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
@@ -1868,13 +1889,11 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
 
                   <div className="max-h-96 overflow-y-auto divide-y divide-gray-100">
                     {notifications.length === 0 ? (
-                      <div className="py-12 px-4 text-center">
-                        <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
-                          <Check className="w-6 h-6" />
-                        </div>
-                        <p className="text-sm font-medium text-gray-700">All caught up!</p>
-                        <p className="text-xs text-gray-400 mt-1">No new notifications at this time.</p>
-                      </div>
+                      <LazyLoader
+                        fullScreen={false}
+                        message="Loading notifications..."
+                        subtitle="Checking for live updates..."
+                      />
                     ) : (
                       notifications.map((item) => {
                         const IconComponent = item.icon || Sparkles;
@@ -2450,7 +2469,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-6 sm:gap-x-8 sm:gap-y-7 lg:gap-x-12 lg:gap-y-8 xl:gap-x-16 2xl:gap-x-20">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-4 lg:gap-1">
                     {displayedTemplates.map((tpl) => {
                       const Thumb = THUMBS[tpl.id] || BlankThumb;
                       const isFavorite = favoriteTemplates.includes(tpl.id);
@@ -2459,11 +2478,11 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                         <div
                           key={tpl.id}
                           onClick={() => openTemplate(tpl)}
-                          className="group rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-[0_4px_16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_24px_50px_rgba(2,6,23,0.38),0_10px_24px_rgba(15,23,42,0.28)] hover:border-slate-300 hover:-translate-y-1.5 hover:scale-[1.015] transition-all duration-300 ease-out flex flex-col justify-between cursor-pointer"
+                          className="group w-[calc(100%-5px)] mx-auto rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-[0_4px_16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_24px_50px_rgba(2,6,23,0.38),0_10px_24px_rgba(15,23,42,0.28)] hover:border-slate-300 hover:-translate-y-1.5 hover:scale-[1.015] transition-all duration-300 ease-out flex flex-col justify-between cursor-pointer"
                         >
                           <div>
                             {/* Thumbnail with Zero Image Padding */}
-                            <div className="relative w-full aspect-[16/10] overflow-hidden bg-slate-950">
+                            <div className="relative w-full aspect-[3/2] overflow-hidden bg-slate-950">
                               <div className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105">
                                 <Thumb />
                               </div>
@@ -2539,11 +2558,11 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                             </div>
 
                             {/* Card Content with Refined Alignment and Typography */}
-                            <div className="p-2.5 pt-1.5 pb-2 flex flex-col justify-center">
-                              <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider truncate leading-tight">
+                            <div className="px-[10px] pt-[4px] pb-[5px] flex flex-col justify-center">
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate leading-tight">
                                 {tpl.tag || tpl.category}
                               </div>
-                              <h4 className="font-bold text-slate-900 text-xs mt-0.5 truncate group-hover:text-blue-600 transition-colors leading-snug">
+                              <h4 className="font-bold text-slate-900 text-[13.5px] mt-0.5 truncate group-hover:text-blue-600 transition-colors leading-snug">
                                 {tpl.title}
                               </h4>
                             </div>
@@ -2649,7 +2668,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-6 sm:gap-x-8 sm:gap-y-7 lg:gap-x-12 lg:gap-y-8 xl:gap-x-16 2xl:gap-x-20">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-4 lg:gap-1">
             {visibleRecent.map((site) => {
               if (!site) return null;
               const Thumb = (site.thumb && THUMBS[site.thumb]) || BlankThumb;
@@ -2657,9 +2676,9 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                 <div
                   key={site.id}
                   onClick={() => openRecent(site)}
-                  className="group relative bg-white border border-slate-200/90 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 ease-out flex flex-col shadow-[0_4px_16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_24px_50px_rgba(2,6,23,0.38),0_10px_24px_rgba(15,23,42,0.28)] hover:border-slate-300 hover:-translate-y-1.5 hover:scale-[1.015]"
+                  className="group relative w-[calc(100%-5px)] mx-auto bg-white border border-slate-200/90 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 ease-out flex flex-col shadow-[0_4px_16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_24px_50px_rgba(2,6,23,0.38),0_10px_24px_rgba(15,23,42,0.28)] hover:border-slate-300 hover:-translate-y-1.5 hover:scale-[1.015]"
                 >
-                  <div className="relative w-full aspect-[16/10] overflow-hidden bg-slate-100">
+                  <div className="relative w-full aspect-[3/2] overflow-hidden bg-slate-100">
                     {(isSiteDisabled(site.id) || (site.templateId && isSiteDisabled(site.templateId))) && (
                       <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-600 text-white shadow-md flex items-center gap-1 border border-rose-400">
                         <Power className="w-2.5 h-2.5" /> Suspended
@@ -2696,7 +2715,7 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                     )}
                   </div>
                   
-                  <div className="flex items-center justify-between px-2.5 py-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between px-[6px] pt-[2px] pb-[1px] border-t border-slate-100">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="clay-bubble w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                         <Globe className="w-3 h-3" />
@@ -3281,6 +3300,40 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
         currentUser={currentUser}
         onToast={showToast}
       />
+
+      {/* Business Information Popup on #templates route */}
+      {templatesBrandingOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={dismissTemplatesBranding}
+            className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto"
+          >
+            <div
+              data-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg my-auto animate-in zoom-in-95 duration-150"
+            >
+              <Suspense
+                fallback={
+                  <div className="bg-white rounded-3xl p-8 flex items-center justify-center shadow-2xl">
+                    <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                }
+              >
+                <BusinessBrandingForm
+                  onClose={dismissTemplatesBranding}
+                  onSkip={dismissTemplatesBranding}
+                  onSaved={() => {
+                    dismissTemplatesBranding();
+                    showToast("Business branding saved! Select a template to apply it.");
+                  }}
+                />
+              </Suspense>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -35,21 +35,9 @@ async function connectDB() {
         console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
         return conn.connection;
       })
-      .catch(async (err) => {
+      .catch((err) => {
         connecting = null;
-        console.warn(`MongoDB primary connection notice: ${err.message}.`);
-        if (!process.env.VERCEL && uri !== "mongodb://127.0.0.1:27017/cms_database") {
-          console.log("[db] Attempting local MongoDB connection (mongodb://127.0.0.1:27017/cms_database)...");
-          try {
-            const localConn = await mongoose.connect("mongodb://127.0.0.1:27017/cms_database", {
-              serverSelectionTimeoutMS: 3000,
-            });
-            console.log(`MongoDB connected (local): ${localConn.connection.host}/${localConn.connection.name}`);
-            return localConn.connection;
-          } catch (localErr) {
-            console.warn("[db] Local connection failed:", localErr.message);
-          }
-        }
+        console.warn(`MongoDB connection notice: ${err.message}.`);
         return null;
       });
   }

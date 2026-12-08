@@ -589,30 +589,30 @@ export default function CMSProductsView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* ── 1. HEADER (Claymorphism & Anti-AI Slop) ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-0.5">
-            <h1 className="text-xl sm:text-[22px] font-bold tracking-tight text-[#0f172a]">
+          <div className="flex flex-wrap items-center gap-2 mb-0.5">
+            <h1 className="text-lg sm:text-[22px] font-bold tracking-tight text-[#0f172a]">
               Products & Stock Management
             </h1>
             <span className="clay-pill text-[10px] font-semibold text-[#0f172a] uppercase tracking-wider">
               Multi-Store Inventory
             </span>
           </div>
-          <p className="text-xs text-[#64748b] font-medium">
+          <p className="text-[11px] sm:text-xs text-[#64748b] font-medium">
             Real-time catalog synchronization, category taxonomy, and automated tiered product capacity
           </p>
         </div>
 
         {/* Action Buttons matching Admin UI */}
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0">
           {onAddProduct && (
             <button
               type="button"
               onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-sm active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-sm active:scale-95 transition-all cursor-pointer"
               title="Add a new product to inventory"
             >
               <Plus className="w-4 h-4" />
@@ -663,11 +663,11 @@ export default function CMSProductsView({
       </div>
 
       {/* ── SUBHEADER TABS ── */}
-      <div className="flex items-center gap-2 border-b border-[#d8e1ea] pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#d8e1ea] pb-2">
         <button
           type="button"
           onClick={() => setActiveTab("products")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "products"
               ? "bg-[#18181b] text-white shadow-xs"
               : "bg-white/60 text-[#64748b] hover:text-[#0f172a] hover:bg-white"
@@ -680,7 +680,7 @@ export default function CMSProductsView({
         <button
           type="button"
           onClick={() => setActiveTab("categories")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "categories"
               ? "bg-[#18181b] text-white shadow-xs"
               : "bg-white/60 text-[#64748b] hover:text-[#0f172a] hover:bg-white"
@@ -727,35 +727,35 @@ export default function CMSProductsView({
       ) : (
         <>
           {/* ── 2. KPI METRICS BAR (Tactile Clay Cards with Dual Bevels) ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
             {/* Total Products */}
-            <div className="p-4 sm:p-5 clay-card">
+            <div className="p-3 sm:p-4 lg:p-5 clay-card">
               <div className="flex items-center justify-between text-xs text-[#64748b] mb-1">
                 <span className="font-semibold">Total SKUs</span>
                 <Package className="w-4 h-4 text-[#64748b]" />
               </div>
-              <div className="text-[28px] font-bold tracking-tight text-[#0f172a] font-mono-numbers leading-none mt-2">
+              <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#0f172a] font-mono-numbers leading-none mt-1.5 sm:mt-2">
                 {totalCount}
               </div>
-              <div className="text-[11px] text-[#64748b] mt-2 font-medium">Across all registered stores</div>
+              <div className="text-[11px] text-[#64748b] mt-1.5 sm:mt-2 font-medium">Across all registered stores</div>
             </div>
 
             {/* In Stock */}
-            <div className="p-4 sm:p-5 clay-card">
+            <div className="p-3 sm:p-4 lg:p-5 clay-card">
               <div className="flex items-center justify-between text-xs text-[#2e7d32] mb-1">
                 <span className="font-semibold">Healthy Stock</span>
                 <CheckCircle2 className="w-4 h-4 text-[#2e7d32]" />
               </div>
-              <div className="text-[28px] font-bold tracking-tight text-[#2e7d32] font-mono-numbers leading-none mt-2">
+              <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#2e7d32] font-mono-numbers leading-none mt-1.5 sm:mt-2">
                 {inStockCount}
               </div>
-              <div className="text-[11px] text-[#64748b] mt-2 font-medium">Above reorder minimums</div>
+              <div className="text-[11px] text-[#64748b] mt-1.5 sm:mt-2 font-medium">Above reorder minimums</div>
             </div>
 
             {/* Low Stock Alerts */}
             <div
               onClick={() => setSelectedStatus(selectedStatus === "low_stock" ? "all" : "low_stock")}
-              className={`p-4 sm:p-5 clay-card clay-card-interactive transition-all cursor-pointer ${
+              className={`p-3 sm:p-4 lg:p-5 clay-card clay-card-interactive transition-all cursor-pointer ${
                 selectedStatus === "low_stock"
                   ? "ring-2 ring-[#92400e]/30 bg-[#fbf3db]/30"
                   : ""
@@ -763,18 +763,18 @@ export default function CMSProductsView({
             >
               <div className="flex items-center justify-between text-xs text-[#92400e] mb-1">
                 <span className="font-semibold">Low Stock Warnings</span>
-                <AlertTriangle className="w-4 h-4 text-[#92400e]" />
+                <AlertTriangle className="w-4 h-4 text-[#92400e] shrink-0" />
               </div>
-              <div className="text-[28px] font-bold tracking-tight text-[#92400e] font-mono-numbers leading-none mt-2">
+              <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#92400e] font-mono-numbers leading-none mt-1.5 sm:mt-2">
                 {lowStockCount}
               </div>
-              <div className="text-[11px] text-[#64748b] mt-2 font-medium">Needs purchase reorder</div>
+              <div className="text-[11px] text-[#64748b] mt-1.5 sm:mt-2 font-medium">Needs purchase reorder</div>
             </div>
 
             {/* Out of Stock */}
             <div
               onClick={() => setSelectedStatus(selectedStatus === "out_of_stock" ? "all" : "out_of_stock")}
-              className={`p-4 sm:p-5 clay-card clay-card-interactive transition-all cursor-pointer ${
+              className={`p-3 sm:p-4 lg:p-5 clay-card clay-card-interactive transition-all cursor-pointer ${
                 selectedStatus === "out_of_stock"
                   ? "ring-2 ring-[#c4242a]/30 bg-[#fdebec]/30"
                   : ""
@@ -782,28 +782,28 @@ export default function CMSProductsView({
             >
               <div className="flex items-center justify-between text-xs text-[#c4242a] mb-1">
                 <span className="font-semibold">Depleted / Stockout</span>
-                <XCircle className="w-4 h-4 text-[#c4242a]" />
+                <XCircle className="w-4 h-4 text-[#c4242a] shrink-0" />
               </div>
-              <div className="text-[28px] font-bold tracking-tight text-[#c4242a] font-mono-numbers leading-none mt-2">
+              <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#c4242a] font-mono-numbers leading-none mt-1.5 sm:mt-2">
                 {outOfStockCount}
               </div>
-              <div className="text-[11px] text-[#64748b] mt-2 font-medium">Currently unavailable</div>
+              <div className="text-[11px] text-[#64748b] mt-1.5 sm:mt-2 font-medium">Currently unavailable</div>
             </div>
 
             {/* Package Capacity Quota Card */}
             <div
               onClick={() => setIsPricingModalOpen(true)}
-              className="p-4 sm:p-5 clay-card clay-card-interactive transition-all cursor-pointer bg-gradient-to-br from-amber-50/40 to-transparent hover:ring-2 hover:ring-amber-400/50"
+              className="col-span-2 lg:col-span-1 p-3 sm:p-4 lg:p-5 clay-card clay-card-interactive transition-all cursor-pointer bg-gradient-to-br from-amber-50/40 to-transparent hover:ring-2 hover:ring-amber-400/50"
               title="Click to manage and upgrade capacity package"
             >
               <div className="flex items-center justify-between text-xs text-amber-900 mb-1">
                 <span className="font-semibold">Store Capacity</span>
                 <Sparkles className="w-4 h-4 text-amber-600" />
               </div>
-              <div className="text-[22px] font-bold tracking-tight text-amber-950 font-mono-numbers leading-none mt-2">
+              <div className="text-xl sm:text-[22px] font-bold tracking-tight text-amber-950 font-mono-numbers leading-none mt-1.5 sm:mt-2">
                 {packageStatus?.activeProductsCount || 0} / {packageStatus?.productLimit || 49}
               </div>
-              <div className="text-[11px] text-amber-800 mt-2 font-medium flex items-center justify-between">
+              <div className="text-[11px] text-amber-800 mt-1.5 sm:mt-2 font-medium flex items-center justify-between">
                 <span>Tier: {packageStatus?.tierLabel || "Free"}</span>
                 <span className="underline font-bold text-amber-900">Upgrade</span>
               </div>
@@ -811,7 +811,7 @@ export default function CMSProductsView({
           </div>
 
       {/* ── 3. SEARCH & FILTERS BAR (Claymorphic Controls) ── */}
-      <div className="p-3.5 clay-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="p-2.5 sm:p-3.5 clay-card flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
           <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" />
@@ -890,28 +890,18 @@ export default function CMSProductsView({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#d8e1ea] bg-[#f8fafc] text-[11px] font-semibold text-[#64748b]">
-                <th className="py-3 px-4 whitespace-nowrap">Product & SKU</th>
-                <th className="py-3 px-4 whitespace-nowrap">Store Catalog</th>
-                <th className="py-3 px-4 whitespace-nowrap">Category</th>
-                <th className="py-3 px-4 whitespace-nowrap">Unit Price</th>
-                <th className="py-3 px-4 whitespace-nowrap">Stock Quantity</th>
-                <th className="py-3 px-4 whitespace-nowrap">Inventory Status</th>
-                <th className="py-3 px-4 whitespace-nowrap text-right">Quick Restock / Edit</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Product & SKU</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Store Catalog</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Category</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Unit Price</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Stock Quantity</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap">Inventory Status</th>
+                <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 whitespace-nowrap text-right">Quick Restock / Edit</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d8e1ea] text-xs">
-              {visibleProducts.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-[#8a8a8a]">
-                    <Package className="w-10 h-10 mx-auto mb-2 opacity-30 text-[#0f172a]" />
-                    <p className="font-bold text-sm text-[#0f172a]">No products found</p>
-                    <p className="text-xs text-[#64748b] mt-0.5">
-                      Try adjusting your search query or filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                visibleProducts.map((prod) => (
+            {visibleProducts.length > 0 && (
+              <tbody className="divide-y divide-[#d8e1ea] text-xs">
+                {visibleProducts.map((prod) => (
                   <tr
                     key={prod.id}
                     className="transition-colors hover:bg-[#f1f5f9]/60"
@@ -1084,8 +1074,7 @@ export default function CMSProductsView({
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
 
               {/* Loading State Skeleton Row */}
               {isLoadingMore && (
@@ -1103,12 +1092,23 @@ export default function CMSProductsView({
               <tr ref={sentinelRef} className="h-4 border-0 opacity-0 pointer-events-none">
                 <td colSpan="7" className="p-0 h-4 border-0" />
               </tr>
-            </tbody>
+              </tbody>
+            )}
           </table>
         </div>
 
+        {visibleProducts.length === 0 && (
+          <div className="py-10 sm:py-12 px-4 text-center text-[#8a8a8a]">
+            <Package className="w-9 h-9 sm:w-10 sm:h-10 mx-auto mb-2 opacity-30 text-[#0f172a]" />
+            <p className="font-bold text-sm text-[#0f172a]">No products found</p>
+            <p className="text-xs text-[#64748b] mt-0.5">
+              Try adjusting your search query or filters.
+            </p>
+          </div>
+        )}
+
         {/* ── 5. INFINITE SCROLL FOOTER STATUS STRIP ── */}
-        <div className="p-3.5 border-t border-[#d8e1ea] bg-[#f8fafc]/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div className="p-2.5 sm:p-3.5 border-t border-[#d8e1ea] bg-[#f8fafc]/60 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-xs">
           <div className="flex items-center gap-2 text-[#64748b]">
             <span className="font-medium">
               Showing <span className="font-bold text-[#0f172a] font-mono-numbers">{visibleProducts.length}</span> of <span className="font-bold text-[#0f172a] font-mono-numbers">{filteredProducts.length}</span> SKUs
@@ -1153,13 +1153,13 @@ export default function CMSProductsView({
       {/* ── 6. ADD PRODUCT MODAL (12 E-COMMERCE FIELDS & DYNAMIC CATEGORIES) ── */}
       {addModalOpen && (
         <div
-          className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setAddModalOpen(false);
           }}
         >
           <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shadow-xs">
                   {editingProduct ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}

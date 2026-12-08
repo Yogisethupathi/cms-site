@@ -28,6 +28,7 @@ import {
   uploadLogo,
   deleteLogo,
 } from "../utils/brandingApi.js";
+import { uploadImageFile } from "@shared/utils/ecommerceApi.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -274,6 +275,14 @@ export default function BusinessBrandingForm({
   /* ── Load existing branding on mount ── */
   useEffect(() => {
     if (!siteId) {
+      try {
+        const raw = localStorage.getItem("sites_clone_pending_branding");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.businessName) setBusinessName(parsed.businessName);
+          if (parsed?.logoUrl) setSavedLogoUrl(parsed.logoUrl);
+        }
+      } catch {}
       setLoading(false);
       return;
     }
@@ -349,7 +358,29 @@ export default function BusinessBrandingForm({
     try {
       let branding;
 
-      if (localFile) {
+      if (!siteId) {
+        let finalLogoUrl = removeLogo ? null : savedLogoUrl;
+        if (localFile) {
+          setUploadPct(40);
+          finalLogoUrl = await uploadImageFile(localFile, "logo");
+          setUploadPct(100);
+          setSavedLogoUrl(finalLogoUrl || null);
+          if (localPreview) URL.revokeObjectURL(localPreview);
+          setLocalFile(null);
+          setLocalPreview(null);
+        } else if (removeLogo) {
+          setSavedLogoUrl(null);
+          setRemoveLogo(false);
+        }
+        branding = {
+          businessName: businessName.trim(),
+          logoUrl: finalLogoUrl || null,
+          brandingConfigured: true,
+        };
+        try {
+          localStorage.setItem("sites_clone_pending_branding", JSON.stringify(branding));
+        } catch {}
+      } else if (localFile) {
         // Upload logo + name in one multipart request
         const res = await uploadLogo(siteId, localFile, businessName.trim(), setUploadPct);
         branding = res.branding;

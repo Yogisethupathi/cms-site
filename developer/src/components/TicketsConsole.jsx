@@ -16,9 +16,13 @@ import {
   User,
   Tag,
   ChevronRight,
+  ChevronLeft,
   Layers,
   Sparkles,
   Info,
+  Image as ImageIcon,
+  Maximize2,
+  ExternalLink,
 } from "lucide-react";
 import { updateTicket, deleteTicket } from "@shared/utils/ticketService.js";
 import toast from "../utils/toast.js";
@@ -41,6 +45,7 @@ export default function TicketsConsole({
 
   // Custom confirmation popup for delete
   const [ticketToDelete, setTicketToDelete] = useState(null);
+  const [lightboxState, setLightboxState] = useState(null);
 
   // Infinite Scroll state
   const [visibleCount, setVisibleCount] = useState(12);
@@ -479,8 +484,19 @@ export default function TicketsConsole({
 
                         {/* Issue Summary */}
                         <td className="py-2 px-3.5 border-r border-[#f1f5f9] max-w-[240px]">
-                          <div className="truncate font-semibold text-[#0f172a]" title={ticket.issue}>
-                            {ticket.issue}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="truncate font-semibold text-[#0f172a]" title={ticket.issue}>
+                              {ticket.issue}
+                            </span>
+                            {Array.isArray(ticket.attachments) && ticket.attachments.length > 0 && (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-mono font-bold shrink-0"
+                                title={`${ticket.attachments.length} screenshot(s) attached`}
+                              >
+                                <ImageIcon className="w-2.5 h-2.5" />
+                                {ticket.attachments.length}
+                              </span>
+                            )}
                           </div>
                           <div className="truncate text-[10px] text-[#64748b] font-normal leading-tight mt-0.5">
                             {ticket.description}
@@ -631,6 +647,61 @@ export default function TicketsConsole({
                   {selectedTicket.description}
                 </div>
               </div>
+
+              {/* Screenshots & Image Attachments */}
+              {Array.isArray(selectedTicket.attachments) && selectedTicket.attachments.length > 0 && (
+                <div>
+                  <div className="text-[10px] font-mono font-bold text-[#64748b] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <ImageIcon className="w-3 h-3 text-indigo-500" />
+                    <span>Screenshots &amp; Attachments ({selectedTicket.attachments.length})</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {selectedTicket.attachments.map((att, idx) => {
+                      const imgUrl = typeof att === "string" ? att : att?.url;
+                      const imgName =
+                        (typeof att === "object" && att?.name) || `Screenshot ${idx + 1}`;
+                      if (!imgUrl) return null;
+                      return (
+                        <button
+                          key={`${imgUrl}-${idx}`}
+                          type="button"
+                          onClick={() =>
+                            setLightboxState({
+                              items: selectedTicket.attachments
+                                .map((item, i) => ({
+                                  url: typeof item === "string" ? item : item?.url,
+                                  name:
+                                    (typeof item === "object" && item?.name) ||
+                                    `Screenshot ${i + 1}`,
+                                }))
+                                .filter((item) => Boolean(item.url)),
+                              index: idx,
+                            })
+                          }
+                          className="group relative rounded-xl border border-[#e2e8f0] bg-[#f8fafc] overflow-hidden text-left hover:border-indigo-300 transition-colors cursor-pointer"
+                          title={`View ${imgName}`}
+                        >
+                          <div className="relative h-28 bg-slate-100 overflow-hidden">
+                            <img
+                              src={imgUrl}
+                              alt={imgName}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-150"
+                            />
+                            <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-slate-900/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Maximize2 className="w-3 h-3" />
+                            </span>
+                          </div>
+                          <div className="px-2.5 py-1.5 border-t border-[#e2e8f0] bg-white">
+                            <p className="text-[11px] font-medium text-slate-700 truncate">
+                              {imgName}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Status Action Buttons */}
               <div>
@@ -785,6 +856,93 @@ export default function TicketsConsole({
               >
                 Delete
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SCREENSHOT LIGHTBOX MODAL ── */}
+      {lightboxState && lightboxState.items[lightboxState.index] && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setLightboxState(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="flex items-center gap-2 min-w-0">
+                <ImageIcon className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span className="text-xs font-bold text-slate-900 truncate">
+                  {lightboxState.items[lightboxState.index].name}
+                </span>
+                {lightboxState.items.length > 1 && (
+                  <span className="text-[11px] font-mono text-slate-500 shrink-0">
+                    ({lightboxState.index + 1} / {lightboxState.items.length})
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={lightboxState.items[lightboxState.index].url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={lightboxState.items[lightboxState.index].name || "screenshot"}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-200 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxState(null)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                  aria-label="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="relative flex-1 bg-slate-900 flex items-center justify-center p-4 overflow-auto">
+              {lightboxState.items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxState((prev) => ({
+                      ...prev,
+                      index: (prev.index - 1 + prev.items.length) % prev.items.length,
+                    }))
+                  }
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 text-slate-800 hover:bg-white shadow-md cursor-pointer"
+                  aria-label="Previous screenshot"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+
+              <img
+                src={lightboxState.items[lightboxState.index].url}
+                alt={lightboxState.items[lightboxState.index].name}
+                className="max-w-full max-h-[75vh] object-contain rounded-lg"
+              />
+
+              {lightboxState.items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxState((prev) => ({
+                      ...prev,
+                      index: (prev.index + 1) % prev.items.length,
+                    }))
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 text-slate-800 hover:bg-white shadow-md cursor-pointer"
+                  aria-label="Next screenshot"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>

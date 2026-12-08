@@ -128,6 +128,7 @@ export default function CMSTrackerPortal({
 
   const [selectedWebsite, setSelectedWebsite] = useState(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isRaiseTicketOpen, setIsRaiseTicketOpen] = useState(false);
   const [highlightedTicketId, setHighlightedTicketId] = useState(null);
@@ -879,13 +880,14 @@ export default function CMSTrackerPortal({
   };
 
   return (
-    <div className="min-h-screen flex w-full font-sans antialiased bg-[#f8f8f8] text-[#0a0a0a]">
+    <div className="min-h-screen flex w-full font-sans antialiased bg-[#f8f8f8] text-[#0a0a0a] overflow-x-clip">
       {/* ── LEFT PERSISTENT SIDEBAR ── */}
       <CMSSidebar
         activeView={activeView}
         onSelectView={(viewId) => {
           handledWebsiteParamRef.current = true;
           setActiveView(viewId);
+          setIsMobileSidebarOpen(false);
           if (viewId !== "website-detail") {
             setSelectedWebsite(null);
             if (typeof window !== "undefined" && window.location.search.includes("websiteId=")) {
@@ -897,6 +899,9 @@ export default function CMSTrackerPortal({
           }
         }}
         isCollapsed={isSidebarCollapsed}
+        onToggleSidebar={() => setIsSidebarCollapsed((v) => !v)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
         currentUser={currentUser}
         darkMode={darkMode}
         onBackToMainApp={onBackToHome}
@@ -908,7 +913,13 @@ export default function CMSTrackerPortal({
         {/* TOP NAVIGATION BAR */}
         <CMSTopNav
           isCollapsed={isSidebarCollapsed}
-          onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          onToggleSidebar={() => {
+            if (typeof window !== "undefined" && window.innerWidth < 1024) {
+              setIsMobileSidebarOpen((v) => !v);
+            } else {
+              setIsSidebarCollapsed(!isSidebarCollapsed);
+            }
+          }}
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
           currentUser={currentUser}
@@ -921,8 +932,8 @@ export default function CMSTrackerPortal({
         />
 
         {/* FLOATING CLAY SHEET CANVAS */}
-        <div className="flex-1 m-2 sm:m-3 flex flex-col clay-card min-h-0">
-          <main className="flex-1 p-4 md:p-6 lg:p-7">
+        <div className="flex-1 m-1.5 sm:m-3 flex flex-col clay-card min-h-0 min-w-0 overflow-x-hidden">
+          <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-7 min-w-0">
             <div className="max-w-7xl mx-auto pb-12">
             {dataError && (
               <div className="mb-5">

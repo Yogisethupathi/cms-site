@@ -1,15 +1,15 @@
 import React from "react";
-import HamsterWheelLoader from "./HamsterLoader.jsx";
+import SquareGridLoader from "./SquareGridLoader.jsx";
 
 /**
- * LazyLoader with animated Hamster Wheel running animation,
+ * LazyLoader with animated 5-square sliding grid animation,
  * clean claymorphic surface, and animated progress indicator.
  */
 export default function LazyLoader({
   message = "Loading experience...",
   subtitle = "Preparing assets and components, please hold on...",
   fullScreen = true,
-  hamsterSize = "12px",
+  hamsterSize: _hamsterSize,
 }) {
   const containerClasses = fullScreen
     ? "fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#f4f7fb]/95 backdrop-blur-md text-slate-800 p-6 selection:bg-orange-500 selection:text-white"
@@ -17,16 +17,12 @@ export default function LazyLoader({
 
   return (
     <div className={containerClasses} role="status" aria-label="Loading content">
-      {/* Ambient background soft pastel glow */}
-      <div className="absolute w-72 h-72 rounded-full bg-amber-200/40 blur-3xl pointer-events-none -z-10 animate-pulse" />
-      <div className="absolute w-60 h-60 rounded-full bg-orange-200/30 blur-3xl pointer-events-none -z-10 translate-x-20 translate-y-10" />
-
-      {/* Main Claymorphic Box */}
-      <div className="clay-loader-card bg-white rounded-[32px] p-8 sm:p-10 flex flex-col items-center text-center max-w-sm w-full relative z-10 transition-all">
+      {/* Loader Content (no container box/outline) */}
+      <div className="p-8 sm:p-10 flex flex-col items-center text-center max-w-sm w-full relative z-10 transition-all">
         
-        {/* Hamster Wheel Animation */}
-        <div className="mb-6 flex items-center justify-center py-1">
-          <HamsterWheelLoader size={hamsterSize} />
+        {/* Square Grid Animation */}
+        <div className="mb-2 flex items-center justify-center py-1">
+          <SquareGridLoader />
         </div>
 
         {/* Title & message */}
@@ -55,15 +51,6 @@ export default function LazyLoader({
 
       <style>{`
         /* Claymorphism styles for Lazy Loader on light background */
-        .clay-loader-card {
-          box-shadow: 
-            14px 14px 32px rgba(186, 198, 216, 0.5),
-            -14px -14px 32px #ffffff,
-            inset 3px 3px 6px #ffffff,
-            inset -3px -3px 6px rgba(190, 203, 222, 0.2);
-          border: 1px solid rgba(255, 255, 255, 0.9);
-        }
-
         .clay-progress-trench {
           box-shadow: 
             inset 2px 2px 4px rgba(186, 198, 216, 0.6),

@@ -6,6 +6,7 @@ const Ticket = require("../models/Ticket");
 const CMSWebsite = require("../models/CMSWebsite");
 const siteCtrl = require("../controllers/siteController");
 const adminCtrl = require("../controllers/adminController");
+const { serializeTicket } = require("../utils/ticketHelpers");
 
 const router = express.Router();
 
@@ -55,7 +56,7 @@ router.get(
   "/tickets",
   asyncHandler(async (req, res) => {
     const docs = await Ticket.find().sort({ createdAt: -1 }).limit(200).lean();
-    res.json({ success: true, count: docs.length, data: docs });
+    res.json({ success: true, count: docs.length, data: docs.map(serializeTicket) });
   })
 );
 

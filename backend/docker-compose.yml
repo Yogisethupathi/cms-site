@@ -1,5 +1,5 @@
 # Local MongoDB:  docker compose up -d
-# then use MONGO_URI=mongodb://127.0.0.1:27017/cms_sites
+# then use MONGO_URI=mongodb://localhost:27017/cms_database
 services:
   mongo:
     image: mongo:7
