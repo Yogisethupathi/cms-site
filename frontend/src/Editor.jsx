@@ -2898,16 +2898,13 @@ export default function Editor({
               customDomain: customDomain || null,
             })
           );
-          fetch(`/api/publish/${encodeURIComponent(currentId)}/sync`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              projectName: siteName || siteObj.title,
-              subdomain: resolvedSubdomain,
-              customDomain: customDomain || null,
-              cartBg: cartBgColor || null,
-              cartText: cartTextColor || null,
-              snapshot: {
+          apiPost(`/api/publish/${encodeURIComponent(currentId)}/sync`, {
+            projectName: siteName || siteObj.title,
+            subdomain: resolvedSubdomain,
+            customDomain: customDomain || null,
+            cartBg: cartBgColor || null,
+            cartText: cartTextColor || null,
+            snapshot: {
                 siteName: siteName || siteObj.title,
                 title: siteName || siteObj.title,
                 pageTitle: pageTitle || "",
@@ -2923,8 +2920,7 @@ export default function Editor({
                 templateId: initialTemplateId || null,
                 subdomain: resolvedSubdomain,
                 customDomain: customDomain || null,
-              },
-            }),
+            },
           }).catch(() => { });
         } catch { }
       }

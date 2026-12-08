@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import SiteNotFoundPage from "./SiteNotFoundPage.jsx";
 import LazyLoader from "./LazyLoader.jsx";
+import { getBaseUrl } from "@shared/utils/apiClient.js";
 import { Globe, ArrowLeft, ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
 
 const Editor = lazy(() => import("../Editor.jsx"));
@@ -28,12 +29,10 @@ export default function PublishedSiteViewer({ subdomain, onExit }) {
     setLoading(true);
     setNotFound(false);
 
-    // 1. Fetch from Public API (relative /api works in production & Vite proxy; localhost:5000 fallback only on local dev)
+    // 1. Fetch from Public API using .env VITE_API_BASE_URL (with relative /api fallback)
     const apiPath = `/api/public/sites/by-subdomain/${encodeURIComponent(subdomain)}`;
-    const isLocalHost =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-    const candidates = isLocalHost ? [apiPath, `http://localhost:5000${apiPath}`] : [apiPath];
+    const baseUrl = getBaseUrl();
+    const candidates = baseUrl ? [`${baseUrl}${apiPath}`, apiPath] : [apiPath];
     (async () => {
       for (const url of candidates) {
         try {

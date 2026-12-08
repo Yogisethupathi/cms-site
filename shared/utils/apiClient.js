@@ -5,7 +5,7 @@
 
 const TOKEN_MEMORY_KEY = "__mq_memory_jwt";
 
-function getBaseUrl() {
+export function getBaseUrl() {
   if (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_BASE_URL) {
     return String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, "");
   }
