@@ -20,7 +20,6 @@
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-scripts": "^5.0.1",
     "react-use-measure": "^2.1.7",
     "tailwind-merge": "^3.7.0"
   },
