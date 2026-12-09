@@ -79,12 +79,53 @@ export default function AdminDashboardOverview({
   const customers = useMemo(() => getElectroCustomers(), []);
   const orders = useMemo(() => getElectroOrders(), []);
 
-  // Connected sites count from MongoDB (/api/superadmin/sites)
+  // Real backend metrics state (fetched from MongoDB via Railway API)
   const [sitesCount, setSitesCount] = useState(0);
+  const [liveSites, setLiveSites] = useState([]);
+  const [liveOrders, setLiveOrders] = useState([]);
+  const [liveCustomersCount, setLiveCustomersCount] = useState(0);
+  const [healthInfo, setHealthInfo] = useState({ connected: false, latencyMs: 0, checked: false });
+
   useEffect(() => {
-    apiGet("/api/superadmin/sites?limit=1")
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    apiGet("/api/health")
       .then((res) => {
-        if (res?.success && typeof res.total === "number") setSitesCount(res.total);
+        const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+        setHealthInfo({
+          connected: Boolean(res?.connected),
+          latencyMs: Math.max(1, Math.round(t1 - t0)),
+          checked: true,
+        });
+      })
+      .catch(() => {
+        setHealthInfo({ connected: false, latencyMs: 0, checked: true });
+      });
+
+    apiGet("/api/superadmin/sites?limit=100")
+      .then((res) => {
+        if (res?.success) {
+          if (typeof res.total === "number") setSitesCount(res.total);
+          else if (Array.isArray(res.sites)) setSitesCount(res.sites.length);
+          if (Array.isArray(res.sites)) setLiveSites(res.sites);
+        }
+      })
+      .catch(() => {});
+
+    apiGet("/api/orders?limit=200")
+      .then((res) => {
+        if (res?.success && Array.isArray(res.orders)) {
+          setLiveOrders(res.orders);
+        } else if (Array.isArray(res)) {
+          setLiveOrders(res);
+        }
+      })
+      .catch(() => {});
+
+    apiGet("/api/customers")
+      .then((res) => {
+        if (res?.success && Array.isArray(res.customers)) {
+          setLiveCustomersCount(res.customers.length);
+        }
       })
       .catch(() => {});
   }, []);
@@ -107,45 +148,81 @@ export default function AdminDashboardOverview({
     }).format(new Date());
   }, []);
 
-  // Comprehensive multi-metric dataset for interactive graph
+  // Multi-metric dataset aggregated strictly from real backend orders & health telemetry
   const dataset = useMemo(() => {
+    const now = new Date();
+    const orderTotal = (o) => Number(o?.total ?? o?.totalAmount ?? o?.amount ?? 0) || 0;
+    const orderDate = (o) => new Date(o?.createdAt || o?.date || 0);
+    const baseLatency = healthInfo.latencyMs || 0;
+
+    const buildBuckets = (count, stepDays, labelFn, dateFn) => {
+      const msPerDay = 86400000;
+      const buckets = [];
+      for (let i = count - 1; i >= 0; i--) {
+        const end = new Date(now.getTime() - i * stepDays * msPerDay);
+        const start = new Date(end.getTime() - stepDays * msPerDay);
+        const prevEnd = start;
+        const prevStart = new Date(prevEnd.getTime() - stepDays * msPerDay);
+
+        let revenue = 0;
+        let prevRevenue = 0;
+        let orderCount = 0;
+
+        liveOrders.forEach((o) => {
+          const d = orderDate(o);
+          if (Number.isNaN(d.getTime())) return;
+          if (d >= start && d < end) {
+            revenue += orderTotal(o);
+            orderCount += 1;
+          } else if (d >= prevStart && d < prevEnd) {
+            prevRevenue += orderTotal(o);
+          }
+        });
+
+        buckets.push({
+          label: labelFn(end, count - 1 - i),
+          date: dateFn(start, end),
+          revenue,
+          prevRevenue,
+          visits: orderCount,
+          orders: orderCount,
+          latency: baseLatency,
+        });
+      }
+      return buckets;
+    };
+
     if (timeRange === "7d") {
-      return [
-        { label: "Mon", date: "Oct 16", revenue: 48000, prevRevenue: 41000, visits: 1240, orders: 3, latency: 38 },
-        { label: "Tue", date: "Oct 17", revenue: 72000, prevRevenue: 59000, visits: 1890, orders: 4, latency: 36 },
-        { label: "Wed", date: "Oct 18", revenue: 64000, prevRevenue: 61000, visits: 1650, orders: 3, latency: 35 },
-        { label: "Thu", date: "Oct 19", revenue: 112000, prevRevenue: 85000, visits: 2420, orders: 5, latency: 42 },
-        { label: "Fri", date: "Oct 20", revenue: 145000, prevRevenue: 118000, visits: 3100, orders: 6, latency: 39 },
-        { label: "Sat", date: "Oct 21", revenue: 198000, prevRevenue: 162000, visits: 4200, orders: 8, latency: 44 },
-        { label: "Sun", date: "Oct 22", revenue: 203500, prevRevenue: 175000, visits: 4680, orders: 9, latency: 41 },
-      ];
+      return buildBuckets(
+        7,
+        1,
+        (d) => d.toLocaleDateString("en-US", { weekday: "short" }),
+        (_s, e) => e.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+      );
     }
     if (timeRange === "30d") {
-      return [
-        { label: "Oct 01", date: "Oct 01-07", revenue: 184000, prevRevenue: 152000, visits: 7800, orders: 12, latency: 37 },
-        { label: "Oct 08", date: "Oct 08-14", revenue: 245000, prevRevenue: 198000, visits: 9400, orders: 16, latency: 36 },
-        { label: "Oct 15", date: "Oct 15-21", revenue: 298000, prevRevenue: 240000, visits: 11800, orders: 19, latency: 40 },
-        { label: "Oct 22", date: "Oct 22-28", revenue: 342500, prevRevenue: 285000, visits: 13500, orders: 22, latency: 38 },
-      ];
+      return buildBuckets(
+        4,
+        7,
+        (d) => d.toLocaleDateString("en-US", { month: "short", day: "2-digit" }),
+        (s, e) => `${s.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${e.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+      );
     }
     if (timeRange === "90d") {
-      return [
-        { label: "Aug", date: "August 2026", revenue: 780000, prevRevenue: 640000, visits: 29500, orders: 48, latency: 39 },
-        { label: "Sep", date: "September 2026", revenue: 945000, prevRevenue: 790000, visits: 36800, orders: 62, latency: 37 },
-        { label: "Oct", date: "October 2026", revenue: 1248500, prevRevenue: 980000, visits: 47200, orders: 81, latency: 38 },
-      ];
+      return buildBuckets(
+        3,
+        30,
+        (d) => d.toLocaleDateString("en-US", { month: "short" }),
+        (_s, e) => e.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+      );
     }
-    // 12m
-    return [
-      { label: "Nov", date: "Nov 2025", revenue: 410000, prevRevenue: 320000, visits: 15400, orders: 24, latency: 41 },
-      { label: "Jan", date: "Jan 2026", revenue: 560000, prevRevenue: 440000, visits: 21800, orders: 35, latency: 39 },
-      { label: "Mar", date: "Mar 2026", revenue: 720000, prevRevenue: 590000, visits: 28400, orders: 46, latency: 38 },
-      { label: "May", date: "May 2026", revenue: 880000, prevRevenue: 710000, visits: 34200, orders: 58, latency: 37 },
-      { label: "Jul", date: "Jul 2026", revenue: 1040000, prevRevenue: 850000, visits: 41000, orders: 69, latency: 38 },
-      { label: "Sep", date: "Sep 2026", revenue: 1180000, prevRevenue: 960000, visits: 45600, orders: 77, latency: 36 },
-      { label: "Oct", date: "Oct 2026", revenue: 1248500, prevRevenue: 1020000, visits: 47200, orders: 81, latency: 38 },
-    ];
-  }, [timeRange]);
+    return buildBuckets(
+      6,
+      60,
+      (d) => d.toLocaleDateString("en-US", { month: "short" }),
+      (_s, e) => e.toLocaleDateString("en-US", { month: "short", year: "numeric" })
+    );
+  }, [timeRange, liveOrders, healthInfo.latencyMs]);
 
   // Extract values based on active metric
   const metricConfig = useMemo(() => {
@@ -224,8 +301,10 @@ export default function AdminDashboardOverview({
     const prevValues = dataset.map((d) => metricConfig.getPrevValue(d));
 
     const allValues = [...values, ...prevValues];
-    const minVal = Math.min(...allValues) * 0.85;
-    const maxVal = Math.max(...allValues) * 1.15;
+    const rawMin = Math.min(...allValues, 0);
+    const rawMax = Math.max(...allValues, 0);
+    const minVal = rawMax === 0 ? 0 : rawMin * 0.85;
+    const maxVal = rawMax === 0 ? 1 : rawMax * 1.15;
     const range = maxVal - minVal || 1;
 
     const n = dataset.length;
@@ -301,59 +380,32 @@ export default function AdminDashboardOverview({
     return { curTotal, prevTotal, percentChange, avg };
   }, [dataset, metricConfig]);
 
-  // Top published templates & sites
-  const topTemplates = [
-    {
-      name: "The Rameshwaram Cafe",
-      type: "Hospitality & Heritage Dining",
-      visitors: "42.8k views",
-      share: 36,
-      color: "#f59e0b",
-      badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
-      accent: "from-amber-500 to-orange-500",
-      hash: getPortalUrl("frontend", "#home"),
-    },
-    {
-      name: "Voltix Electronics Flagship",
-      type: "E-Commerce & Smart Appliances",
-      visitors: "38.2k views",
-      share: 31,
-      color: "#2563eb",
-      badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-      accent: "from-blue-600 to-indigo-600",
-      hash: getPortalUrl("admin"),
-    },
-    {
-      name: "Princess Luxury Bridal",
-      type: "Bridal Jewellery & Temple Harams",
-      visitors: "29.4k views",
-      share: 18,
-      color: "#e11d48",
-      badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
-      accent: "from-rose-500 to-pink-500",
-      hash: getPortalUrl("frontend", "#princess"),
-    },
-    {
-      name: "Swagath Authentic Coastal",
-      type: "Fine Coastal Dining & Banquets",
-      visitors: "21.6k views",
-      share: 9,
-      color: "#059669",
-      badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      accent: "from-emerald-500 to-teal-500",
-      hash: getPortalUrl("frontend", "#swagath"),
-    },
-    {
-      name: "Taj Iconic Palace Dining",
-      type: "Regal Banquets & Master Menus",
-      visitors: "19.3k views",
-      share: 6,
-      color: "#7c3aed",
-      badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
-      accent: "from-purple-600 to-indigo-600",
-      hash: getPortalUrl("frontend", "#taj"),
-    },
-  ];
+  // Top published templates & sites derived from real backend sites
+  const topTemplates = useMemo(() => {
+    const palette = [
+      { color: "#f59e0b", badgeColor: "bg-amber-50 text-amber-700 border-amber-200", accent: "from-amber-500 to-orange-500" },
+      { color: "#2563eb", badgeColor: "bg-blue-50 text-blue-700 border-blue-200", accent: "from-blue-600 to-indigo-600" },
+      { color: "#e11d48", badgeColor: "bg-rose-50 text-rose-700 border-rose-200", accent: "from-rose-500 to-pink-500" },
+      { color: "#059669", badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200", accent: "from-emerald-500 to-teal-500" },
+      { color: "#7c3aed", badgeColor: "bg-purple-50 text-purple-700 border-purple-200", accent: "from-purple-600 to-indigo-600" },
+    ];
+    const slice = liveSites.slice(0, 5);
+    if (slice.length === 0) return [];
+    const totalBlocks = slice.reduce((acc, s) => acc + Math.max(1, s.blocks?.length || 1), 0) || 1;
+    return slice.map((s, idx) => {
+      const p = palette[idx % palette.length];
+      const blocksCount = Math.max(1, s.blocks?.length || 1);
+      return {
+        name: s.title || s.siteName || s.name || "Untitled Site",
+        type: (s.templateId || s.thumb || "Custom Site").toUpperCase(),
+        visitors: `${blocksCount} blocks`,
+        isPublished: Boolean(s.isPublished),
+        share: Math.max(1, Math.round((blocksCount / totalBlocks) * 100)),
+        ...p,
+        hash: getPortalUrl("frontend", s.clientId ? `?site=${encodeURIComponent(s.clientId)}` : "#home"),
+      };
+    });
+  }, [liveSites]);
 
   // Donut chart strokeDasharray calculation
   const donutRadius = 70;
@@ -674,12 +726,14 @@ export default function AdminDashboardOverview({
 
           <div>
             <span className="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">
-              Edge Cache Ratio
+              API Latency &amp; Accounts
             </span>
             <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-              98.8%
+              {healthInfo.checked ? `${healthInfo.latencyMs}ms` : "Checking..."}
             </div>
-            <span className="text-[11px] text-emerald-600 font-semibold">Sub-2ms CDN Hits</span>
+            <span className="text-[11px] text-emerald-600 font-semibold">
+              {sitesCount} Sites • {liveCustomersCount} Customers
+            </span>
           </div>
 
           <div>
@@ -687,10 +741,14 @@ export default function AdminDashboardOverview({
               Health Status
             </span>
             <div className="flex items-center gap-2 mt-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-base font-bold text-slate-900">Cluster Optimal</span>
+              <span className={`w-2.5 h-2.5 rounded-full ${healthInfo.connected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+              <span className="text-base font-bold text-slate-900">
+                {!healthInfo.checked ? "Checking..." : healthInfo.connected ? "Backend & DB Live" : "DB Connecting"}
+              </span>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">0 failed edge purges</span>
+            <span className="text-[11px] text-slate-400 font-medium">
+              {liveOrders.length} orders synced
+            </span>
           </div>
         </div>
 
@@ -927,7 +985,7 @@ export default function AdminDashboardOverview({
               </div>
 
               <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
-                151.3k Total Views
+                {sitesCount} Registered Sites
               </span>
             </div>
 
@@ -936,41 +994,67 @@ export default function AdminDashboardOverview({
               {/* Radial Donut SVG */}
               <div className="sm:col-span-5 flex flex-col items-center justify-center relative">
                 <svg viewBox="0 0 200 200" className="w-48 h-48 sm:w-52 sm:h-52 transform -rotate-90">
-                  {donutSlices.map((slice, i) => (
+                  {donutSlices.length === 0 ? (
                     <circle
-                      key={i}
                       cx="100"
                       cy="100"
                       r={donutRadius}
                       fill="transparent"
-                      stroke={slice.color}
-                      strokeWidth={hoveredSiteIndex === i ? "24" : "18"}
-                      strokeDasharray={slice.strokeDasharray}
-                      strokeDashoffset={slice.strokeDashoffset}
-                      className="transition-all duration-300 cursor-pointer"
-                      onMouseEnter={() => setHoveredSiteIndex(i)}
-                      onMouseLeave={() => setHoveredSiteIndex(null)}
+                      stroke="#e2e8f0"
+                      strokeWidth="18"
                     />
-                  ))}
+                  ) : (
+                    donutSlices.map((slice, i) => (
+                      <circle
+                        key={i}
+                        cx="100"
+                        cy="100"
+                        r={donutRadius}
+                        fill="transparent"
+                        stroke={slice.color}
+                        strokeWidth={hoveredSiteIndex === i ? "24" : "18"}
+                        strokeDasharray={slice.strokeDasharray}
+                        strokeDashoffset={slice.strokeDashoffset}
+                        className="transition-all duration-300 cursor-pointer"
+                        onMouseEnter={() => setHoveredSiteIndex(i)}
+                        onMouseLeave={() => setHoveredSiteIndex(null)}
+                      />
+                    ))
+                  )}
                 </svg>
 
                 {/* Center KPI in Donut */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    {hoveredSiteIndex !== null ? topTemplates[hoveredSiteIndex].name.slice(0, 14) + "..." : "Top Share"}
+                    {hoveredSiteIndex !== null && topTemplates[hoveredSiteIndex]
+                      ? topTemplates[hoveredSiteIndex].name.slice(0, 14) + "..."
+                      : topTemplates[0]
+                      ? topTemplates[0].name.slice(0, 14)
+                      : "Top Share"}
                   </span>
                   <span className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
-                    {hoveredSiteIndex !== null ? `${topTemplates[hoveredSiteIndex].share}%` : "36%"}
+                    {hoveredSiteIndex !== null && topTemplates[hoveredSiteIndex]
+                      ? `${topTemplates[hoveredSiteIndex].share}%`
+                      : topTemplates[0]
+                      ? `${topTemplates[0].share}%`
+                      : "0%"}
                   </span>
                   <span className="text-[10px] font-medium text-emerald-600">
-                    {hoveredSiteIndex !== null ? topTemplates[hoveredSiteIndex].visitors : "42.8k views"}
+                    {hoveredSiteIndex !== null && topTemplates[hoveredSiteIndex]
+                      ? topTemplates[hoveredSiteIndex].visitors
+                      : topTemplates[0]?.visitors || "No sites yet"}
                   </span>
                 </div>
               </div>
 
               {/* Slices Breakdown List */}
               <div className="sm:col-span-7 space-y-2.5">
-                {topTemplates.map((site, i) => (
+                {topTemplates.length === 0 ? (
+                  <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/70 text-xs text-slate-500 text-center">
+                    No registered sites in backend yet.
+                  </div>
+                ) : (
+                topTemplates.map((site, i) => (
                   <div
                     key={i}
                     onMouseEnter={() => setHoveredSiteIndex(i)}
@@ -1005,7 +1089,8 @@ export default function AdminDashboardOverview({
                       </span>
                     </div>
                   </div>
-                ))}
+                ))
+                )}
               </div>
             </div>
           </div>
@@ -1232,7 +1317,12 @@ export default function AdminDashboardOverview({
           </div>
 
           <div className="space-y-2.5">
-            {topTemplates.map((item, idx) => (
+            {topTemplates.length === 0 ? (
+              <div className="p-6 rounded-2xl border border-slate-200/80 bg-slate-50/60 text-center text-xs text-slate-500">
+                No deployed websites found in the database yet.
+              </div>
+            ) : (
+            topTemplates.map((item, idx) => (
               <div
                 key={idx}
                 className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/60 border border-slate-200/80 hover:border-slate-300 transition-colors"
@@ -1258,8 +1348,8 @@ export default function AdminDashboardOverview({
                     <div className="text-xs font-semibold text-slate-800">
                       {item.visitors}
                     </div>
-                    <div className="text-[10px] text-emerald-600 font-medium">
-                      Live Experience
+                    <div className={`text-[10px] font-medium ${item.isPublished ? "text-emerald-600" : "text-slate-500"}`}>
+                      {item.isPublished ? "Published" : "Draft"}
                     </div>
                   </div>
                   <a
@@ -1271,7 +1361,8 @@ export default function AdminDashboardOverview({
                   </a>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
 

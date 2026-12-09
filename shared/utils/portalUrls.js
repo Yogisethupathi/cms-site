@@ -63,6 +63,14 @@ export function getCurrentPortalApp() {
   if (path === "/admin" || path.startsWith("/admin/")) return "admin";
   if (path === "/superadmin" || path.startsWith("/superadmin/")) return "superadmin";
   if (path === "/developer" || path.startsWith("/developer/")) return "developer";
+  const origin = String(window.location.origin || "").replace(/\/+$/, "").toLowerCase();
+  const matchPortalOrigin = (app) => {
+    const target = String(ENV_OVERRIDES[app]?.() || "").trim().replace(/\/+$/, "").toLowerCase();
+    return Boolean(target && origin && origin === target);
+  };
+  if (matchPortalOrigin("admin")) return "admin";
+  if (matchPortalOrigin("superadmin")) return "superadmin";
+  if (matchPortalOrigin("developer")) return "developer";
   return "frontend";
 }
 

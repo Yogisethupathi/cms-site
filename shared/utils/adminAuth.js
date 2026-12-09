@@ -270,23 +270,8 @@ export async function hydrateUnifiedSession() {
   if (inflightUnifiedHydration) return inflightUnifiedHydration;
   inflightUnifiedHydration = (async () => {
     try {
-      // 1. Probe shared HttpOnly mq_access_token cookie without stale local Bearer headers
-      const cookieSession = await apiGet("/api/auth/session", { token: "" }).catch(() => null);
-      if (cookieSession?.success && cookieSession?.user) {
-        const user = mapBackendUserToSession(
-          cookieSession.user,
-          cookieSession.token || getStoredAccessToken()
-        );
-        if (cookieSession.token) setStoredAccessToken(cookieSession.token);
-        saveSessionCache(user, true);
-        return user;
-      }
-
-      // 2. Fallback to shared HttpOnly mq_refresh_token cookie rotation
-      const refreshed = await refreshAdminSession();
-      if (refreshed) return refreshed;
-
-      // 3. Fallback to any locally stored valid Bearer token (e.g. non-cookie environments)
+      // 1. Prefer the current portal's own Bearer token so logging into another portal (e.g. Developer)
+      // in another tab does not silently overwrite this portal's active user via the shared backend cookie.
       const localToken = getStoredAccessToken();
       if (localToken) {
         const tokenSession = await apiGet("/api/auth/session", { token: localToken }).catch(() => null);
@@ -300,6 +285,22 @@ export async function hydrateUnifiedSession() {
           return user;
         }
       }
+
+      // 2. Fallback to shared HttpOnly mq_access_token cookie when no valid local token exists
+      const cookieSession = await apiGet("/api/auth/session", { token: "" }).catch(() => null);
+      if (cookieSession?.success && cookieSession?.user) {
+        const user = mapBackendUserToSession(
+          cookieSession.user,
+          cookieSession.token || getStoredAccessToken()
+        );
+        if (cookieSession.token) setStoredAccessToken(cookieSession.token);
+        saveSessionCache(user, true);
+        return user;
+      }
+
+      // 3. Fallback to shared HttpOnly mq_refresh_token cookie rotation
+      const refreshed = await refreshAdminSession();
+      if (refreshed) return refreshed;
 
       clearLocalSessionCache();
       return null;

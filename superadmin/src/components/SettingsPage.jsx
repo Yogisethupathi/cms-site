@@ -360,6 +360,7 @@ export default function SettingsPage({
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("Site Admin");
   const [confirmResetModalOpen, setConfirmResetModalOpen] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   // Logout & Session Permission handlers
@@ -390,16 +391,21 @@ export default function SettingsPage({
     showToast(`Session revoked. Force logged out ${user.name}.`);
   };
 
-  const handleGlobalForceLogout = async () => {
-    if (window.confirm("Are you sure you want to invalidate all active sessions across all staff & administrators? All connected users will be forced to re-authenticate.")) {
-      const updated = users.map((u) =>
-        u.id === "usr_root" ? u : { ...u, lastLogin: "Logged Out", sessionActive: false }
-      );
-      setUsers(updated);
-      apiPost("/api/superadmin/force-logout-all", {}).catch(() => {});
-      addAuditLog("GLOBAL_SESSIONS_INVALIDATED", "Super Admin issued global killswitch for all active sessions", "critical");
-      showToast("All staff & user sessions have been invalidated.");
-    }
+  const handleGlobalForceLogout = () => {
+    setConfirmDialog({
+      title: "Invalidate All Active Sessions?",
+      message: "Are you sure you want to invalidate all active sessions across all staff & administrators? All connected users will be forced to re-authenticate.",
+      confirmLabel: "Force Logout All",
+      onConfirm: () => {
+        const updated = users.map((u) =>
+          u.id === "usr_root" ? u : { ...u, lastLogin: "Logged Out", sessionActive: false }
+        );
+        setUsers(updated);
+        apiPost("/api/superadmin/force-logout-all", {}).catch(() => {});
+        addAuditLog("GLOBAL_SESSIONS_INVALIDATED", "Super Admin issued global killswitch for all active sessions", "critical");
+        showToast("All staff & user sessions have been invalidated.");
+      },
+    });
   };
 
   // File import ref
@@ -560,14 +566,19 @@ export default function SettingsPage({
   };
 
   // Site actions
-  const handleDeleteSite = async (siteId, siteTitle) => {
-    if (window.confirm(`Are you sure you want to permanently delete '${siteTitle || "this site"}' from the CMS?`)) {
-      const target = sites.find((s) => s.id === siteId);
-      await apiDelete(`/api/superadmin/sites/${encodeURIComponent(target?._mongoId || siteId)}`).catch(() => {});
-      setSites(sites.filter((s) => s.id !== siteId));
-      addAuditLog("SITE_PURGED", `Super Admin purged site ID: ${siteId} (${siteTitle})`, "warning");
-      showToast(`Site '${siteTitle}' moved to trash.`);
-    }
+  const handleDeleteSite = (siteId, siteTitle) => {
+    setConfirmDialog({
+      title: "Delete Website?",
+      message: `Are you sure you want to permanently delete '${siteTitle || "this site"}' from the CMS?`,
+      confirmLabel: "Yes, Delete",
+      onConfirm: async () => {
+        const target = sites.find((s) => s.id === siteId);
+        await apiDelete(`/api/superadmin/sites/${encodeURIComponent(target?._mongoId || siteId)}`).catch(() => {});
+        setSites((prev) => prev.filter((s) => s.id !== siteId));
+        addAuditLog("SITE_PURGED", `Super Admin purged site ID: ${siteId} (${siteTitle})`, "warning");
+        showToast(`Site '${siteTitle || "this site"}' moved to trash.`);
+      },
+    });
   };
 
   const handleToggleSiteStatus = async (siteId) => {
@@ -599,16 +610,21 @@ export default function SettingsPage({
 
   // Regenerate API Key
   const handleRegenerateSecret = () => {
-    if (window.confirm("Regenerating the Super Admin Secret Key will invalidate all active automated webhooks and integrations. Continue?")) {
-      const chars = "abcdef0123456789";
-      let key = "mk_sec_root_";
-      for (let i = 0; i < 28; i++) {
-        key += chars[Math.floor(Math.random() * chars.length)];
-      }
-      updateSetting("security", "superAdminSecretKey", key);
-      addAuditLog("SECRET_KEY_REGENERATED", "Regenerated Super Admin Root Secret Key", "warning");
-      showToast("Generated new Super Admin Secret Key!");
-    }
+    setConfirmDialog({
+      title: "Regenerate Super Admin Secret Key?",
+      message: "Regenerating the Super Admin Secret Key will invalidate all active automated webhooks and integrations. Continue?",
+      confirmLabel: "Regenerate Key",
+      onConfirm: () => {
+        const chars = "abcdef0123456789";
+        let key = "mk_sec_root_";
+        for (let i = 0; i < 28; i++) {
+          key += chars[Math.floor(Math.random() * chars.length)];
+        }
+        updateSetting("security", "superAdminSecretKey", key);
+        addAuditLog("SECRET_KEY_REGENERATED", "Regenerated Super Admin Root Secret Key", "warning");
+        showToast("Generated new Super Admin Secret Key!");
+      },
+    });
   };
 
   // Copy to clipboard
@@ -2289,6 +2305,49 @@ export default function SettingsPage({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* REUSABLE CONFIRMATION DIV MODAL */}
+      {confirmDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+          onClick={() => setConfirmDialog(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div className="text-center">
+              <h3 className="text-base font-bold text-slate-950">{confirmDialog.title}</h3>
+              <p className="text-xs text-slate-700 font-medium mt-1.5 leading-relaxed">
+                {confirmDialog.message}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDialog(null)}
+                className="flex-1 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const fn = confirmDialog.onConfirm;
+                  setConfirmDialog(null);
+                  if (fn) await fn();
+                }}
+                className="flex-1 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow-md cursor-pointer"
+              >
+                {confirmDialog.confirmLabel || "Confirm"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -2141,14 +2141,6 @@ export default function Home({ onOpenEditor, onOpenCanvaEditor, onOpenFlyerTempl
                       </div>
                     ) : (
                       <div className="mt-3 flex items-center gap-2 w-full">
-                        <a
-                          href="#user-portal"
-                          onClick={() => setOpenDropdown(null)}
-                          className="clay-card-interactive flex-1 py-1.5 px-3 text-xs font-bold text-cyan-800 bg-cyan-50/80 hover:bg-cyan-100 border border-cyan-200/70 rounded-xl shadow-[0_3px_8px_-2px_rgba(6,182,212,0.15),inset_1.5px_1.5px_2px_rgba(255,255,255,0.9)] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
-                          <span>User Portal</span>
-                        </a>
                         {isSuperAdmin(currentUser) && (
                           <a
                             href={getPortalUrl("superadmin")}

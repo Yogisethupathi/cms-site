@@ -756,13 +756,6 @@ export default function PlainLandingPage({
                   </div>
                 ) : (
                   <div className="mt-3 flex items-center gap-2 w-full">
-                    <a
-                      href="#store-user"
-                      className="clay-card-interactive flex-1 py-1.5 px-3 text-xs font-bold text-cyan-800 bg-cyan-50/80 hover:bg-cyan-100 border border-cyan-200/70 rounded-xl flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
-                      <span>User Portal</span>
-                    </a>
                     {isSuperAdmin(currentUser) && (
                       <a
                         href={getPortalUrl("superadmin")}
