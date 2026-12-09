@@ -19,13 +19,25 @@ const LOCAL_PORTS = {
   backend: "5000",
 };
 
+const readPortalEnv = (key, prodFallback = "") => {
+  const viteVal = typeof import.meta !== "undefined" ? import.meta.env?.[key] : "";
+  const procVal = typeof process !== "undefined" ? process.env?.[key] : "";
+  if (viteVal) return viteVal;
+  if (procVal) return procVal;
+  if (typeof import.meta !== "undefined" && import.meta.env?.PROD && prodFallback) {
+    return prodFallback;
+  }
+  return "";
+};
+
 const ENV_OVERRIDES = {
-  frontend: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_FRONTEND_URL) || "",
-  admin: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_ADMIN_URL) || "",
-  superadmin: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_SUPERADMIN_URL) || "",
-  developer: () => (typeof import.meta !== "undefined" && import.meta.env?.VITE_DEVELOPER_URL) || "",
+  frontend: () => readPortalEnv("VITE_FRONTEND_URL", "https://cms-site-murex.vercel.app"),
+  admin: () => readPortalEnv("VITE_ADMIN_URL", "https://cms-site-f4og.vercel.app"),
+  superadmin: () => readPortalEnv("VITE_SUPERADMIN_URL", "https://cms-site-h76j.vercel.app"),
+  developer: () => readPortalEnv("VITE_DEVELOPER_URL", "https://cms-site-3j9m.vercel.app"),
   backend: () =>
-    (typeof import.meta !== "undefined" && (import.meta.env?.VITE_API_BASE_URL || import.meta.env?.VITE_API_URL)) || "",
+    readPortalEnv("VITE_API_BASE_URL") ||
+    readPortalEnv("VITE_API_URL", "https://cms-site-production.up.railway.app"),
 };
 
 const PATH_PREFIXES = {

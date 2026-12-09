@@ -115,14 +115,6 @@ export const ADMIN_NAV_GROUPS = [
         description: "Real-time chronological events stream & audit trail",
       },
       {
-        id: "security",
-        label: "Security & API Keys",
-        icon: KeyRound,
-        badge: "2FA Active",
-        badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
-        description: "Master API keys, 2FA policy & CORS domain whitelist",
-      },
-      {
         id: "backup",
         label: "Backup & Maintenance",
         icon: Database,

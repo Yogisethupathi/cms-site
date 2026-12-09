@@ -346,16 +346,6 @@ export default function RaiseTicketModal({
                   Dispatched to Developer Console
                 </span>
                 <div className="flex items-center gap-2">
-                  <a
-                    href={getPortalUrl("developer", "#tickets")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#5e6ad2] hover:bg-[#4d59be] text-white transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Terminal className="w-3.5 h-3.5" />
-                    <span>Open Developer Panel</span>
-                    <ExternalLink className="w-3 h-3 ml-0.5" />
-                  </a>
                   <button
                     type="button"
                     onClick={onClose}

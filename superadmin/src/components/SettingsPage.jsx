@@ -295,14 +295,22 @@ export default function SettingsPage({
     const next = !isLockdownActive;
     setIsLockdownActive(next);
     try {
-      await apiPost("/api/superadmin/lockdown", { lockdown: next });
+      const res = await apiPost("/api/superadmin/lockdown", { lockdown: next });
+      if (!res?.success) {
+        throw new Error(res?.message || "Failed to update lockdown status");
+      }
+      setIsLockdownActive(Boolean(res.platformLockdown));
       window.dispatchEvent(
         new CustomEvent("cms_maintenance_lockdown_changed", {
-          detail: { lockdown: next },
+          detail: { lockdown: Boolean(res.platformLockdown) },
         })
       );
-      updateSetting("superAdmin", "maintenanceMode", next);
-    } catch (e) {}
+      updateSetting("superAdmin", "maintenanceMode", Boolean(res.platformLockdown));
+    } catch (e) {
+      setIsLockdownActive(!next);
+      showToast(e?.message || "Failed to update platform lockdown status on server.");
+      return;
+    }
 
     addAuditLog(
       next ? "PLATFORM_LOCKDOWN_ACTIVATED" : "PLATFORM_LOCKDOWN_DEACTIVATED",
@@ -716,12 +724,6 @@ export default function SettingsPage({
         badge: "Live Toggles",
         badgeColor: "bg-amber-100 text-amber-900 border-amber-300",
         description: "Enable or disable live access and visibility for every site",
-      },
-      {
-        id: "security",
-        label: "Security & API Keys",
-        icon: Key,
-        description: "Master tokens, 2FA policy & CORS domain whitelist",
       },
       {
         id: "backup",

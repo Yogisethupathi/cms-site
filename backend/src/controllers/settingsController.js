@@ -96,7 +96,10 @@ const updateSuperAdminSettings = asyncHandler(async (req, res) => {
 // POST /api/superadmin/lockdown   { lockdown: boolean }
 const setPlatformLockdown = asyncHandler(async (req, res) => {
   const doc = await getOrInitPlatformSettings();
-  doc.platformLockdown = Boolean(req.body?.lockdown);
+  const nextLockdown = Boolean(req.body?.lockdown);
+  doc.platformLockdown = nextLockdown;
+  doc.superAdmin = { ...(doc.superAdmin || {}), maintenanceMode: nextLockdown };
+  doc.markModified("superAdmin");
   doc.updatedBy = req.user._id;
   await doc.save();
 

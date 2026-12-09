@@ -19,108 +19,53 @@ import {
   UserCheck,
 } from "lucide-react";
 
-export const INITIAL_CUSTOMERS = [
-  {
-    id: "cust_rahul",
-    name: "Rahul Kapoor",
-    email: "rahul.kapoor@kapoorhospitality.in",
-    role: "customer",
-    company: "Kapoor Hospitality Group",
-    phone: "+91 98201 55410",
-    avatarBg: "from-blue-600 to-indigo-700",
-    initials: "RK",
-    joinedDate: "Jan 12, 2024",
-    status: "Active",
-    tier: "VIP Platinum",
-    totalSpend: "₹4,82,000",
-    assignedWebsites: [
-      { id: "site_punjab_grill", name: "Punjab Grill Gourmet", domain: "punjabgrill.com", type: "Restaurant & Catering", orders: 156 },
-      { id: "site_rameshwaram", name: "The Rameshwaram Cafe", domain: "rameshwaramcafe.com", type: "QuickService Culinary", orders: 98 },
-    ],
-  },
-  {
-    id: "cust_meera",
-    name: "Meera Singhania",
-    email: "meera.singhania@princessjewels.com",
-    role: "customer",
-    company: "Singhania Luxury Retail",
-    phone: "+91 98110 44921",
-    avatarBg: "from-rose-600 to-pink-700",
-    initials: "MS",
-    joinedDate: "Feb 05, 2024",
-    status: "Active",
-    tier: "Diamond VIP",
-    totalSpend: "₹12,45,000",
-    assignedWebsites: [
-      { id: "site_princess_jewels", name: "Princess Jewels", domain: "princessjewels.com", type: "Bridal Jewellery Flagship", orders: 342 },
-    ],
-  },
-  {
-    id: "cust_aarav",
-    name: "Aarav Mehta",
-    email: "aarav.mehta@voltixstore.in",
-    role: "customer",
-    company: "Voltix Electronics Enterprises",
-    phone: "+91 97412 88390",
-    avatarBg: "from-cyan-600 to-teal-700",
-    initials: "AM",
-    joinedDate: "Mar 01, 2024",
-    status: "Active",
-    tier: "Enterprise Gold",
-    totalSpend: "₹8,90,000",
-    assignedWebsites: [
-      { id: "site_voltix_electronics", name: "ElectroMart (Voltix)", domain: "electromart.com", type: "Consumer Electronics", orders: 287 },
-    ],
-  },
-  {
-    id: "cust_priya",
-    name: "Priya Sundaram",
-    email: "priya.s@tajdining.com",
-    role: "customer",
-    company: "Heritage Landmarks Group",
-    phone: "+91 98450 11234",
-    avatarBg: "from-amber-600 to-orange-700",
-    initials: "PS",
-    joinedDate: "Apr 18, 2024",
-    status: "Active",
-    tier: "Heritage VIP",
-    totalSpend: "₹3,20,000",
-    assignedWebsites: [
-      { id: "site_taj_dining", name: "Taj Dining Landmarks", domain: "tajdining.com", type: "Luxury Dining & Banquets", orders: 64 },
-    ],
-  },
-];
+export const INITIAL_CUSTOMERS = [];
 
 export default function CMSCustomersView({ onNavigateTab }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [customersList, setCustomersList] = useState(INITIAL_CUSTOMERS);
+  const [customersList, setCustomersList] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const fetchLiveCustomers = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiGet("/api/customers");
       if (res?.success && Array.isArray(res.customers)) {
-        const mapped = res.customers.map((c) => ({
-          id: c.customerId || c._id,
-          name: c.name,
-          email: c.email,
-          phone: c.phone || "",
-          company: c.company || c.siteName || "Store Customer",
-          status: c.status ? (c.status.charAt(0).toUpperCase() + c.status.slice(1)) : "Active",
-          tier: c.tier || "Store Member",
-          totalSpend: c.totalSpend || "₹0",
-          initials: c.initials || "CU",
-          avatarBg: c.avatarBg || "from-blue-600 to-indigo-700",
-          joinedDate: c.joinedDate || new Date(c.createdAt || Date.now()).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
-          assignedWebsites: Array.isArray(c.assignedWebsites) && c.assignedWebsites.length > 0
-            ? c.assignedWebsites.map((s) => typeof s === "object" ? s : { id: s, name: c.siteName || s, domain: c.domain || "" })
-            : (c.siteClientId && c.siteClientId !== "global" ? [{ id: c.siteClientId, name: c.siteName || c.siteClientId, domain: c.domain || "" }] : []),
-        }));
-        const existingEmails = new Set(mapped.map((c) => (c.email || "").toLowerCase()));
-        const unmerged = INITIAL_CUSTOMERS.filter((c) => !existingEmails.has((c.email || "").toLowerCase()));
-        setCustomersList([...mapped, ...unmerged]);
+        const mapped = res.customers.map((c) => {
+          const name = c.name || "Customer";
+          const computedInitials = name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((p) => p[0]?.toUpperCase() || "")
+            .join("") || "CU";
+          return {
+            id: c.customerId || c._id,
+            name,
+            email: c.email || "",
+            phone: c.phone || "Not provided",
+            company: c.company || c.siteName || "Store Customer",
+            status: c.status ? (c.status.charAt(0).toUpperCase() + c.status.slice(1)) : "Active",
+            tier: c.tier || "Store Member",
+            totalSpend: c.totalSpend || "₹0",
+            initials: c.initials || computedInitials,
+            avatarBg: c.avatarBg || "from-blue-600 to-indigo-700",
+            joinedDate: c.joinedDate || new Date(c.createdAt || Date.now()).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+            assignedWebsites: Array.isArray(c.assignedWebsites) && c.assignedWebsites.length > 0
+              ? c.assignedWebsites.map((s) => typeof s === "object" ? { ...s, orders: s.orders ?? 0 } : { id: s, name: c.siteName || s, domain: c.domain || "", orders: 0 })
+              : (c.siteClientId && c.siteClientId !== "global" ? [{ id: c.siteClientId, name: c.siteName || c.siteClientId, domain: c.domain || "", orders: 0 }] : []),
+          };
+        });
+        setCustomersList(mapped);
+      } else {
+        setCustomersList([]);
       }
-    } catch (e) {}
+    } catch (e) {
+      setCustomersList([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -192,7 +137,7 @@ export default function CMSCustomersView({ onNavigateTab }) {
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
-              All Clients ({INITIAL_CUSTOMERS.length})
+              All Clients ({customersList.length})
             </button>
             <button
               type="button"
@@ -203,7 +148,7 @@ export default function CMSCustomersView({ onNavigateTab }) {
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
-              Active ({INITIAL_CUSTOMERS.filter((c) => c.status === "Active").length})
+              Active ({customersList.filter((c) => c.status === "Active").length})
             </button>
           </div>
 
@@ -214,6 +159,23 @@ export default function CMSCustomersView({ onNavigateTab }) {
       </div>
 
       {/* ── CUSTOMER CARDS GRID ── */}
+      {loading ? (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-12 text-center text-xs text-slate-500">
+          Loading customers from backend...
+        </div>
+      ) : filteredCustomers.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-12 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <Users className="w-6 h-6" />
+          </div>
+          <h3 className="text-sm font-bold text-slate-900">No customers found</h3>
+          <p className="text-xs text-slate-500 mt-1">
+            {customersList.length === 0
+              ? "No registered customer accounts exist in the backend yet."
+              : "No customer accounts match your current search or filter."}
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5">
         {filteredCustomers.map((cust) => (
           <div
@@ -323,6 +285,7 @@ export default function CMSCustomersView({ onNavigateTab }) {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

@@ -535,13 +535,22 @@ export default function App() {
         .catch(() => {});
     };
     syncPublicSettings();
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") syncPublicSettings();
+    };
     const handleLockdownEvent = (e) => {
       if (e.detail?.lockdown !== undefined) setIsLockedDown(Boolean(e.detail.lockdown));
       else syncPublicSettings();
     };
+    const pollId = setInterval(syncPublicSettings, 15000);
+    window.addEventListener("focus", syncPublicSettings);
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("cms_maintenance_lockdown_changed", handleLockdownEvent);
     window.addEventListener("cms_site_status_changed", syncPublicSettings);
     return () => {
+      clearInterval(pollId);
+      window.removeEventListener("focus", syncPublicSettings);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("cms_maintenance_lockdown_changed", handleLockdownEvent);
       window.removeEventListener("cms_site_status_changed", syncPublicSettings);
     };

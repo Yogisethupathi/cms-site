@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { apiGet, apiPut } from "@shared/utils/apiClient.js";
+import { getPortalUrl, getLiveSiteDirectUrl } from "@shared/utils/portalUrls.js";
 import {
   Power,
   Globe,
@@ -27,6 +28,41 @@ import { ScrollLetterReveal } from "@shared/scrollcraft";
 
 // Master platform catalog — empty by default; populated strictly from live MongoDB websites
 export const BASE_PLATFORM_SITES = [];
+
+function resolveSiteCategory(cs) {
+  if (cs?.categoryGroup && cs.categoryGroup !== "custom") {
+    return {
+      category: cs.category || cs.categoryGroup,
+      categoryGroup: cs.categoryGroup,
+    };
+  }
+  const raw = `${cs?.category || ""} ${cs?.templateId || ""} ${cs?.title || cs?.siteName || ""}`.toLowerCase();
+  if (/restaurant|cafe|grill|dining|bakery|sweet|cup|biryani|tandoor|food|swagath|taj|punjab|saravana|rameshwaram|openhouse|zamzam/.test(raw)) {
+    return { category: cs?.category || "Restaurants & Dining", categoryGroup: "restaurant" };
+  }
+  if (/health|dental|clinic|hospital|med|pharma|care/.test(raw)) {
+    return { category: cs?.category || "Healthcare & Dental", categoryGroup: "health" };
+  }
+  if (/electro|voltix|jewel|princess|store|shop|retail|commerce|boutique|fashion/.test(raw)) {
+    return { category: cs?.category || "E-Commerce & Retail", categoryGroup: "retail" };
+  }
+  if (/hotel|resort|luxury|stay|villa|inn|grand/.test(raw)) {
+    return { category: cs?.category || "Hospitality & Resorts", categoryGroup: "hospitality" };
+  }
+  if (/saas|tech|cloud|ai|software|app|dev|startup/.test(raw)) {
+    return { category: cs?.category || "Technology & SaaS", categoryGroup: "tech" };
+  }
+  if (/gym|fitness|sport|athletic|yoga/.test(raw)) {
+    return { category: cs?.category || "Athletics & Gym", categoryGroup: "fitness" };
+  }
+  if (/design|studio|creative|agency|portfolio|photo|art/.test(raw)) {
+    return { category: cs?.category || "Creative & Design", categoryGroup: "creative" };
+  }
+  if (/arch|interior|real estate|property|build/.test(raw)) {
+    return { category: cs?.category || "Architecture", categoryGroup: "architecture" };
+  }
+  return { category: cs?.category || "User Custom", categoryGroup: "custom" };
+}
 
 export default function SiteAvailabilityPage({
   customSites = [],
@@ -76,23 +112,28 @@ export default function SiteAvailabilityPage({
       map.set(site.id, { ...site });
     });
 
-    // Merge in user custom sites from recent storage
+    // Merge in user custom sites from backend
     if (Array.isArray(customSites)) {
       customSites.forEach((cs) => {
-        const idStr = String(cs.id);
+        const idStr = String(cs.id || cs._id || cs.clientId);
+        const siteTitle = cs.title || cs.siteName || cs.name || "Untitled Site";
+        const { category, categoryGroup } = resolveSiteCategory(cs);
         if (!map.has(idStr)) {
           map.set(idStr, {
             id: idStr,
-            name: cs.title || "Untitled Custom Site",
-            title: cs.title || "Untitled Custom Site",
-            category: "User Custom",
-            categoryGroup: "custom",
-            domain: cs.domain || `${cs.title?.toLowerCase().replace(/[^a-z0-9]/g, "") || "site"}.sitesapp.io`,
+            name: siteTitle,
+            title: siteTitle,
+            category,
+            categoryGroup,
+            domain:
+              cs.customDomain ||
+              cs.domain ||
+              (cs.subdomain ? `${cs.subdomain}.sitesapp.io` : `${siteTitle.toLowerCase().replace(/[^a-z0-9]/g, "") || "site"}.sitesapp.io`),
             templateId: cs.templateId || cs.thumb || "blank",
-            desc: cs.pageTitle || "Custom user published website instance",
+            desc: cs.pageTitle || "Published website instance",
             heroColor: cs.heroColor || "#0f172a",
-            badge: "Custom",
-            source: "User Custom Site",
+            badge: cs.isPublished ? "Published" : "Draft",
+            source: "MongoDB Live",
             storage: `${((cs.blocks?.length || 3) * 1.4).toFixed(1)} MB`,
             isCustomUserSite: true,
             rawSite: cs,
@@ -513,30 +554,40 @@ export default function SiteAvailabilityPage({
                       {/* Actions */}
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {onOpenEditor && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (site.rawSite) {
-                                  onOpenEditor(site.rawSite);
-                                } else {
-                                  onOpenEditor({
-                                    id: Date.now(),
+                          <a
+                            href={getLiveSiteDirectUrl(site.rawSite?.subdomain || site.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 transition-all flex items-center gap-1"
+                            title="Open live site"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onOpenEditor) {
+                                onOpenEditor(
+                                  site.rawSite || {
+                                    id: site.id,
                                     siteName: site.name,
                                     templateId: site.templateId,
                                     pageTitle: site.desc,
                                     heroColor: site.heroColor,
                                     startInPreview: false,
-                                  });
-                                }
-                              }}
-                              className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-                              title="Open website builder"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                              <span>Builder</span>
-                            </button>
-                          )}
+                                  }
+                                );
+                              } else {
+                                window.open(getPortalUrl("frontend", `?site=${encodeURIComponent(site.id)}#editor`), "_blank");
+                              }
+                            }}
+                            className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            title="Open website builder"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Builder</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => toggleSite(site.id, site.name)}
@@ -619,29 +670,38 @@ export default function SiteAvailabilityPage({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {onOpenEditor && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (site.rawSite) {
-                            onOpenEditor(site.rawSite);
-                          } else {
-                            onOpenEditor({
-                              id: Date.now(),
+                    <a
+                      href={getLiveSiteDirectUrl(site.rawSite?.subdomain || site.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                      title="Open Live Site"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenEditor) {
+                          onOpenEditor(
+                            site.rawSite || {
+                              id: site.id,
                               siteName: site.name,
                               templateId: site.templateId,
                               pageTitle: site.desc,
                               heroColor: site.heroColor,
                               startInPreview: false,
-                            });
-                          }
-                        }}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                        title="Edit in Website Builder"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                    )}
+                            }
+                          );
+                        } else {
+                          window.open(getPortalUrl("frontend", `?site=${encodeURIComponent(site.id)}#editor`), "_blank");
+                        }
+                      }}
+                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                      title="Edit in Website Builder"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
 
                     <label className="relative inline-flex items-center cursor-pointer shrink-0">
                       <input
