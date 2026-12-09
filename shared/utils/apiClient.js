@@ -6,8 +6,13 @@
 const TOKEN_MEMORY_KEY = "__mq_memory_jwt";
 
 export function getBaseUrl() {
-  if (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_BASE_URL) {
-    return String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, "");
+  if (typeof import.meta !== "undefined") {
+    if (import.meta.env?.VITE_API_BASE_URL) {
+      return String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, "");
+    }
+    if (import.meta.env?.PROD) {
+      return "https://cms-site-production.up.railway.app";
+    }
   }
   return "";
 }

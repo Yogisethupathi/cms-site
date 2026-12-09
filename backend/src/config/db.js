@@ -6,7 +6,11 @@ let connecting = null;
 
 async function connectDB() {
   const uri = process.env.CMS_MONGO_URI || process.env.MONGO_URI;
-  const dbName = process.env.CMS_MONGO_DB_NAME || process.env.MONGO_DB_NAME || undefined;
+  const hasDbInUri = /\/[^/?]+(\?|$)/.test(uri.replace(/^mongodb(\+srv)?:\/\/[^/]+/, ""));
+  const dbName =
+    process.env.CMS_MONGO_DB_NAME ||
+    process.env.MONGO_DB_NAME ||
+    (hasDbInUri ? undefined : "cms_database");
   if (!uri) {
     console.warn("CMS_MONGO_URI / MONGO_URI is not set in the environment. Running in development fallback mode.");
     return null;
@@ -28,7 +32,8 @@ async function connectDB() {
     mongoose.set("strictQuery", true);
     connecting = mongoose
       .connect(uri, {
-        serverSelectionTimeoutMS: 3000,
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
         dbName,
       })
       .then((conn) => {
