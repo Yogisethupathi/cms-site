@@ -18,12 +18,11 @@ import {
   Layers,
   ShoppingBag,
 } from "lucide-react";
-import { INITIAL_CMS_CUSTOMERS } from "../utils/cmsTrackerData.js";
 import { toast } from "../utils/toast.js";
 
 export default function CMSAccountProfileView({
   currentUser,
-  onSwitchUser,
+  onUpdateProfile,
   userSites = [],
   websites = [],
   onSelectView,
@@ -37,8 +36,8 @@ export default function CMSAccountProfileView({
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    if (onSwitchUser) {
-      onSwitchUser({
+    if (onUpdateProfile) {
+      onUpdateProfile({
         ...currentUser,
         name: userName,
         email: userEmail,
@@ -250,86 +249,6 @@ export default function CMSAccountProfileView({
               <Clock className="w-3.5 h-3.5 text-[#6b6b6b]" />
               <span>Activity Trail</span>
             </button>
-          </div>
-        </div>
-
-        {/* Right: RBAC & Tenant Simulator */}
-        <div className="bg-white border border-[#e6e6e6] rounded-xl p-5 space-y-3">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <ShieldCheck className="w-4 h-4 text-[#0a0a0a]" />
-              <h3 className="text-sm font-semibold text-[#0a0a0a]">
-                Role & Tenant Simulator
-              </h3>
-            </div>
-            <p className="text-xs text-[#6b6b6b]">
-              Switch persona to verify client tenant isolation
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            {/* Super Admin option */}
-            <button
-              type="button"
-              onClick={() => {
-                onSwitchUser({
-                  id: "admin_root",
-                  name: "Admin User",
-                  email: "admin@marqwon.io",
-                  role: "super_admin",
-                  initials: "A",
-                  company: "Unified Platform Operations",
-                });
-                toast.success("Switched to Super Admin persona (Global Access)");
-              }}
-              className={`w-full p-2.5 rounded-lg border text-left text-xs transition-all cursor-pointer flex items-center justify-between ${
-                isSuperAdmin
-                  ? "bg-[#f8f8f8] border-[#141414] text-[#0a0a0a] font-semibold"
-                  : "bg-white border-[#e6e6e6] hover:bg-[#f8f8f8] text-[#0a0a0a]"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-[#141414] text-white flex items-center justify-center font-bold text-xs">
-                  SA
-                </div>
-                <div>
-                  <div className="font-semibold text-[#0a0a0a]">Super Admin</div>
-                  <div className="text-[10px] text-[#6b6b6b]">Unrestricted platform oversight</div>
-                </div>
-              </div>
-              {isSuperAdmin && <Check className="w-4 h-4 text-[#0a0a0a]" />}
-            </button>
-
-            {/* Customer accounts */}
-            {INITIAL_CMS_CUSTOMERS.map((cust) => {
-              const isSelected = currentUser?.id === cust.id;
-              return (
-                <button
-                  key={cust.id}
-                  type="button"
-                  onClick={() => {
-                    onSwitchUser(cust);
-                    toast.info(`Switched to ${cust.name} (${cust.company})`);
-                  }}
-                  className={`w-full p-2.5 rounded-lg border text-left text-xs transition-all cursor-pointer flex items-center justify-between ${
-                    isSelected
-                      ? "bg-[#f8f8f8] border-[#141414] text-[#0a0a0a] font-semibold"
-                      : "bg-white border-[#e6e6e6] hover:bg-[#f8f8f8] text-[#0a0a0a]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 truncate">
-                    <div className="w-7 h-7 rounded-md bg-[#f8f8f8] border border-[#e6e6e6] text-[#0a0a0a] flex items-center justify-center font-bold text-xs shrink-0">
-                      {cust.initials}
-                    </div>
-                    <div className="truncate">
-                      <div className="font-semibold truncate text-[#0a0a0a]">{cust.name}</div>
-                      <div className="text-[10px] text-[#6b6b6b] truncate">{cust.company}</div>
-                    </div>
-                  </div>
-                  {isSelected && <Check className="w-4 h-4 text-[#0a0a0a] shrink-0" />}
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>

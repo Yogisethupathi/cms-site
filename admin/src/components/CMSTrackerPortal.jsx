@@ -776,17 +776,6 @@ export default function CMSTrackerPortal({
     setActiveView("website-detail");
   };
 
-  // Handler: Switch Role User
-  const handleSwitchUser = (newUser) => {
-    setCurrentUser(newUser);
-    if (newUser.role !== "super_admin" && selectedWebsite) {
-      if (selectedWebsite.assignedCustomerId !== newUser.id) {
-        setSelectedWebsite(null);
-        setActiveView("websites");
-      }
-    }
-  };
-
   // Notification spot pastel badge & icon themes
   const getNotificationTheme = (notif) => {
     if (notif.type === "order") {
@@ -1078,8 +1067,7 @@ export default function CMSTrackerPortal({
                 websites={allWebsites}
                 orders={allOrders}
                 onRefresh={fetchLiveCustomers}
-                onSelectCustomer={(cust) => {
-                  handleSwitchUser(cust);
+                onSelectCustomer={() => {
                   setActiveView("websites");
                 }}
                 darkMode={darkMode}
@@ -1100,7 +1088,7 @@ export default function CMSTrackerPortal({
             {activeView === "account" && (
               <CMSAccountProfileView
                 currentUser={currentUser}
-                onSwitchUser={handleSwitchUser}
+                onUpdateProfile={(updated) => setCurrentUser(updated)}
                 userSites={userSites}
                 websites={allWebsites}
                 onSelectView={setActiveView}

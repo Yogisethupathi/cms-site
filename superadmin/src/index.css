@@ -104,3 +104,9 @@ select option {
   color: #020617 !important;
 }
 
+
+/* Hide native browser (Edge/IE) password reveal icon so only the custom eye toggle appears */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}

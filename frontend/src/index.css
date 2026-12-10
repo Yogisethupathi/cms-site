@@ -1402,3 +1402,9 @@ body,
     letter-spacing: 0.8px;
   }
 }
+
+/* Hide native browser (Edge/IE) password reveal icon so only the custom eye toggle appears */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
