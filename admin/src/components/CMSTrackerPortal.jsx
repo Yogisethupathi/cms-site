@@ -922,8 +922,6 @@ export default function CMSTrackerPortal({
           }}
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
-          currentUser={currentUser}
-          onSwitchUser={handleSwitchUser}
           darkMode={darkMode}
           onOpenNotifications={() => setNotificationsOpen(true)}
           unreadCount={unreadCount}

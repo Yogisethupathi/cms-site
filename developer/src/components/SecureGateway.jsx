@@ -45,7 +45,6 @@ export default function SecureGateway({
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [showRecoveryModal, setShowRecoveryModal] = useState(false);
   const [activePreset, setActivePreset] = useState(null);
 
   const [errors, setErrors] = useState({});
@@ -312,13 +311,6 @@ export default function SecureGateway({
                 >
                   Password / Security Key <span className="text-rose-500">*</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowRecoveryModal(true)}
-                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
-                >
-                  Forgot or Emergency Key?
-                </button>
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -434,74 +426,6 @@ export default function SecureGateway({
           </div>
         </div>
       </div>
-
-      {/* Emergency Password Recovery Modal */}
-      {showRecoveryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base">
-                <KeyRound className="w-5 h-5 text-amber-600" />
-                <span>Admin Key Recovery</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowRecoveryModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-500 leading-relaxed">
-              If you have lost access to the credentials, you can instantly recover access using one of the pre-configured local development accounts or the Master Bypass Key.
-            </p>
-
-            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs font-mono">
-              <div className="flex justify-between text-slate-500">
-                <span>Developer Lead:</span>
-                <span className="text-blue-700 font-semibold">
-                  developer@marqwon.internal
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-500">
-                <span>Developer Password:</span>
-                <span className="text-emerald-700 font-semibold">dev123</span>
-              </div>
-              <div className="flex justify-between text-slate-500">
-                <span>Super Admin Root:</span>
-                <span className="text-slate-900 font-semibold">
-                  superadmin@marqwon.internal
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-500">
-                <span>Root Password:</span>
-                <span className="text-emerald-700 font-semibold">admin123</span>
-              </div>
-            </div>
-
-            <div className="pt-2 flex gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  handleSelectPreset(presets[1]); // DEV Developer Panel
-                  setShowRecoveryModal(false);
-                }}
-                className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
-              >
-                Autofill Developer Panel
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowRecoveryModal(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

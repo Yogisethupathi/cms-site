@@ -8,10 +8,20 @@ function copySubpathIndexPlugin(subpathDir) {
     name: "copy-subpath-index",
     closeBundle() {
       const distRoot = path.resolve(__dirname, "dist");
-      const srcIndex = path.join(distRoot, subpathDir, "index.html");
+      const subRoot = path.join(distRoot, subpathDir);
+      const srcIndex = path.join(subRoot, "index.html");
       const destIndex = path.join(distRoot, "index.html");
       if (fs.existsSync(srcIndex)) {
         fs.copyFileSync(srcIndex, destIndex);
+      }
+      const srcAudio = path.join(subRoot, "audio");
+      const destAudio = path.join(distRoot, "audio");
+      if (fs.existsSync(srcAudio)) {
+        fs.cpSync(srcAudio, destAudio, { recursive: true });
+      }
+      const srcSw = path.join(subRoot, "sw.js");
+      if (fs.existsSync(srcSw)) {
+        fs.copyFileSync(srcSw, path.join(distRoot, "sw.js"));
       }
     },
   };
